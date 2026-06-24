@@ -1,0 +1,18 @@
+{
+  "name": "bravework-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:workspace": "npm run dev --workspace=apps/workspace-app",
+    "dev:kids": "npm run dev --workspace=apps/kids-app",
+    "lint": "turbo run lint",
+    "build": "turbo run build"
+  },
+  "devDependencies": {
+    "turbo": "^1.10.0"
+  }
+}
