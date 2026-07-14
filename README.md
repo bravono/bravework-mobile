@@ -1,0 +1,73 @@
+# Bravework Mobile Apps Monorepo
+
+Welcome to the mobile applications monorepo for the **Bravework Studio** ecosystem. This repository contains the codebases for our two React Native/Expo applications, styled consistently with the main Bravework Web Application.
+
+---
+
+## 🎨 Consistent Design System & Color Palette
+
+To preserve brand consistency with the Web App ([globals.css](file:///c:/Users/USER/braveworkstudio/app/globals.css)), all mobile apps consume shared color and spacing definitions exported from `packages/theme`. 
+
+Below is the verified HEX color swatch configuration:
+
+### 1. Workspace App (Professional Hub)
+Used for **Creative Studio**, **Academy Student Portal**, and the **Rentals Marketplace**.
+
+| Color Token | Variable Name | HEX Value | Visual Swatch Preview | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| **Primary DEFAULT** | `colors.primary.DEFAULT` | `#008751` | 🟩 `[#008751]` | Core green brand color |
+| **Primary Light** | `colors.primary.light` | `#00a66e` | 🟩 `[#00a66e]` | Hover and focus states |
+| **Primary Dark** | `colors.primary.dark` | `#006b41` | 🟩 `[#006b41]` | Active states and borders |
+| **Secondary DEFAULT**| `colors.secondary.DEFAULT`| `#01365c` | 🟦 `[#01365c]` | Corporate navy header background |
+| **Secondary Light** | `colors.secondary.light` | `#1a5580` | 🟦 `[#1a5580]` | Secondary highlights |
+| **Secondary Dark** | `colors.secondary.dark` | `#012641` | 🟦 `[#012641]` | Core dark text and buttons |
+| **Tertiary DEFAULT** | `colors.tertiary.DEFAULT` | `#f97316` | 🟧 `[#f97316]` | Call-to-action highlights (Orange) |
+| **Tertiary Light** | `colors.tertiary.light` | `#fb923c` | 🟧 `[#fb923c]` | Soft CTAs and badges |
+| **Tertiary Dark** | `colors.tertiary.dark` | `#ea580c` | 🟧 `[#ea580c]` | Deep accents |
+
+### 2. Kids App (Playful Edutainment Hub)
+Used for the **Bravework Kids** animated lessons and roadmaps.
+
+| Color Token | Variable Name | HEX Value | Visual Swatch Preview | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| **Kids Background** | `colors.kids.bg` | `#FEFCE8` | 🟨 `[#FEFCE8]` | Playful yellow screen canvas |
+| **Kids Accent** | `colors.kids.accent` | `#DB2777` | 🟪 `[#DB2777]` | High-contrast pink buttons |
+| **Kids Secondary** | `colors.kids.secondary`| `#3B82F6` | 🟦 `[#3B82F6]` | Bright blue cards and headers |
+| **Kids Primary** | `colors.kids.primary` | `#22C55E` | 🟩 `[#22C55E]` | Action buttons and success ticks |
+| **Kids Orange** | `colors.kids.orange` | `#F97316` | 🟧 `[#F97316]` | Timeline nodes and badges |
+| **Kids Pink Light** | `colors.kids.pinkLight`| `#FCE7F3` | 🟪 `[#FCE7F3]` | Playful borders and highlights |
+
+---
+
+## 📂 Repository Workspaces
+
+*   **`apps/workspace-app`**: The main Expo App containing the Creative orders module, LMS Academy view, and rentals page.
+*   **`apps/kids-app`**: The Expo App containing kids video player resources.
+*   **`packages/theme`**: Shared styling tokens mapped above.
+*   **`packages/api-client`**: Abstracted fetch wrapper pointing to the main Next.js backend server.
+
+---
+
+## 🚀 Quick Start Guide
+
+This project is configured for **Expo SDK 54** (React Native 0.81, React 19).
+
+### 1. Installation
+Install workspace dependencies at the root of the project (uses React 19 overrides):
+```bash
+npm install --legacy-peer-deps
+```
+
+### 2. Development Servers
+To start the applications locally:
+
+*   **Run Workspace App:**
+    ```bash
+    npm run dev:workspace
+    ```
+*   **Run Kids App:**
+    ```bash
+    npm run dev:kids
+    ```
+
+*Note: If you run into cached bundles issues on Expo Go, append `-- --clear` to your npm command to purge the Metro bundler cache.*
