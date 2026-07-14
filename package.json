@@ -12,6 +12,11 @@
     "lint": "turbo run lint",
     "build": "turbo run build"
   },
+  "overrides": {
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "@types/react": "~19.1.0"
+  },
   "devDependencies": {
     "turbo": "^1.10.0"
   }

@@ -3,22 +3,14 @@
     "name": "Bravework Workspace",
     "slug": "bravework-workspace",
     "version": "1.0.0",
+    "newArchEnabled": false,
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#01365c"
-    },
     "ios": {
       "supportsTablet": true
     },
     "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#01365c"
-      }
+      "backgroundColor": "#01365c"
     },
     "plugins": [
       "expo-router"
