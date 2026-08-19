@@ -36,6 +36,7 @@ export class ApiClient {
     const response = await fetch(url, {
       ...options,
       headers,
+      credentials: "include" as const,
     });
 
     if (!response.ok) {
@@ -46,11 +47,90 @@ export class ApiClient {
     return response.json() as Promise<T>;
   }
 
-  // Auth requests
-  async login(credentials: Record<string, string>) {
-    return this.request<{ token: string; user: any }>("/api/auth/login", {
+  // NextAuth-compatible helper to fetch CSRF token
+  async getCsrfToken(): Promise<string> {
+    const data = await this.request<{ csrfToken: string }>("/api/auth/csrf");
+    return data.csrfToken;
+  }
+
+  // Account registration
+  async register(userData: Record<string, any>): Promise<any> {
+    return this.request<any>("/api/auth/register", {
       method: "POST",
-      body: JSON.stringify(credentials),
+      body: JSON.stringify(userData),
+    });
+  }
+
+  // NextAuth Credentials Provider sign-in
+  async login(credentials: Record<string, string>): Promise<any> {
+    const csrfToken = await this.getCsrfToken();
+    
+    const bodyParams = new URLSearchParams();
+    bodyParams.append("email", credentials.email);
+    bodyParams.append("password", credentials.password);
+    if (credentials.mfaCode) {
+      bodyParams.append("mfaCode", credentials.mfaCode);
+    }
+    bodyParams.append("csrfToken", csrfToken);
+    bodyParams.append("redirect", "false");
+    bodyParams.append("json", "true");
+
+    const url = `${this.baseUrl}/api/auth/callback/credentials`;
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: bodyParams.toString(),
+      credentials: "include" as const,
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      throw new Error(`Login failed: ${text || response.statusText}`);
+    }
+
+    const data = await response.json();
+    if (data.url && data.url.includes("error=")) {
+      const errorType = data.url.split("error=")[1]?.split("&")[0];
+      throw new Error(decodeURIComponent(errorType));
+    }
+    
+    return data;
+  }
+
+  // Check active NextAuth session
+  async getSession(): Promise<any> {
+    const response = await fetch(`${this.baseUrl}/api/auth/session`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      credentials: "include" as const,
+    });
+    
+    if (!response.ok) {
+      return null;
+    }
+    
+    const data = await response.json();
+    return Object.keys(data).length > 0 ? data : null;
+  }
+
+  // NextAuth-compatible sign-out
+  async logout(): Promise<void> {
+    const csrfToken = await this.getCsrfToken();
+    
+    await fetch(`${this.baseUrl}/api/auth/signout`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        csrfToken,
+        redirect: "false",
+        json: "true",
+      }).toString(),
+      credentials: "include" as const,
     });
   }
 
@@ -78,4 +158,85 @@ export class ApiClient {
   async getKidsEpisodes() {
     return this.request<any[]>("/api/kids/episodes");
   }
+
+  // Hub Wi-Fi & Physical Lounge requests
+  async getWifiStatus(macAddress?: string) {
+    const query = macAddress ? `?mac=${encodeURIComponent(macAddress)}` : "";
+    return this.request<{ active: boolean; session: any }>(`/api/hub/wifi${query}`);
+  }
+
+  async claimAppDownloadVoucher(data: {
+    fullName?: string;
+    phone?: string;
+    interestSegment?: string;
+    macAddress?: string;
+    userId?: number;
+    marketingConsent?: boolean;
+  }) {
+    return this.request<{
+      success: boolean;
+      alreadyClaimed: boolean;
+      voucherCode?: string;
+      durationMinutes?: number;
+      message: string;
+    }>("/api/hub/wifi/claim-welcome", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async claimContactBonus(data: {
+    phone: string;
+    fullName?: string;
+    macAddress?: string;
+    userId?: number;
+  }) {
+    return this.request<{
+      success: boolean;
+      alreadyClaimed: boolean;
+      voucherCode?: string;
+      durationMinutes?: number;
+      message: string;
+    }>("/api/hub/wifi/claim-contact-bonus", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async redeemWifiVoucher(code: string, macAddress: string) {
+    return this.request<{
+      success: boolean;
+      durationMinutes: number;
+      expiresAt: string;
+      message: string;
+    }>("/api/hub/wifi/redeem", {
+      method: "POST",
+      body: JSON.stringify({ code, macAddress }),
+    });
+  }
+
+  async getHubSnacks() {
+    return this.request<{ success: boolean; items: any[] }>("/api/hub/snacks");
+  }
+
+  async createHubOrder(data: {
+    items: Array<{ itemId: number; quantity: number }>;
+    guestName?: string;
+    guestPhone?: string;
+    userId?: number;
+    macAddress?: string;
+  }) {
+    return this.request<{
+      success: boolean;
+      orderId: number;
+      totalAmountKobo: number;
+      wifiMinutesAwarded: number;
+      voucherCode: string;
+      message: string;
+    }>("/api/hub/orders", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
 }
+

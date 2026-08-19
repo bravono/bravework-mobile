@@ -1,7 +1,7 @@
 import { Tabs } from "expo-router";
 import React from "react";
 import { colors } from "@bravework/theme";
-import { Briefcase, GraduationCap, Laptop } from "lucide-react-native";
+import { Briefcase, GraduationCap, Laptop, Wifi } from "lucide-react-native";
 
 export default function TabLayout() {
   return (
@@ -31,6 +31,14 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="hub"
+        options={{
+          title: "Hub & Wi-Fi",
+          tabBarIcon: ({ color, size }) => <Wifi color={color} size={size} />,
+          headerTitle: "Bravework Hub & Lounge",
+        }}
+      />
+      <Tabs.Screen
         name="learn"
         options={{
           title: "Academy",
@@ -49,3 +57,4 @@ export default function TabLayout() {
     </Tabs>
   );
 }
+
