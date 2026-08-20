@@ -53,11 +53,19 @@ export class ApiClient {
     return data.csrfToken;
   }
 
-  // Account registration
+  // Account registration (Prisma / NextAuth compatible)
   async register(userData: Record<string, any>): Promise<any> {
-    return this.request<any>("/api/auth/register", {
+    return this.request<any>("/api/auth/signup", {
       method: "POST",
       body: JSON.stringify(userData),
+    });
+  }
+
+  // Mobile OTP Verification for immediate activation
+  async verifyOtp(data: { email: string; otp: string }): Promise<{ success: boolean; message: string; userId?: number; email?: string }> {
+    return this.request<{ success: boolean; message: string; userId?: number; email?: string }>("/api/auth/verify-otp", {
+      method: "POST",
+      body: JSON.stringify(data),
     });
   }
 
@@ -85,18 +93,25 @@ export class ApiClient {
       credentials: "include" as const,
     });
 
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`Login failed: ${text || response.statusText}`);
+    let data: any = null;
+    const responseText = await response.text();
+    try {
+      data = JSON.parse(responseText);
+    } catch {
+      // response is not JSON
     }
 
-    const data = await response.json();
-    if (data.url && data.url.includes("error=")) {
-      const errorType = data.url.split("error=")[1]?.split("&")[0];
-      throw new Error(decodeURIComponent(errorType));
+    if (data && data.url && data.url.includes("error=")) {
+      const rawError = data.url.split("error=")[1]?.split("&")[0];
+      const decodedError = decodeURIComponent(rawError || "");
+      throw new Error(decodedError || "Invalid email or password.");
+    }
+
+    if (!response.ok) {
+      throw new Error(`Login failed: ${responseText || response.statusText}`);
     }
     
-    return data;
+    return data || {};
   }
 
   // Check active NextAuth session

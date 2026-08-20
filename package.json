@@ -7,8 +7,11 @@
     "packages/*"
   ],
   "scripts": {
+    "start": "npm run dev:workspace",
     "dev:workspace": "npm run dev --workspace=apps/workspace-app",
     "dev:kids": "npm run dev --workspace=apps/kids-app",
+    "start:workspace": "npm run start --workspace=apps/workspace-app",
+    "start:kids": "npm run start --workspace=apps/kids-app",
     "lint": "turbo run lint",
     "build": "turbo run build"
   },
