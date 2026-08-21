@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   },
   stepTitle: {
     fontSize: 16,
-    fontWeight: "950",
+    fontWeight: "900",
     color: colors.neutral.gray900,
     marginBottom: 6,
   },

@@ -1,7 +1,7 @@
 import { Tabs } from "expo-router";
 import React from "react";
 import { colors } from "@bravework/theme";
-import { PlayCircle, Map } from "lucide-react-native";
+import { PlayCircle, Map, Lock } from "lucide-react-native";
 
 export default function TabLayout() {
   return (
@@ -42,6 +42,14 @@ export default function TabLayout() {
           title: "Roadmap",
           tabBarIcon: ({ color, size }) => <Map color={color} size={size + 4} />,
           headerTitle: "Learning Adventure Map 🗺️",
+        }}
+      />
+      <Tabs.Screen
+        name="parents"
+        options={{
+          title: "Parents",
+          tabBarIcon: ({ color, size }) => <Lock color={color} size={size + 4} />,
+          headerTitle: "Parents Dashboard 🔒",
         }}
       />
     </Tabs>
