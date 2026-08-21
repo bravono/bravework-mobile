@@ -1,5 +1,10 @@
 /**
  * API client to communicate with the Next.js backend.
+ *
+ * Includes an in-memory cookie jar so that NextAuth session cookies set
+ * during login are automatically forwarded on subsequent requests (e.g.
+ * getSession). React Native's fetch does not persist cookies the way a
+ * browser does, so we manage this manually.
  */
 
 export interface ApiClientConfig {
@@ -10,20 +15,51 @@ export interface ApiClientConfig {
 export class ApiClient {
   private baseUrl: string;
   private getToken?: () => Promise<string | null>;
+  /** In-memory cookie jar: maps cookie name -> cookie value string */
+  private cookieJar: Map<string, string> = new Map();
 
   constructor(config: ApiClientConfig) {
     this.baseUrl = config.baseUrl;
     this.getToken = config.getToken;
   }
 
+  /** Parse Set-Cookie headers and store cookies in the jar */
+  private storeCookies(setCookieHeader: string | null): void {
+    if (!setCookieHeader) return;
+    // set-cookie may be a comma-separated list of multiple cookies
+    const cookies = setCookieHeader.split(/,(?=[^ ])/);
+    for (const cookie of cookies) {
+      const [nameValue] = cookie.split(";");
+      const eqIndex = nameValue.indexOf("=");
+      if (eqIndex === -1) continue;
+      const name = nameValue.slice(0, eqIndex).trim();
+      const value = nameValue.slice(eqIndex + 1).trim();
+      if (name) {
+        this.cookieJar.set(name, value);
+        console.log(`[ApiClient] Stored cookie: ${name}`);
+      }
+    }
+  }
+
+  /** Build a Cookie header string from the current jar */
+  private buildCookieHeader(): string {
+    const pairs: string[] = [];
+    this.cookieJar.forEach((value, name) => {
+      pairs.push(`${name}=${value}`);
+    });
+    return pairs.join("; ");
+  }
+
   /**
-   * Universal fetch helper injecting token headers
+   * Universal fetch helper injecting token headers and managing cookies
    */
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? "" : "/"}${endpoint}`;
+    const cookieHeader = this.buildCookieHeader();
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       ...(options.headers as Record<string, string>),
+      ...(cookieHeader ? { Cookie: cookieHeader } : {}),
     };
 
     if (this.getToken) {
@@ -33,11 +69,16 @@ export class ApiClient {
       }
     }
 
+    console.log(`[ApiClient] ${options.method || "GET"} ${url}`);
+
     const response = await fetch(url, {
       ...options,
       headers,
       credentials: "include" as const,
     });
+
+    // Store any cookies the server sends back
+    this.storeCookies(response.headers.get("set-cookie"));
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
@@ -48,9 +89,20 @@ export class ApiClient {
   }
 
   // NextAuth-compatible helper to fetch CSRF token
-  async getCsrfToken(): Promise<string> {
-    const data = await this.request<{ csrfToken: string }>("/api/auth/csrf");
-    return data.csrfToken;
+  async getCsrfToken(): Promise<{ token: string; cookieStr: string }> {
+    const url = `${this.baseUrl}/api/auth/csrf`;
+    const cookieHeader = this.buildCookieHeader();
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+    };
+
+    console.log(`[ApiClient] GET ${url}`);
+    const response = await fetch(url, { headers, credentials: "include" as const });
+    this.storeCookies(response.headers.get("set-cookie"));
+
+    const data = await response.json();
+    return { token: data.csrfToken, cookieStr: this.buildCookieHeader() };
   }
 
   // Account registration (Prisma / NextAuth compatible)
@@ -71,8 +123,8 @@ export class ApiClient {
 
   // NextAuth Credentials Provider sign-in
   async login(credentials: Record<string, string>): Promise<any> {
-    const csrfToken = await this.getCsrfToken();
-    
+    const { token: csrfToken } = await this.getCsrfToken();
+
     const bodyParams = new URLSearchParams();
     bodyParams.append("email", credentials.email);
     bodyParams.append("password", credentials.password);
@@ -84,14 +136,21 @@ export class ApiClient {
     bodyParams.append("json", "true");
 
     const url = `${this.baseUrl}/api/auth/callback/credentials`;
+    const cookieHeader = this.buildCookieHeader();
+    console.log(`[ApiClient] POST ${url}`);
+
     const response = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
+        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
       },
       body: bodyParams.toString(),
       credentials: "include" as const,
     });
+
+    // Store session cookies from the login response
+    this.storeCookies(response.headers.get("set-cookie"));
 
     let data: any = null;
     const responseText = await response.text();
@@ -100,6 +159,8 @@ export class ApiClient {
     } catch {
       // response is not JSON
     }
+
+    console.log(`[ApiClient] Login response status: ${response.status}`, data);
 
     if (data && data.url && data.url.includes("error=")) {
       const rawError = data.url.split("error=")[1]?.split("&")[0];
@@ -110,35 +171,42 @@ export class ApiClient {
     if (!response.ok) {
       throw new Error(`Login failed: ${responseText || response.statusText}`);
     }
-    
+
     return data || {};
   }
 
-  // Check active NextAuth session
+  // Check active NextAuth session (uses cookies stored by login)
   async getSession(): Promise<any> {
+    const cookieHeader = this.buildCookieHeader();
+    console.log(`[ApiClient] GET /api/auth/session | cookies: ${cookieHeader ? "present" : "none"}`);
+
     const response = await fetch(`${this.baseUrl}/api/auth/session`, {
       headers: {
         "Content-Type": "application/json",
+        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
       },
       credentials: "include" as const,
     });
-    
+
     if (!response.ok) {
       return null;
     }
-    
+
     const data = await response.json();
+    console.log(`[ApiClient] Session response:`, JSON.stringify(data));
     return Object.keys(data).length > 0 ? data : null;
   }
 
   // NextAuth-compatible sign-out
   async logout(): Promise<void> {
-    const csrfToken = await this.getCsrfToken();
-    
+    const { token: csrfToken } = await this.getCsrfToken();
+    const cookieHeader = this.buildCookieHeader();
+
     await fetch(`${this.baseUrl}/api/auth/signout`, {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
+        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
       },
       body: new URLSearchParams({
         csrfToken,
