@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   Text,
   Alert,
+  TouchableOpacity,
 } from "react-native";
 import { colors } from "@bravework/theme";
 import { useAuth } from "../../context/auth";
@@ -50,7 +51,10 @@ import RentalFormModal from "../../components/dashboard/modals/RentalFormModal";
 import CustomOfferModal from "../../components/dashboard/modals/CustomOfferModal";
 import PayoutModal from "../../components/dashboard/modals/PayoutModal";
 
+import { useRouter } from "expo-router";
+
 export default function UserDashboardScreen() {
+  const router = useRouter();
   const { user, apiClient } = useAuth();
 
   // Active module & booking view state
@@ -506,6 +510,57 @@ export default function UserDashboardScreen() {
     }
   };
 
+  if (!user) {
+    return (
+      <View style={styles.screenWrapper}>
+        <ScrollView contentContainerStyle={styles.guestContainer}>
+          <View style={styles.guestCard}>
+            <View style={styles.guestBadge}>
+              <Text style={styles.guestBadgeText}>Member Workspace</Text>
+            </View>
+            <Text style={styles.guestTitle}>Your Creative Command Center</Text>
+            <Text style={styles.guestSubtitle}>
+              Sign in to manage your active studio orders, enrolled academy classes, equipment rentals, and withdrawable balance.
+            </Text>
+
+            <View style={styles.guestFeaturesList}>
+              <View style={styles.guestFeatureRow}>
+                <Text style={styles.bulletText}>•</Text>
+                <Text style={styles.guestFeatureText}>Track active studio projects and custom offers</Text>
+              </View>
+              <View style={styles.guestFeatureRow}>
+                <Text style={styles.bulletText}>•</Text>
+                <Text style={styles.guestFeatureText}>Access enrolled courses, lessons, and certificates</Text>
+              </View>
+              <View style={styles.guestFeatureRow}>
+                <Text style={styles.bulletText}>•</Text>
+                <Text style={styles.guestFeatureText}>Manage hardware rentals and escrow payments</Text>
+              </View>
+              <View style={styles.guestFeatureRow}>
+                <Text style={styles.bulletText}>•</Text>
+                <Text style={styles.guestFeatureText}>View wallet balance and request instant payouts</Text>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              style={styles.guestLoginBtn}
+              onPress={() => router.push("/auth/login")}
+            >
+              <Text style={styles.guestLoginBtnText}>Sign In To Dashboard</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.guestSignupBtn}
+              onPress={() => router.push("/auth/signup")}
+            >
+              <Text style={styles.guestSignupBtnText}>Create Free Account</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.screenWrapper}>
       {/* Top Profile & Alert Header */}
@@ -633,5 +688,96 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.neutral.gray500,
     fontWeight: "500",
+  },
+  guestContainer: {
+    padding: 20,
+    paddingTop: 40,
+    justifyContent: "center",
+  },
+  guestCard: {
+    backgroundColor: colors.neutral.white,
+    borderRadius: 24,
+    padding: 24,
+    borderWidth: 1,
+    borderColor: colors.neutral.gray200,
+    shadowColor: colors.neutral.black,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  guestBadge: {
+    backgroundColor: "#ecfdf5",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    alignSelf: "flex-start",
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#a7f3d0",
+  },
+  guestBadgeText: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: colors.primary.DEFAULT,
+    textTransform: "uppercase",
+  },
+  guestTitle: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: colors.secondary.DEFAULT,
+    marginBottom: 8,
+  },
+  guestSubtitle: {
+    fontSize: 13,
+    color: colors.neutral.gray500,
+    lineHeight: 18,
+    marginBottom: 20,
+  },
+  guestFeaturesList: {
+    backgroundColor: colors.neutral.gray50,
+    padding: 14,
+    borderRadius: 14,
+    marginBottom: 20,
+    gap: 10,
+  },
+  guestFeatureRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  bulletText: {
+    fontSize: 16,
+    color: colors.primary.DEFAULT,
+    fontWeight: "bold",
+  },
+  guestFeatureText: {
+    fontSize: 12,
+    color: colors.neutral.gray900,
+    fontWeight: "500",
+    flex: 1,
+  },
+  guestLoginBtn: {
+    backgroundColor: colors.primary.DEFAULT,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  guestLoginBtnText: {
+    color: colors.neutral.white,
+    fontWeight: "bold",
+    fontSize: 14,
+  },
+  guestSignupBtn: {
+    backgroundColor: colors.secondary.DEFAULT,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  guestSignupBtnText: {
+    color: colors.neutral.white,
+    fontWeight: "bold",
+    fontSize: 14,
   },
 });

@@ -17,7 +17,7 @@ import { useRouter } from "expo-router";
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { signIn } = useAuth();
+  const { signIn, pendingAction } = useAuth();
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [showPassword, setShowPassword] = useState<boolean>(false);
@@ -63,7 +63,18 @@ export default function LoginScreen() {
         <View style={styles.card}>
           <Text style={styles.logoText}>Bravework Studio</Text>
           <Text style={styles.title}>Welcome Back</Text>
-          <Text style={styles.subtitle}>Sign in to manage your active orders, workspace rentals, and courses.</Text>
+          <Text style={styles.subtitle}>
+            {pendingAction
+              ? `Sign in to complete: ${pendingAction.title}. Your selections have been saved!`
+              : "Sign in to manage your active orders, workspace rentals, and courses."}
+          </Text>
+
+          {pendingAction && (
+            <View style={styles.intentBanner}>
+              <Text style={styles.intentBannerTitle}>Pending Action Saved</Text>
+              <Text style={styles.intentBannerText}>"{pendingAction.title}"</Text>
+            </View>
+          )}
 
           {error && (
             <View style={styles.errorBox}>
@@ -191,6 +202,26 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: 24,
     textAlign: "center",
+  },
+  intentBanner: {
+    backgroundColor: "#ecfdf5",
+    borderWidth: 1,
+    borderColor: "#a7f3d0",
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 16,
+  },
+  intentBannerTitle: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: colors.primary.DEFAULT,
+    textTransform: "uppercase",
+  },
+  intentBannerText: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: colors.secondary.DEFAULT,
+    marginTop: 2,
   },
   errorBox: {
     backgroundColor: "#fef2f2",

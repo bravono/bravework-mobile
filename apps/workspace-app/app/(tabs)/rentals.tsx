@@ -10,6 +10,7 @@ import {
   Alert,
 } from "react-native";
 import { colors } from "@bravework/theme";
+import { useAuth } from "../../context/auth";
 import {
   Laptop,
   Cpu,
@@ -94,6 +95,7 @@ const INVENTORY_DEVICES: InventoryDevice[] = [
 ];
 
 export default function RentalsScreen() {
+  const { user, promptAuthWithIntent, pendingAction, clearPendingAction } = useAuth();
   const [activeTab, setActiveTab] = useState<RentalsTab>("inventory");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -104,6 +106,24 @@ export default function RentalsScreen() {
   const [bookingDate, setBookingDate] = useState(
     new Date(Date.now() + 86400000).toISOString().slice(0, 10)
   );
+
+  // Resume pending hardware booking after login
+  React.useEffect(() => {
+    if (user && pendingAction?.type === "book_hardware") {
+      const { deviceId, date, hours } = pendingAction.payload;
+      if (date) setBookingDate(date);
+      if (hours) setDurationHours(hours);
+      const found = INVENTORY_DEVICES.find((d) => d.id === deviceId);
+      if (found) {
+        setBookingDevice(found);
+      }
+      clearPendingAction();
+      Alert.alert(
+        "Welcome Back!",
+        `Your reservation request for "${found?.name || "Equipment"}" has been restored. Tap Confirm below to place your booking.`
+      );
+    }
+  }, [user, pendingAction]);
 
   const categories = ["All", "Laptop", "Workstation", "Studio Space"];
 
@@ -117,7 +137,40 @@ export default function RentalsScreen() {
     return matchesSearch && matchesCategory;
   });
 
+  const handleBookClick = (device: InventoryDevice) => {
+    if (!user) {
+      promptAuthWithIntent({
+        type: "book_hardware",
+        title: `Rent ${device.name}`,
+        payload: {
+          deviceId: device.id,
+          deviceName: device.name,
+          date: bookingDate,
+          hours: durationHours,
+        },
+        targetTab: "rentals",
+      });
+      return;
+    }
+    setBookingDevice(device);
+  };
+
   const handleConfirmReservation = () => {
+    if (!user) {
+      promptAuthWithIntent({
+        type: "book_hardware",
+        title: `Rent ${bookingDevice?.name || "Equipment"}`,
+        payload: {
+          deviceId: bookingDevice?.id,
+          deviceName: bookingDevice?.name,
+          date: bookingDate,
+          hours: durationHours,
+        },
+        targetTab: "rentals",
+      });
+      return;
+    }
+
     const hours = parseInt(durationHours, 10) || 1;
     const totalCost = (bookingDevice?.hourlyRateNum || 0) * hours;
     Alert.alert(
@@ -247,7 +300,7 @@ export default function RentalsScreen() {
                 </View>
                 <TouchableOpacity
                   style={styles.bookButton}
-                  onPress={() => setBookingDevice(device)}
+                  onPress={() => handleBookClick(device)}
                 >
                   <Text style={styles.bookButtonText}>Book Hardware</Text>
                 </TouchableOpacity>

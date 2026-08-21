@@ -9,6 +9,7 @@ import {
   Alert,
 } from "react-native";
 import { colors } from "@bravework/theme";
+import { useAuth } from "../../context/auth";
 import {
   GraduationCap,
   Layers,
@@ -130,9 +131,31 @@ const BUNDLES: BundleItem[] = [
 ];
 
 export default function LearnScreen() {
+  const { user, promptAuthWithIntent, pendingAction, clearPendingAction } = useAuth();
   const [activeTab, setActiveTab] = useState<AcademyTab>("courses");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
+
+  // Resume pending course enrollment after login
+  React.useEffect(() => {
+    if (user && pendingAction?.type === "enroll_course") {
+      const { title, price } = pendingAction.payload;
+      clearPendingAction();
+      Alert.alert(
+        "Welcome Back!",
+        `Ready to complete your enrollment in "${title}" for ${price}?`,
+        [
+          { text: "Later", style: "cancel" },
+          {
+            text: "Proceed to Payment",
+            onPress: () => {
+              Alert.alert("Enrollment Successful", "You have enrolled in this class! It is now available in your Dashboard.");
+            },
+          },
+        ]
+      );
+    }
+  }, [user, pendingAction]);
 
   const categories = ["All", "3D & Animation", "Game Dev", "VFX & CGI"];
 
@@ -146,6 +169,16 @@ export default function LearnScreen() {
   });
 
   const handleEnroll = (title: string, price: string) => {
+    if (!user) {
+      promptAuthWithIntent({
+        type: "enroll_course",
+        title: `Enroll in ${title}`,
+        payload: { title, price },
+        targetTab: "learn",
+      });
+      return;
+    }
+
     Alert.alert(
       "Enroll in Course",
       `Would you like to enroll in "${title}" for ${price}?`,

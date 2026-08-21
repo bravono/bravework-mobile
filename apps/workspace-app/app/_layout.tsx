@@ -5,7 +5,7 @@ import { AuthProvider, useAuth } from "../context/auth";
 import { colors } from "@bravework/theme";
 
 function ProtectedLayout() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, pendingAction } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
@@ -15,14 +15,16 @@ function ProtectedLayout() {
     // Check if the user is currently on an authentication route
     const inAuthGroup = segments[0] === "auth";
 
-    if (!user && !inAuthGroup) {
-      // Redirect unauthenticated users to the login screen
-      router.replace("/auth/login");
-    } else if (user && inAuthGroup) {
-      // Redirect authenticated users from login back to tabs dashboard
-      router.replace("/(tabs)");
+    if (user && inAuthGroup) {
+      // Redirect authenticated users from auth group to tabs or saved pending intent tab
+      if (pendingAction?.targetTab) {
+        const routePath = pendingAction.targetTab === "index" ? "/(tabs)" : `/(tabs)/${pendingAction.targetTab}`;
+        router.replace(routePath as any);
+      } else {
+        router.replace("/(tabs)");
+      }
     }
-  }, [user, isLoading, segments, router]);
+  }, [user, isLoading, segments, router, pendingAction]);
 
   if (isLoading) {
     return (

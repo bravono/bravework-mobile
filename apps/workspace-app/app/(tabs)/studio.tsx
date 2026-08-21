@@ -9,6 +9,7 @@ import {
   Alert,
 } from "react-native";
 import { colors } from "@bravework/theme";
+import { useAuth } from "../../context/auth";
 import {
   Briefcase,
   Layers,
@@ -81,16 +82,50 @@ const STUDIO_SERVICES: ServiceItem[] = [
 ];
 
 export default function StudioScreen() {
+  const { user, promptAuthWithIntent, pendingAction, clearPendingAction } = useAuth();
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
   const [projectBrief, setProjectBrief] = useState("");
   const [clientBudget, setClientBudget] = useState("");
   const [inquirySent, setInquirySent] = useState(false);
+
+  // Resume pending studio brief after login
+  React.useEffect(() => {
+    if (user && pendingAction?.type === "studio_brief") {
+      const { budget, brief, serviceId } = pendingAction.payload;
+      if (brief) setProjectBrief(brief);
+      if (budget) setClientBudget(budget);
+      if (serviceId) {
+        const found = STUDIO_SERVICES.find((s) => s.id === serviceId);
+        if (found) setSelectedService(found);
+      }
+      clearPendingAction();
+      Alert.alert(
+        "Welcome Back!",
+        "Your project brief was preserved. Tap 'Submit Project Brief' below to complete your submission."
+      );
+    }
+  }, [user, pendingAction]);
 
   const handleSendInquiry = () => {
     if (!projectBrief.trim()) {
       Alert.alert("Brief Required", "Please provide a short description of your project.");
       return;
     }
+
+    if (!user) {
+      promptAuthWithIntent({
+        type: "studio_brief",
+        title: selectedService ? `Project Brief: ${selectedService.title}` : "Studio Project Inquiry",
+        payload: {
+          serviceId: selectedService?.id,
+          budget: clientBudget,
+          brief: projectBrief,
+        },
+        targetTab: "studio",
+      });
+      return;
+    }
+
     setInquirySent(true);
     setTimeout(() => {
       Alert.alert(
