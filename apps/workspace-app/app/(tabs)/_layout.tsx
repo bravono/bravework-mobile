@@ -1,7 +1,13 @@
 import { Tabs } from "expo-router";
 import React from "react";
 import { colors } from "@bravework/theme";
-import { LayoutDashboard, GraduationCap, Laptop, Wifi } from "lucide-react-native";
+import {
+  LayoutDashboard,
+  Briefcase,
+  GraduationCap,
+  Laptop,
+  Wifi,
+} from "lucide-react-native";
 
 export default function TabLayout() {
   return (
@@ -22,39 +28,65 @@ export default function TabLayout() {
         },
       }}
     >
+      {/* 1. Dashboard */}
       <Tabs.Screen
         name="index"
         options={{
           title: "Dashboard",
           headerShown: false,
-          tabBarIcon: ({ color, size }) => <LayoutDashboard color={color} size={size} />,
+          tabBarIcon: ({ color, size }) => (
+            <LayoutDashboard color={color} size={size} />
+          ),
         }}
       />
+
+      {/* 2. Studio */}
       <Tabs.Screen
-        name="hub"
+        name="studio"
         options={{
-          title: "Hub & Wi-Fi",
-          tabBarIcon: ({ color, size }) => <Wifi color={color} size={size} />,
-          headerTitle: "Bravework Hub & Lounge",
+          title: "Studio",
+          headerTitle: "Bravework Studio",
+          tabBarIcon: ({ color, size }) => (
+            <Briefcase color={color} size={size} />
+          ),
         }}
       />
+
+      {/* 3. Academy */}
       <Tabs.Screen
         name="learn"
         options={{
           title: "Academy",
-          tabBarIcon: ({ color, size }) => <GraduationCap color={color} size={size} />,
           headerTitle: "Bravework Academy",
+          tabBarIcon: ({ color, size }) => (
+            <GraduationCap color={color} size={size} />
+          ),
         }}
       />
+
+      {/* 4. Rentals */}
       <Tabs.Screen
         name="rentals"
         options={{
           title: "Rentals",
-          tabBarIcon: ({ color, size }) => <Laptop color={color} size={size} />,
           headerTitle: "Rentals Marketplace",
+          tabBarIcon: ({ color, size }) => (
+            <Laptop color={color} size={size} />
+          ),
+        }}
+      />
+
+      {/* 5. Hub & Wi-Fi (last item) */}
+      <Tabs.Screen
+        name="hub"
+        options={{
+          title: "Hub & Wi-Fi",
+          headerTitle: "Bravework Hub & Lounge",
+          tabBarIcon: ({ color, size }) => (
+            <Wifi color={color} size={size} />
+          ),
         }}
       />
     </Tabs>
   );
 }
-

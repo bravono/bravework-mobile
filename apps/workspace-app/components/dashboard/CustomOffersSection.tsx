@@ -7,15 +7,17 @@ import { formatNaira, formatDate, getStatusStyle, getStatusLabel } from "../../u
 
 interface CustomOffersSectionProps {
   offers: CustomOffer[];
-  onCreateOffer: () => void;
-  onEditOffer: (offer: CustomOffer) => void;
-  onDeleteOffer: (offerId: string) => void;
+  isAdmin?: boolean;
+  onCreateOffer?: () => void;
+  onEditOffer?: (offer: CustomOffer) => void;
+  onDeleteOffer?: (offerId: string) => void;
   onAcceptOffer: (offerId: string) => void;
   onRejectOffer: (offer: CustomOffer) => void;
 }
 
 export default function CustomOffersSection({
   offers,
+  isAdmin = false,
   onCreateOffer,
   onEditOffer,
   onDeleteOffer,
@@ -26,10 +28,12 @@ export default function CustomOffersSection({
     <View style={styles.container}>
       <View style={styles.headerRow}>
         <Text style={styles.sectionTitle}>Custom Offers ({offers.length})</Text>
-        <TouchableOpacity style={styles.createButton} onPress={onCreateOffer} activeOpacity={0.8}>
-          <Plus color={colors.neutral.white} size={16} />
-          <Text style={styles.createButtonText}>New Offer</Text>
-        </TouchableOpacity>
+        {isAdmin && onCreateOffer && (
+          <TouchableOpacity style={styles.createButton} onPress={onCreateOffer} activeOpacity={0.8}>
+            <Plus color={colors.neutral.white} size={16} />
+            <Text style={styles.createButtonText}>New Offer</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {offers.length === 0 ? (
@@ -37,11 +41,15 @@ export default function CustomOffersSection({
           <Gift color={colors.neutral.gray500} size={36} />
           <Text style={styles.emptyTitle}>No Custom Offers</Text>
           <Text style={styles.emptySubtitle}>
-            Create tailored package offers or special discount proposals for your project clients.
+            {isAdmin
+              ? "Create tailored package offers or special discount proposals for your project clients."
+              : "You do not have any pending custom offers. When our studio directors send a tailored proposal for your project, it will appear here for your review and acceptance."}
           </Text>
-          <TouchableOpacity style={styles.emptyCreateBtn} onPress={onCreateOffer}>
-            <Text style={styles.emptyCreateBtnText}>Create Your First Offer</Text>
-          </TouchableOpacity>
+          {isAdmin && onCreateOffer && (
+            <TouchableOpacity style={styles.emptyCreateBtn} onPress={onCreateOffer}>
+              <Text style={styles.emptyCreateBtnText}>Create Custom Offer</Text>
+            </TouchableOpacity>
+          )}
         </View>
       ) : (
         offers.map((offer) => {
@@ -105,7 +113,7 @@ export default function CustomOffersSection({
                       onPress={() => onAcceptOffer(String(offer.id))}
                     >
                       <CheckCircle color={colors.neutral.white} size={15} />
-                      <Text style={styles.acceptButtonText}>Accept</Text>
+                      <Text style={styles.acceptButtonText}>Accept Offer</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={styles.rejectButton}
@@ -117,20 +125,26 @@ export default function CustomOffersSection({
                   </>
                 ) : null}
 
-                <View style={styles.secondaryActionsGroup}>
-                  <TouchableOpacity
-                    style={styles.iconActionBtn}
-                    onPress={() => onEditOffer(offer)}
-                  >
-                    <Edit color={colors.secondary.DEFAULT} size={16} />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.iconActionBtn}
-                    onPress={() => onDeleteOffer(String(offer.id))}
-                  >
-                    <Trash2 color={colors.status.danger} size={16} />
-                  </TouchableOpacity>
-                </View>
+                {isAdmin && (
+                  <View style={styles.secondaryActionsGroup}>
+                    {onEditOffer && (
+                      <TouchableOpacity
+                        style={styles.iconActionBtn}
+                        onPress={() => onEditOffer(offer)}
+                      >
+                        <Edit color={colors.secondary.DEFAULT} size={16} />
+                      </TouchableOpacity>
+                    )}
+                    {onDeleteOffer && (
+                      <TouchableOpacity
+                        style={styles.iconActionBtn}
+                        onPress={() => onDeleteOffer(String(offer.id))}
+                      >
+                        <Trash2 color={colors.status.danger} size={16} />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
               </View>
             </View>
           );

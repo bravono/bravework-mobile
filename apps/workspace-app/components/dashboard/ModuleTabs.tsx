@@ -19,32 +19,44 @@ interface ModuleTabsProps {
   activeModule: DashboardModule;
   onSelectModule: (module: DashboardModule) => void;
   unreadCount?: number;
+  roles?: string[];
 }
 
 interface TabItem {
   id: DashboardModule;
   label: string;
   icon: any;
+  allowedRoles: string[]; // "any", "student", "client", "instructor", "admin"
 }
 
-const TABS: TabItem[] = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "orders", label: "Orders", icon: Briefcase },
-  { id: "courses", label: "Courses", icon: GraduationCap },
-  { id: "invoices", label: "Invoices", icon: FileText },
-  { id: "offers", label: "Offers", icon: Gift },
-  { id: "rentals", label: "Listings", icon: Laptop },
-  { id: "bookings", label: "Bookings", icon: CalendarCheck },
-  { id: "wallet", label: "Wallet", icon: Wallet },
-  { id: "referrals", label: "Referrals", icon: Users },
-  { id: "notifications", label: "Notifications", icon: Bell },
+const ALL_TABS: TabItem[] = [
+  { id: "overview", label: "Overview", icon: LayoutDashboard, allowedRoles: ["any"] },
+  { id: "orders", label: "Orders", icon: Briefcase, allowedRoles: ["any"] },
+  { id: "courses", label: "Courses", icon: GraduationCap, allowedRoles: ["student", "instructor", "admin"] },
+  { id: "offers", label: "Offers", icon: Gift, allowedRoles: ["client", "admin"] },
+  { id: "invoices", label: "Finance", icon: FileText, allowedRoles: ["client", "student", "admin"] },
+  { id: "rentals", label: "My Listings", icon: Laptop, allowedRoles: ["any"] },
+  { id: "bookings", label: "Bookings", icon: CalendarCheck, allowedRoles: ["any"] },
+  { id: "wallet", label: "Wallet", icon: Wallet, allowedRoles: ["any"] },
+  { id: "referrals", label: "Referrals", icon: Users, allowedRoles: ["any"] },
+  { id: "notifications", label: "Notifications", icon: Bell, allowedRoles: ["any"] },
 ];
 
 export default function ModuleTabs({
   activeModule,
   onSelectModule,
   unreadCount = 0,
+  roles = [],
 }: ModuleTabsProps) {
+  const normalizedRoles = (roles || []).map((r) => r.toLowerCase());
+
+  // Filter tabs based on user roles
+  const visibleTabs = ALL_TABS.filter((tab) => {
+    if (tab.allowedRoles.includes("any")) return true;
+    if (normalizedRoles.length === 0) return true; // fallback if no specific roles set
+    return tab.allowedRoles.some((role) => normalizedRoles.includes(role));
+  });
+
   return (
     <View style={styles.container}>
       <ScrollView
@@ -52,7 +64,7 @@ export default function ModuleTabs({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {TABS.map((tab) => {
+        {visibleTabs.map((tab) => {
           const isActive = activeModule === tab.id;
           const IconComponent = tab.icon;
           return (

@@ -417,6 +417,7 @@ export default function UserDashboardScreen() {
         return (
           <CustomOffersSection
             offers={offers}
+            isAdmin={isAdminOrInstructor}
             onCreateOffer={() => {
               setSelectedOfferForEdit(null);
               setIsCustomOfferModalOpen(true);
@@ -520,6 +521,7 @@ export default function UserDashboardScreen() {
         activeModule={activeModule}
         onSelectModule={setActiveModule}
         unreadCount={unreadNotificationsCount}
+        roles={user?.roles || []}
       />
 
       {/* Main Module Content */}
