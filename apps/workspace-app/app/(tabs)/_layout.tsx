@@ -1,7 +1,7 @@
 import { Tabs } from "expo-router";
 import React from "react";
 import { colors } from "@bravework/theme";
-import { Briefcase, GraduationCap, Laptop, Wifi } from "lucide-react-native";
+import { LayoutDashboard, GraduationCap, Laptop, Wifi } from "lucide-react-native";
 
 export default function TabLayout() {
   return (
@@ -25,9 +25,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Projects",
-          tabBarIcon: ({ color, size }) => <Briefcase color={color} size={size} />,
-          headerTitle: "Bravework Projects",
+          title: "Dashboard",
+          headerShown: false,
+          tabBarIcon: ({ color, size }) => <LayoutDashboard color={color} size={size} />,
         }}
       />
       <Tabs.Screen

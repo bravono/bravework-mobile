@@ -56,8 +56,9 @@ export class ApiClient {
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? "" : "/"}${endpoint}`;
     const cookieHeader = this.buildCookieHeader();
+    const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
     const headers: Record<string, string> = {
-      "Content-Type": "application/json",
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...(options.headers as Record<string, string>),
       ...(cookieHeader ? { Cookie: cookieHeader } : {}),
     };
@@ -78,11 +79,13 @@ export class ApiClient {
     });
 
     // Store any cookies the server sends back
-    this.storeCookies(response.headers.get("set-cookie"));
+    if (response.headers && typeof response.headers.get === "function") {
+      this.storeCookies(response.headers.get("set-cookie"));
+    }
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || `API request failed with status: ${response.status}`);
+      throw new Error(errorData.error || errorData.message || `API request failed with status: ${response.status}`);
     }
 
     return response.json() as Promise<T>;
@@ -319,6 +322,195 @@ export class ApiClient {
     }>("/api/hub/orders", {
       method: "POST",
       body: JSON.stringify(data),
+    });
+  }
+
+  // User Dashboard Profile
+  async getUserProfile(): Promise<any> {
+    return this.request<any>("/api/user/profile");
+  }
+
+  async updateUserProfile(data: Record<string, any>): Promise<any> {
+    return this.request<any>("/api/user/profile", {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+
+  // User Dashboard Orders & Projects
+  async getUserOrders(): Promise<any[]> {
+    return this.request<any[]>("/api/user/orders");
+  }
+
+  // User Dashboard Enrolled Courses
+  async getUserCourses(): Promise<any[]> {
+    return this.request<any[]>("/api/user/courses");
+  }
+
+  // User Dashboard Invoices & Finance
+  async getUserInvoices(): Promise<any[]> {
+    return this.request<any[]>("/api/user/invoices");
+  }
+
+  async updateInvoiceStatus(invoiceId: string, status: string): Promise<any> {
+    return this.request<any>(`/api/user/invoices/${invoiceId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    });
+  }
+
+  // User Dashboard Custom Offers
+  async getUserCustomOffers(): Promise<any[]> {
+    return this.request<any[]>("/api/user/custom-offers");
+  }
+
+  async createCustomOffer(data: Record<string, any>): Promise<any> {
+    return this.request<any>("/api/user/custom-offers", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateCustomOffer(offerId: string, data: Record<string, any>): Promise<any> {
+    return this.request<any>(`/api/user/custom-offers/${offerId}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteCustomOffer(offerId: string): Promise<any> {
+    return this.request<any>(`/api/user/custom-offers/${offerId}`, {
+      method: "DELETE",
+    });
+  }
+
+  async acceptCustomOffer(offerId: string): Promise<any> {
+    return this.request<any>(`/api/user/custom-offers/${offerId}/accept`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+  }
+
+  async rejectCustomOffer(offerId: string, reason?: string): Promise<any> {
+    return this.request<any>(`/api/user/custom-offers/${offerId}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ rejectionReason: reason }),
+    });
+  }
+
+  // User Dashboard Rental Listings
+  async getUserRentals(): Promise<any[]> {
+    return this.request<any[]>("/api/user/rentals");
+  }
+
+  async createRental(data: Record<string, any>): Promise<any> {
+    return this.request<any>("/api/user/rentals", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateRental(rentalId: number, data: Record<string, any>): Promise<any> {
+    return this.request<any>(`/api/user/rentals/${rentalId}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteRental(rentalId: number): Promise<any> {
+    return this.request<any>(`/api/user/rentals/${rentalId}`, {
+      method: "DELETE",
+    });
+  }
+
+  // User Dashboard Bookings
+  async getUserBookings(role: "owner" | "renter" = "renter"): Promise<any[]> {
+    return this.request<any[]>(`/api/user/bookings?role=${role}`);
+  }
+
+  async updateBookingStatus(bookingId: number, status: string, reason?: string): Promise<any> {
+    return this.request<any>(`/api/user/bookings/${bookingId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status, reason }),
+    });
+  }
+
+  async rescheduleBooking(bookingId: number, data: { startTime: string; durationHours: string }): Promise<any> {
+    return this.request<any>(`/api/user/bookings/${bookingId}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async releaseBookingFunds(bookingId: number): Promise<any> {
+    return this.request<any>(`/api/user/bookings/${bookingId}/release`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+  }
+
+  async disputeBooking(bookingId: number, reason: string): Promise<any> {
+    return this.request<any>(`/api/user/bookings/${bookingId}/dispute`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    });
+  }
+
+  // User Dashboard Financial Hub / Wallet
+  async getUserWallet(): Promise<{ balance: number; breakdown: { referral: number; rental: number; used: number } }> {
+    return this.request<{ balance: number; breakdown: { referral: number; rental: number; used: number } }>("/api/user/wallet");
+  }
+
+  async requestPayout(data?: Record<string, any>): Promise<any> {
+    return this.request<any>("/api/user/wallet/payout", {
+      method: "POST",
+      body: JSON.stringify(data || {}),
+    });
+  }
+
+  // User Dashboard Referrals & Partner Program
+  async getUserReferralCode(): Promise<{ referralCode?: string }> {
+    return this.request<{ referralCode?: string }>("/api/user/referral-code");
+  }
+
+  async generateReferralCode(): Promise<{ referralCode: string }> {
+    return this.request<{ referralCode: string }>("/api/user/referral-code", {
+      method: "POST",
+    });
+  }
+
+  async getUserReferrals(): Promise<any[]> {
+    return this.request<any[]>("/api/user/referrals");
+  }
+
+  async getUserCoupons(): Promise<any[]> {
+    return this.request<any[]>("/api/user/coupons");
+  }
+
+  async createCoupon(data: { couponCode: string; expirationDate: string }): Promise<any> {
+    return this.request<any>("/api/user/coupons", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  // User Dashboard Notifications
+  async getUserNotifications(): Promise<any[]> {
+    return this.request<any[]>("/api/user/notifications");
+  }
+
+  async markNotificationAsRead(id: string): Promise<any> {
+    return this.request<any>(`/api/user/notifications?id=${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ isRead: true }),
+    });
+  }
+
+  // Identity Verification
+  async submitVerification(formData: any): Promise<any> {
+    return this.request<any>("/api/user/verify", {
+      method: "POST",
+      body: formData,
     });
   }
 }

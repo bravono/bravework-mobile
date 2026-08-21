@@ -1,0 +1,185 @@
+import { describe, it, beforeEach, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { ApiClient } from "../client";
+
+describe("ApiClient Dashboard Methods", () => {
+  const originalFetch = globalThis.fetch;
+  let client: ApiClient;
+
+  beforeEach(() => {
+    client = new ApiClient({ baseUrl: "https://api.test.braveworkstudio.com" });
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("should fetch user profile from /api/user/profile", async () => {
+    const mockProfile = { fullName: "Test User", email: "test@example.com", isVerified: true };
+    globalThis.fetch = (async (url: string, options: any) => {
+      assert.match(url, /\/api\/user\/profile$/);
+      assert.equal(options.method, undefined);
+      return {
+        ok: true,
+        headers: new Headers(),
+        json: async () => mockProfile,
+      } as any;
+    }) as any;
+
+    const res = await client.getUserProfile();
+    assert.deepEqual(res, mockProfile);
+  });
+
+  it("should update user profile with PATCH /api/user/profile", async () => {
+    const updatePayload = { fullName: "Updated User", phone: "+2348012345678" };
+    globalThis.fetch = (async (url: string, options: any) => {
+      assert.match(url, /\/api\/user\/profile$/);
+      assert.equal(options.method, "PATCH");
+      assert.equal(options.body, JSON.stringify(updatePayload));
+      return {
+        ok: true,
+        headers: new Headers(),
+        json: async () => ({ ...updatePayload, success: true }),
+      } as any;
+    }) as any;
+
+    const res = await client.updateUserProfile(updatePayload);
+    assert.equal(res.fullName, "Updated User");
+  });
+
+  it("should fetch user orders and courses", async () => {
+    const mockOrders = [{ id: 1, amount: 50000, status: "paid" }];
+    const mockCourses = [{ id: "c1", title: "Blender 3D", progress: 60 }];
+
+    globalThis.fetch = (async (url: string) => {
+      if (url.endsWith("/api/user/orders")) {
+        return { ok: true, headers: new Headers(), json: async () => mockOrders } as any;
+      }
+      if (url.endsWith("/api/user/courses")) {
+        return { ok: true, headers: new Headers(), json: async () => mockCourses } as any;
+      }
+      throw new Error(`Unexpected url: ${url}`);
+    }) as any;
+
+    const orders = await client.getUserOrders();
+    assert.deepEqual(orders, mockOrders);
+
+    const courses = await client.getUserCourses();
+    assert.deepEqual(courses, mockCourses);
+  });
+
+  it("should handle custom offers operations (fetch, create, accept, reject)", async () => {
+    globalThis.fetch = (async (url: string, options: any) => {
+      if (url.endsWith("/api/user/custom-offers") && !options?.method) {
+        return { ok: true, headers: new Headers(), json: async () => [{ id: "off-1", offerAmount: 25000 }] } as any;
+      }
+      if (url.endsWith("/api/user/custom-offers") && options?.method === "POST") {
+        return { ok: true, headers: new Headers(), json: async () => ({ id: "off-2", success: true }) } as any;
+      }
+      if (url.endsWith("/api/user/custom-offers/off-1/accept")) {
+        return { ok: true, headers: new Headers(), json: async () => ({ success: true, status: "accepted" }) } as any;
+      }
+      if (url.endsWith("/api/user/custom-offers/off-1/reject")) {
+        const body = JSON.parse(options.body);
+        assert.equal(body.rejectionReason, "Budget exceeded");
+        return { ok: true, headers: new Headers(), json: async () => ({ success: true, status: "rejected" }) } as any;
+      }
+      throw new Error(`Unexpected url: ${url}`);
+    }) as any;
+
+    const offers = await client.getUserCustomOffers();
+    assert.equal(offers.length, 1);
+
+    const created = await client.createCustomOffer({ offer_amount_in_kobo: 30000, description: "3D Animation" });
+    assert.equal(created.id, "off-2");
+
+    const accepted = await client.acceptCustomOffer("off-1");
+    assert.equal(accepted.status, "accepted");
+
+    const rejected = await client.rejectCustomOffer("off-1", "Budget exceeded");
+    assert.equal(rejected.status, "rejected");
+  });
+
+  it("should handle rental listings and bookings operations", async () => {
+    globalThis.fetch = (async (url: string, options: any) => {
+      if (url.endsWith("/api/user/rentals")) {
+        return { ok: true, headers: new Headers(), json: async () => [{ id: 10, deviceName: "Dell RTX 4070" }] } as any;
+      }
+      if (url.includes("/api/user/bookings?role=renter")) {
+        return { ok: true, headers: new Headers(), json: async () => [{ id: 101, status: "accepted" }] } as any;
+      }
+      if (url.endsWith("/api/user/bookings/101/release")) {
+        return { ok: true, headers: new Headers(), json: async () => ({ success: true }) } as any;
+      }
+      throw new Error(`Unexpected url: ${url}`);
+    }) as any;
+
+    const rentals = await client.getUserRentals();
+    assert.equal(rentals[0].deviceName, "Dell RTX 4070");
+
+    const bookings = await client.getUserBookings("renter");
+    assert.equal(bookings[0].id, 101);
+
+    const released = await client.releaseBookingFunds(101);
+    assert.equal(released.success, true);
+  });
+
+  it("should fetch wallet balance and submit payout request", async () => {
+    globalThis.fetch = (async (url: string, options: any) => {
+      if (url.endsWith("/api/user/wallet")) {
+        return {
+          ok: true,
+          headers: new Headers(),
+          json: async () => ({ balance: 750000, breakdown: { referral: 250000, rental: 500000, used: 0 } }),
+        } as any;
+      }
+      if (url.endsWith("/api/user/wallet/payout")) {
+        return { ok: true, headers: new Headers(), json: async () => ({ success: true, message: "Payout queued" }) } as any;
+      }
+      throw new Error(`Unexpected url: ${url}`);
+    }) as any;
+
+    const wallet = await client.getUserWallet();
+    assert.equal(wallet.balance, 750000);
+
+    const payout = await client.requestPayout({ amountKobo: 500000 });
+    assert.equal(payout.success, true);
+  });
+
+  it("should manage notifications and mark them as read", async () => {
+    globalThis.fetch = (async (url: string, options: any) => {
+      if (url.endsWith("/api/user/notifications") && !options?.method) {
+        return { ok: true, headers: new Headers(), json: async () => [{ id: "n1", isRead: false }] } as any;
+      }
+      if (url.includes("/api/user/notifications?id=n1") && options?.method === "PATCH") {
+        return { ok: true, headers: new Headers(), json: async () => ({ success: true }) } as any;
+      }
+      throw new Error(`Unexpected url: ${url}`);
+    }) as any;
+
+    const notifs = await client.getUserNotifications();
+    assert.equal(notifs.length, 1);
+
+    const marked = await client.markNotificationAsRead("n1");
+    assert.equal(marked.success, true);
+  });
+
+  it("should throw informative error on non-ok status code", async () => {
+    globalThis.fetch = (async () => {
+      return {
+        ok: false,
+        status: 400,
+        json: async () => ({ error: "Invalid booking parameters" }),
+      } as any;
+    }) as any;
+
+    await assert.rejects(
+      async () => {
+        await client.getUserOrders();
+      },
+      {
+        message: "Invalid booking parameters",
+      }
+    );
+  });
+});

@@ -1,120 +1,635 @@
-import React from "react";
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from "react-native";
+import React, { useState, useEffect, useCallback } from "react";
+import {
+  StyleSheet,
+  View,
+  ScrollView,
+  RefreshControl,
+  ActivityIndicator,
+  Text,
+  Alert,
+} from "react-native";
 import { colors } from "@bravework/theme";
+import { useAuth } from "../../context/auth";
+import {
+  DashboardModule,
+  UserProfile,
+  Order,
+  Course,
+  Invoice,
+  CustomOffer,
+  Rental,
+  Booking,
+  WalletData,
+  Referral,
+  Coupon,
+  NotificationItem,
+} from "../../types/dashboard";
 
-export default function ProjectsScreen() {
+// Dashboard Header & Sub-navigation
+import DashboardHeader from "../../components/dashboard/DashboardHeader";
+import ModuleTabs from "../../components/dashboard/ModuleTabs";
+
+// Dashboard Module Sections
+import OverviewSection from "../../components/dashboard/OverviewSection";
+import OrdersSection from "../../components/dashboard/OrdersSection";
+import CoursesSection from "../../components/dashboard/CoursesSection";
+import InvoicesSection from "../../components/dashboard/InvoicesSection";
+import CustomOffersSection from "../../components/dashboard/CustomOffersSection";
+import RentalsSection from "../../components/dashboard/RentalsSection";
+import BookingsSection from "../../components/dashboard/BookingsSection";
+import WalletSection from "../../components/dashboard/WalletSection";
+import ReferralsSection from "../../components/dashboard/ReferralsSection";
+import NotificationsSection from "../../components/dashboard/NotificationsSection";
+
+// Modals
+import VerificationModal from "../../components/dashboard/modals/VerificationModal";
+import EditProfileModal from "../../components/dashboard/modals/EditProfileModal";
+import ReasonModal from "../../components/dashboard/modals/ReasonModal";
+import RescheduleModal from "../../components/dashboard/modals/RescheduleModal";
+import RentalFormModal from "../../components/dashboard/modals/RentalFormModal";
+import CustomOfferModal from "../../components/dashboard/modals/CustomOfferModal";
+import PayoutModal from "../../components/dashboard/modals/PayoutModal";
+
+export default function UserDashboardScreen() {
+  const { user, apiClient } = useAuth();
+
+  // Active module & booking view state
+  const [activeModule, setActiveModule] = useState<DashboardModule>("overview");
+  const [bookingRole, setBookingRole] = useState<"renter" | "owner">("renter");
+
+  // Dashboard Entity States
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [offers, setOffers] = useState<CustomOffer[]>([]);
+  const [rentals, setRentals] = useState<Rental[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [walletData, setWalletData] = useState<WalletData | null>(null);
+  const [referralCode, setReferralCode] = useState<string | null>(null);
+  const [referrals, setReferrals] = useState<Referral[]>([]);
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+
+  // Loading & Error States
+  const [loading, setLoading] = useState<boolean>(true);
+  const [refreshing, setRefreshing] = useState<boolean>(false);
+
+  // Modal States
+  const [isVerificationModalOpen, setIsVerificationModalOpen] = useState<boolean>(false);
+  const [isEditProfileModalOpen, setIsEditProfileModalOpen] = useState<boolean>(false);
+  const [isRescheduleModalOpen, setIsRescheduleModalOpen] = useState<boolean>(false);
+  const [selectedBookingForReschedule, setSelectedBookingForReschedule] = useState<Booking | null>(null);
+  const [isRentalFormModalOpen, setIsRentalFormModalOpen] = useState<boolean>(false);
+  const [selectedRentalForEdit, setSelectedRentalForEdit] = useState<Rental | null>(null);
+  const [isCustomOfferModalOpen, setIsCustomOfferModalOpen] = useState<boolean>(false);
+  const [selectedOfferForEdit, setSelectedOfferForEdit] = useState<CustomOffer | null>(null);
+  const [isPayoutModalOpen, setIsPayoutModalOpen] = useState<boolean>(false);
+
+  // Generic Reason Modal State
+  const [reasonModalState, setReasonModalState] = useState<{
+    visible: boolean;
+    title: string;
+    subtitle?: string;
+    confirmText: string;
+    isDestructive: boolean;
+    onConfirm: (reason: string) => Promise<void>;
+  }>({
+    visible: false,
+    title: "",
+    confirmText: "Submit",
+    isDestructive: true,
+    onConfirm: async () => {},
+  });
+
+  const roles = user?.roles || [];
+  const isAdminOrInstructor =
+    Array.isArray(roles) &&
+    roles.some(
+      (r: string) =>
+        r.toLowerCase() === "admin" || r.toLowerCase() === "instructor"
+    );
+
+  const unreadNotificationsCount = notifications.filter((n) => !n.isRead).length;
+
+  // Unified Dashboard Fetch
+  const fetchDashboardData = useCallback(async () => {
+    try {
+      // 1. Profile
+      const profileData = await apiClient.getUserProfile().catch(() => ({
+        fullName: user?.name || user?.fullName || "Bravework Creator",
+        email: user?.email || "",
+      }));
+      setProfile(profileData);
+
+      // 2. Orders
+      const ordersData = await apiClient.getUserOrders().catch(() => []);
+      setOrders(Array.isArray(ordersData) ? ordersData : []);
+
+      // 3. Courses
+      const coursesData = await apiClient.getUserCourses().catch(() => []);
+      setCourses(Array.isArray(coursesData) ? coursesData : []);
+
+      // 4. Invoices
+      const invoicesData = await apiClient.getUserInvoices().catch(() => []);
+      setInvoices(Array.isArray(invoicesData) ? invoicesData : []);
+
+      // 5. Custom Offers
+      const offersData = await apiClient.getUserCustomOffers().catch(() => []);
+      setOffers(Array.isArray(offersData) ? offersData : []);
+
+      // 6. Rentals
+      const rentalsData = await apiClient.getUserRentals().catch(() => []);
+      setRentals(Array.isArray(rentalsData) ? rentalsData : []);
+
+      // 7. Bookings
+      const bookingsData = await apiClient.getUserBookings(bookingRole).catch(() => []);
+      setBookings(Array.isArray(bookingsData) ? bookingsData : []);
+
+      // 8. Wallet
+      const walletRes = await apiClient.getUserWallet().catch(() => ({
+        balance: 0,
+        breakdown: { referral: 0, rental: 0, used: 0 },
+      }));
+      setWalletData(walletRes);
+
+      // 9. Referral Code & Referrals
+      const refCodeRes: { referralCode?: string } = await apiClient.getUserReferralCode().catch(() => ({}));
+      if (refCodeRes.referralCode) {
+        setReferralCode(refCodeRes.referralCode);
+      }
+      const referralsData = await apiClient.getUserReferrals().catch(() => []);
+      setReferrals(Array.isArray(referralsData) ? referralsData : []);
+
+      // 10. Coupons (if instructor/admin)
+      if (isAdminOrInstructor) {
+        const couponsData = await apiClient.getUserCoupons().catch(() => []);
+        setCoupons(Array.isArray(couponsData) ? couponsData : []);
+      }
+
+      // 11. Notifications
+      const notifsData = await apiClient.getUserNotifications().catch(() => []);
+      setNotifications(Array.isArray(notifsData) ? notifsData : []);
+    } catch (error) {
+      console.error("[Dashboard] Error fetching dashboard data:", error);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [apiClient, user, bookingRole, isAdminOrInstructor]);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchDashboardData();
+  };
+
+  // Profile Actions
+  const handleUpdateProfile = async (updatedData: Partial<UserProfile>) => {
+    const updated = await apiClient.updateUserProfile(updatedData);
+    setProfile(updated);
+    fetchDashboardData();
+  };
+
+  const handleSubmitVerification = async (formData: any) => {
+    await apiClient.submitVerification(formData);
+    fetchDashboardData();
+  };
+
+  // Invoices Actions
+  const handleMarkInvoicePaid = async (invoiceId: string) => {
+    await apiClient.updateInvoiceStatus(invoiceId, "Paid");
+    Alert.alert("Invoice Updated", "Invoice marked as paid.");
+    fetchDashboardData();
+  };
+
+  // Custom Offers Actions
+  const handleSaveCustomOffer = async (offerData: Record<string, any>) => {
+    if (selectedOfferForEdit) {
+      await apiClient.updateCustomOffer(String(selectedOfferForEdit.id), offerData);
+    } else {
+      await apiClient.createCustomOffer(offerData);
+    }
+    fetchDashboardData();
+  };
+
+  const handleDeleteOffer = (offerId: string) => {
+    Alert.alert("Delete Offer", "Are you sure you want to delete this custom offer?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: async () => {
+          await apiClient.deleteCustomOffer(offerId);
+          fetchDashboardData();
+        },
+      },
+    ]);
+  };
+
+  const handleAcceptOffer = async (offerId: string) => {
+    await apiClient.acceptCustomOffer(offerId);
+    Alert.alert("Offer Accepted", "You have accepted the custom offer!");
+    fetchDashboardData();
+  };
+
+  const handleRejectOfferClick = (offer: CustomOffer) => {
+    setReasonModalState({
+      visible: true,
+      title: "Reject Custom Offer",
+      subtitle: `Please provide a reason for declining Offer #${offer.id}.`,
+      confirmText: "Reject Offer",
+      isDestructive: true,
+      onConfirm: async (reason: string) => {
+        await apiClient.rejectCustomOffer(String(offer.id), reason);
+        fetchDashboardData();
+      },
+    });
+  };
+
+  // Rentals Actions
+  const handleSaveRental = async (rentalData: Record<string, any>) => {
+    if (selectedRentalForEdit) {
+      await apiClient.updateRental(selectedRentalForEdit.id, rentalData);
+    } else {
+      await apiClient.createRental(rentalData);
+    }
+    fetchDashboardData();
+  };
+
+  const handleDeleteRental = (rentalId: number) => {
+    Alert.alert("Delete Listing", "Are you sure you want to remove this device listing?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: async () => {
+          await apiClient.deleteRental(rentalId);
+          fetchDashboardData();
+        },
+      },
+    ]);
+  };
+
+  // Bookings Actions
+  const handleAcceptBooking = async (bookingId: number) => {
+    await apiClient.updateBookingStatus(bookingId, "accepted");
+    Alert.alert("Booking Accepted", "You have accepted the booking request.");
+    fetchDashboardData();
+  };
+
+  const handleDeclineBookingClick = (booking: Booking) => {
+    setReasonModalState({
+      visible: true,
+      title: "Decline Booking Request",
+      subtitle: `Please specify why you are declining the request for ${booking.deviceName}.`,
+      confirmText: "Decline Request",
+      isDestructive: true,
+      onConfirm: async (reason: string) => {
+        await apiClient.updateBookingStatus(booking.id, "declined", reason);
+        fetchDashboardData();
+      },
+    });
+  };
+
+  const handleCancelBookingClick = (booking: Booking) => {
+    setReasonModalState({
+      visible: true,
+      title: "Cancel Booking Request",
+      subtitle: `Are you sure you want to cancel your booking request for ${booking.deviceName}?`,
+      confirmText: "Confirm Cancellation",
+      isDestructive: true,
+      onConfirm: async (reason: string) => {
+        await apiClient.updateBookingStatus(booking.id, "cancelled", reason);
+        fetchDashboardData();
+      },
+    });
+  };
+
+  const handleRescheduleSubmit = async (startTime: string, durationHours: string) => {
+    if (!selectedBookingForReschedule) return;
+    await apiClient.rescheduleBooking(selectedBookingForReschedule.id, {
+      startTime,
+      durationHours,
+    });
+    fetchDashboardData();
+  };
+
+  const handleReleaseFunds = (bookingId: number) => {
+    Alert.alert(
+      "Release Escrow Funds",
+      "Are you sure you want to release the escrow funds to the device owner? This action cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Confirm Release",
+          onPress: async () => {
+            await apiClient.releaseBookingFunds(bookingId);
+            Alert.alert("Funds Released", "Escrow payment has been released to the owner.");
+            fetchDashboardData();
+          },
+        },
+      ]
+    );
+  };
+
+  const handleDisputeClick = (booking: Booking) => {
+    setReasonModalState({
+      visible: true,
+      title: "File an Escrow Dispute",
+      subtitle: `Please detail the issue with ${booking.deviceName}. Our support team will verify your claim with the owner.`,
+      confirmText: "Submit Dispute",
+      isDestructive: true,
+      onConfirm: async (reason: string) => {
+        await apiClient.disputeBooking(booking.id, reason);
+        Alert.alert("Dispute Filed", "Your dispute claim has been logged for review.");
+        fetchDashboardData();
+      },
+    });
+  };
+
+  const handlePayNow = (bookingId: number) => {
+    Alert.alert("Payment Checkout", `Initiating payment for Booking #${bookingId}.`);
+  };
+
+  const handleRentAgain = (rentalId: number) => {
+    setActiveModule("rentals");
+  };
+
+  // Wallet Actions
+  const handleRequestPayout = async (amountKobo: number) => {
+    await apiClient.requestPayout({ amountKobo });
+    fetchDashboardData();
+  };
+
+  // Referrals Actions
+  const handleGenerateReferralCode = async () => {
+    const res = await apiClient.generateReferralCode();
+    if (res.referralCode) {
+      setReferralCode(res.referralCode);
+    }
+    fetchDashboardData();
+  };
+
+  const handleCreateCoupon = async (code: string, expiry: string) => {
+    await apiClient.createCoupon({ couponCode: code, expirationDate: expiry });
+    fetchDashboardData();
+  };
+
+  // Notifications Actions
+  const handleMarkNotificationRead = async (id: string) => {
+    await apiClient.markNotificationAsRead(id);
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+    );
+  };
+
+  // Render Current Module Section
+  const renderActiveSection = () => {
+    switch (activeModule) {
+      case "overview":
+        return (
+          <OverviewSection
+            profile={profile}
+            ordersCount={orders.length}
+            coursesCount={courses.length}
+            bookingsCount={bookings.length}
+            walletBalanceKobo={walletData?.balance || 0}
+            onVerifyPress={() => setIsVerificationModalOpen(true)}
+            onEditProfilePress={() => setIsEditProfileModalOpen(true)}
+            onNavigateModule={setActiveModule}
+          />
+        );
+
+      case "orders":
+        return <OrdersSection orders={orders} />;
+
+      case "courses":
+        return <CoursesSection courses={courses} />;
+
+      case "invoices":
+        return <InvoicesSection invoices={invoices} onMarkPaid={handleMarkInvoicePaid} />;
+
+      case "offers":
+        return (
+          <CustomOffersSection
+            offers={offers}
+            onCreateOffer={() => {
+              setSelectedOfferForEdit(null);
+              setIsCustomOfferModalOpen(true);
+            }}
+            onEditOffer={(offer) => {
+              setSelectedOfferForEdit(offer);
+              setIsCustomOfferModalOpen(true);
+            }}
+            onDeleteOffer={handleDeleteOffer}
+            onAcceptOffer={handleAcceptOffer}
+            onRejectOffer={handleRejectOfferClick}
+          />
+        );
+
+      case "rentals":
+        return (
+          <RentalsSection
+            rentals={rentals}
+            isUserVerified={profile?.isVerified}
+            onListDevicePress={() => {
+              setSelectedRentalForEdit(null);
+              setIsRentalFormModalOpen(true);
+            }}
+            onEditRentalPress={(rental) => {
+              setSelectedRentalForEdit(rental);
+              setIsRentalFormModalOpen(true);
+            }}
+            onDeleteRentalPress={handleDeleteRental}
+          />
+        );
+
+      case "bookings":
+        return (
+          <BookingsSection
+            bookings={bookings}
+            bookingRole={bookingRole}
+            onRoleChange={(newRole) => {
+              setBookingRole(newRole);
+            }}
+            onAcceptBooking={handleAcceptBooking}
+            onDeclineBooking={handleDeclineBookingClick}
+            onCancelBooking={handleCancelBookingClick}
+            onRescheduleBooking={(booking) => {
+              setSelectedBookingForReschedule(booking);
+              setIsRescheduleModalOpen(true);
+            }}
+            onReleaseFunds={handleReleaseFunds}
+            onDisputeBooking={handleDisputeClick}
+            onPayNow={handlePayNow}
+            onRentAgain={handleRentAgain}
+          />
+        );
+
+      case "wallet":
+        return (
+          <WalletSection
+            walletData={walletData}
+            onRequestPayoutPress={() => setIsPayoutModalOpen(true)}
+          />
+        );
+
+      case "referrals":
+        return (
+          <ReferralsSection
+            referralCode={referralCode}
+            referrals={referrals}
+            coupons={coupons}
+            isAdminOrInstructor={isAdminOrInstructor}
+            onGenerateCode={handleGenerateReferralCode}
+            onCreateCoupon={handleCreateCoupon}
+          />
+        );
+
+      case "notifications":
+        return (
+          <NotificationsSection
+            notifications={notifications}
+            onMarkRead={handleMarkNotificationRead}
+            onAcceptOffer={handleAcceptOffer}
+            onRejectOffer={handleRejectOfferClick}
+          />
+        );
+
+      default:
+        return null;
+    }
+  };
+
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.hero}>
-        <Text style={styles.heroTitle}>Track Your Creative Process</Text>
-        <Text style={styles.heroSubtitle}>View progress milestones, upload design brief assets, and accept custom offers.</Text>
-      </View>
+    <View style={styles.screenWrapper}>
+      {/* Top Profile & Alert Header */}
+      <DashboardHeader
+        profile={profile}
+        unreadNotificationsCount={unreadNotificationsCount}
+        onNotificationsPress={() => setActiveModule("notifications")}
+        onProfilePress={() => setIsEditProfileModalOpen(true)}
+      />
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Active Projects</Text>
-        
-        {/* Mock project card */}
-        <View style={styles.card}>
-          <Text style={styles.projectTitle}>3D Character Animation Campaign</Text>
-          <View style={styles.badgeRow}>
-            <View style={[styles.badge, { backgroundColor: colors.status.warning }]}>
-              <Text style={styles.badgeText}>In Progress</Text>
-            </View>
-            <Text style={styles.trackingText}>ID: BWS-9304</Text>
+      {/* Horizontal Module Tabs Bar */}
+      <ModuleTabs
+        activeModule={activeModule}
+        onSelectModule={setActiveModule}
+        unreadCount={unreadNotificationsCount}
+      />
+
+      {/* Main Module Content */}
+      <ScrollView
+        style={styles.scrollContainer}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[colors.primary.DEFAULT]}
+            tintColor={colors.primary.DEFAULT}
+          />
+        }
+      >
+        {loading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
+            <Text style={styles.loadingText}>Loading dashboard...</Text>
           </View>
-          <Text style={styles.descText}>Milestone 2/5: Rigging & Initial Pose Approvals.</Text>
-          
-          <TouchableOpacity style={styles.button}>
-            <Text style={styles.buttonText}>View Timeline Detail</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </ScrollView>
+        ) : (
+          renderActiveSection()
+        )}
+      </ScrollView>
+
+      {/* Modals */}
+      <VerificationModal
+        visible={isVerificationModalOpen}
+        onClose={() => setIsVerificationModalOpen(false)}
+        onSubmit={handleSubmitVerification}
+      />
+
+      <EditProfileModal
+        visible={isEditProfileModalOpen}
+        profile={profile}
+        onClose={() => setIsEditProfileModalOpen(false)}
+        onSave={handleUpdateProfile}
+      />
+
+      <ReasonModal
+        visible={reasonModalState.visible}
+        title={reasonModalState.title}
+        subtitle={reasonModalState.subtitle}
+        confirmText={reasonModalState.confirmText}
+        isDestructive={reasonModalState.isDestructive}
+        onClose={() => setReasonModalState((p) => ({ ...p, visible: false }))}
+        onConfirm={reasonModalState.onConfirm}
+      />
+
+      <RescheduleModal
+        visible={isRescheduleModalOpen}
+        booking={selectedBookingForReschedule}
+        onClose={() => {
+          setIsRescheduleModalOpen(false);
+          setSelectedBookingForReschedule(null);
+        }}
+        onReschedule={handleRescheduleSubmit}
+      />
+
+      <RentalFormModal
+        visible={isRentalFormModalOpen}
+        rentalToEdit={selectedRentalForEdit}
+        onClose={() => {
+          setIsRentalFormModalOpen(false);
+          setSelectedRentalForEdit(null);
+        }}
+        onSave={handleSaveRental}
+      />
+
+      <CustomOfferModal
+        visible={isCustomOfferModalOpen}
+        offerToEdit={selectedOfferForEdit}
+        orders={orders}
+        onClose={() => {
+          setIsCustomOfferModalOpen(false);
+          setSelectedOfferForEdit(null);
+        }}
+        onSave={handleSaveCustomOffer}
+      />
+
+      <PayoutModal
+        visible={isPayoutModalOpen}
+        availableBalanceKobo={walletData?.balance || 0}
+        onClose={() => setIsPayoutModalOpen(false)}
+        onRequestPayout={handleRequestPayout}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screenWrapper: {
     flex: 1,
     backgroundColor: colors.neutral.gray50,
   },
-  hero: {
-    padding: 24,
-    backgroundColor: colors.secondary.DEFAULT,
+  scrollContainer: {
+    flex: 1,
   },
-  heroTitle: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: colors.neutral.white,
-    marginBottom: 8,
+  scrollContent: {
+    paddingBottom: 40,
   },
-  heroSubtitle: {
-    fontSize: 14,
-    color: colors.neutral.gray200,
-    lineHeight: 20,
-  },
-  section: {
-    padding: 24,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: colors.neutral.gray900,
-    marginBottom: 16,
-  },
-  card: {
-    backgroundColor: colors.neutral.white,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.neutral.gray200,
-    shadowColor: colors.neutral.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  projectTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: colors.secondary.dark,
-    marginBottom: 8,
-  },
-  badgeRow: {
-    flexDirection: "row",
+  loadingContainer: {
+    paddingVertical: 60,
     alignItems: "center",
-    marginBottom: 12,
+    justifyContent: "center",
+    gap: 12,
   },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    marginRight: 8,
-  },
-  badgeText: {
-    color: colors.neutral.white,
-    fontSize: 12,
-    fontWeight: "bold",
-  },
-  trackingText: {
+  loadingText: {
+    fontSize: 14,
     color: colors.neutral.gray500,
-    fontSize: 12,
-  },
-  descText: {
-    color: colors.neutral.gray900,
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 16,
-  },
-  button: {
-    backgroundColor: colors.primary.DEFAULT,
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  buttonText: {
-    color: colors.neutral.white,
-    fontWeight: "bold",
-    fontSize: 14,
+    fontWeight: "500",
   },
 });
