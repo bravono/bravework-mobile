@@ -164,6 +164,101 @@ describe("ApiClient Dashboard Methods", () => {
     assert.equal(marked.success, true);
   });
 
+  it("should fetch categories from /api/categories", async () => {
+    const mockCategories = [
+      {
+        category_id: 3,
+        category_name: "3D Modeling & Animation",
+        category_description: "Professional 3D modeling and animation.",
+        accepted_files: ".blend,.fbx,.obj",
+        budget_ranges: [{ budget_range_id: 1, range_value: "700000-1500000", product_category_id: 3 }],
+        timelines: [{ timeline_id: 1, timeline_value: "Standard (1-3 months)", product_category_id: 3 }],
+      },
+    ];
+
+    globalThis.fetch = (async (url: string) => {
+      assert.match(url, /\/api\/categories$/);
+      return {
+        ok: true,
+        headers: new Headers(),
+        json: async () => mockCategories,
+      } as any;
+    }) as any;
+
+    const res = await client.getCategories();
+    assert.deepEqual(res, mockCategories);
+  });
+
+  it("should fetch exchange rates from /api/exchange-rate", async () => {
+    const mockRates = { rates: { USD: 1, NGN: 1500, EUR: 0.92, GBP: 0.79 }, base: "USD" };
+
+    globalThis.fetch = (async (url: string) => {
+      assert.match(url, /\/api\/exchange-rate\?amount=1$/);
+      return {
+        ok: true,
+        headers: new Headers(),
+        json: async () => mockRates,
+      } as any;
+    }) as any;
+
+    const res = await client.getExchangeRates(1);
+    assert.deepEqual(res, mockRates);
+  });
+
+  it("should submit studio inquiry with wizard data to /api/contact", async () => {
+    const payload = {
+      name: "Test Client",
+      email: "client@example.com",
+      phone: "+2348011223344",
+      subject: "Order For 3D Modeling & Animation",
+      department: "Studio",
+      message: "Looking for high quality character rigging.",
+      wizardData: {
+        category: "3D Modeling & Animation",
+        scope: "Character Rigging",
+        description: "Need realistic rigging for game character.",
+        budgetAmount: "700000-1500000",
+        budgetCurrency: "NGN",
+        timeline: "Standard (1-3 months)",
+      },
+    };
+
+    globalThis.fetch = (async (url: string, options: any) => {
+      assert.match(url, /\/api\/contact$/);
+      assert.equal(options.method, "POST");
+      const body = JSON.parse(options.body);
+      assert.equal(body.name, "Test Client");
+      assert.equal(body.wizardData.category, "3D Modeling & Animation");
+      return {
+        ok: true,
+        headers: new Headers(),
+        json: async () => ({ message: "Message sent successfully" }),
+      } as any;
+    }) as any;
+
+    const res = await client.submitStudioInquiry(payload);
+    assert.equal(res.message, "Message sent successfully");
+  });
+
+  it("should upload files to /api/upload", async () => {
+    const mockFormData = new FormData();
+    mockFormData.append("category", "orders");
+
+    globalThis.fetch = (async (url: string, options: any) => {
+      assert.match(url, /\/api\/upload$/);
+      assert.equal(options.method, "POST");
+      return {
+        ok: true,
+        headers: new Headers(),
+        json: async () => ({ url: "https://blob.test/file.pdf", success: true }),
+      } as any;
+    }) as any;
+
+    const res = await client.uploadBlob(mockFormData);
+    assert.equal(res.url, "https://blob.test/file.pdf");
+    assert.equal(res.success, true);
+  });
+
   it("should throw informative error on non-ok status code", async () => {
     globalThis.fetch = (async () => {
       return {

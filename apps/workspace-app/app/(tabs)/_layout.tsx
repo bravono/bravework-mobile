@@ -12,6 +12,7 @@ import {
 export default function TabLayout() {
   return (
     <Tabs
+      initialRouteName="studio"
       screenOptions={{
         tabBarActiveTintColor: colors.primary.DEFAULT,
         tabBarInactiveTintColor: colors.neutral.gray500,
@@ -28,19 +29,7 @@ export default function TabLayout() {
         },
       }}
     >
-      {/* 1. Dashboard */}
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "Dashboard",
-          headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <LayoutDashboard color={color} size={size} />
-          ),
-        }}
-      />
-
-      {/* 2. Studio */}
+      {/* 1. Studio */}
       <Tabs.Screen
         name="studio"
         options={{
@@ -52,7 +41,7 @@ export default function TabLayout() {
         }}
       />
 
-      {/* 3. Academy */}
+      {/* 2. Academy */}
       <Tabs.Screen
         name="learn"
         options={{
@@ -64,7 +53,7 @@ export default function TabLayout() {
         }}
       />
 
-      {/* 4. Rentals */}
+      {/* 3. Rentals */}
       <Tabs.Screen
         name="rentals"
         options={{
@@ -76,7 +65,7 @@ export default function TabLayout() {
         }}
       />
 
-      {/* 5. Hub & Wi-Fi (last item) */}
+      {/* 4. Hub & Wi-Fi */}
       <Tabs.Screen
         name="hub"
         options={{
@@ -84,6 +73,18 @@ export default function TabLayout() {
           headerTitle: "Bravework Hub & Lounge",
           tabBarIcon: ({ color, size }) => (
             <Wifi color={color} size={size} />
+          ),
+        }}
+      />
+
+      {/* 5. Dashboard (positioned last in the bottom menu) */}
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: "Dashboard",
+          headerShown: false,
+          tabBarIcon: ({ color, size }) => (
+            <LayoutDashboard color={color} size={size} />
           ),
         }}
       />

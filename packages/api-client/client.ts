@@ -12,6 +12,53 @@ export interface ApiClientConfig {
   getToken?: () => Promise<string | null>;
 }
 
+export interface ProductCategory {
+  category_id: number;
+  category_name: string;
+  category_description?: string;
+  accepted_files?: string;
+  budget_ranges?: Array<{
+    budget_range_id: number;
+    range_value: string;
+    product_category_id: number;
+  }>;
+  timelines?: Array<{
+    timeline_id: number;
+    timeline_value: string;
+    product_category_id: number;
+  }>;
+}
+
+export interface ExchangeRateResponse {
+  rates?: Record<string, number>;
+  base?: string;
+  [key: string]: any;
+}
+
+export interface StudioWizardData {
+  category: string;
+  scope: string;
+  description: string;
+  minBudget?: string;
+  maxBudget?: string;
+  budgetAmount: string;
+  budgetCurrency: string;
+  timeline: string;
+  requirements?: string;
+  fileUrl?: string;
+  fileName?: string;
+}
+
+export interface StudioInquiryPayload {
+  name: string;
+  email: string;
+  phone?: string;
+  subject?: string;
+  message?: string;
+  department?: string;
+  wizardData: StudioWizardData;
+}
+
 export class ApiClient {
   private baseUrl: string;
   private getToken?: () => Promise<string | null>;
@@ -220,7 +267,29 @@ export class ApiClient {
     });
   }
 
-  // Studio Orders requests
+  // Studio Orders and Services requests
+  async getCategories(): Promise<ProductCategory[]> {
+    return this.request<ProductCategory[]>("/api/categories");
+  }
+
+  async getExchangeRates(amount: number = 1): Promise<ExchangeRateResponse> {
+    return this.request<ExchangeRateResponse>(`/api/exchange-rate?amount=${amount}`);
+  }
+
+  async submitStudioInquiry(payload: StudioInquiryPayload): Promise<{ message: string; [key: string]: any }> {
+    return this.request<{ message: string; [key: string]: any }>("/api/contact", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async uploadBlob(formData: FormData): Promise<{ url: string; success: boolean; [key: string]: any }> {
+    return this.request<{ url: string; success: boolean; [key: string]: any }>("/api/upload", {
+      method: "POST",
+      body: formData,
+    });
+  }
+
   async getOrders() {
     return this.request<any[]>("/api/orders");
   }
