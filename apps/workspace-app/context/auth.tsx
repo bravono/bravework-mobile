@@ -10,14 +10,14 @@ const getBaseUrl = (): string => {
   }
   const hostUri = Constants.expoConfig?.hostUri;
   if (!hostUri) {
-    return "http://localhost:3002"; // Studio backend running on port 3002
+    return "http://localhost:3000"; // Studio backend running on port 3000
   }
   const ip = hostUri.split(":")[0];
-  return `http://${ip}:3002`;
+  return `http://${ip}:3000`;
 };
 
 export interface PendingAction {
-  type: "enroll_course" | "book_hardware" | "studio_brief" | "list_device" | "claim_wifi";
+  type: "enroll_course" | "book_hardware" | "studio_brief" | "list_device" | "claim_wifi" | "academy_application";
   title: string;
   payload: Record<string, any>;
   targetTab?: "studio" | "learn" | "rentals" | "hub" | "index";

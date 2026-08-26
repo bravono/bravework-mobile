@@ -367,7 +367,7 @@ export const StudioWizardModal: React.FC<StudioWizardModalProps> = ({
           <TextInput
             style={[styles.textInput, styles.budgetInput]}
             placeholder="Min Amount"
-            placeholderTextColor={colors.neutral.gray400}
+            placeholderTextColor={colors.neutral.gray500}
             keyboardType="numeric"
             value={customMinBudget}
             onChangeText={(val) => {
@@ -379,7 +379,7 @@ export const StudioWizardModal: React.FC<StudioWizardModalProps> = ({
           <TextInput
             style={[styles.textInput, styles.budgetInput]}
             placeholder="Max Amount"
-            placeholderTextColor={colors.neutral.gray400}
+            placeholderTextColor={colors.neutral.gray500}
             keyboardType="numeric"
             value={customMaxBudget}
             onChangeText={(val) => {
@@ -450,7 +450,7 @@ export const StudioWizardModal: React.FC<StudioWizardModalProps> = ({
         <TextInput
           style={[styles.textInput, styles.textArea]}
           placeholder="Describe your goals, desired features, target audience, or aesthetic direction..."
-          placeholderTextColor={colors.neutral.gray400}
+          placeholderTextColor={colors.neutral.gray500}
           multiline
           numberOfLines={4}
           value={description}
@@ -462,11 +462,11 @@ export const StudioWizardModal: React.FC<StudioWizardModalProps> = ({
       <View style={styles.inputGroup}>
         <Text style={styles.inputGroupLabel}>Reference Link / Figma / Drive (Optional)</Text>
         <View style={styles.iconInputRow}>
-          <Link2 color={colors.neutral.gray400} size={18} style={styles.inputLeadingIcon} />
+          <Link2 color={colors.neutral.gray500} size={18} style={styles.inputLeadingIcon} />
           <TextInput
             style={[styles.textInput, styles.iconInput]}
             placeholder="https://figma.com/... or https://drive.google.com/..."
-            placeholderTextColor={colors.neutral.gray400}
+            placeholderTextColor={colors.neutral.gray500}
             value={referenceUrl}
             onChangeText={setReferenceUrl}
             autoCapitalize="none"
@@ -479,11 +479,11 @@ export const StudioWizardModal: React.FC<StudioWizardModalProps> = ({
 
       <View style={styles.inputGroup}>
         <View style={styles.iconInputRow}>
-          <User color={colors.neutral.gray400} size={18} style={styles.inputLeadingIcon} />
+          <User color={colors.neutral.gray500} size={18} style={styles.inputLeadingIcon} />
           <TextInput
             style={[styles.textInput, styles.iconInput]}
             placeholder="Your Full Name"
-            placeholderTextColor={colors.neutral.gray400}
+            placeholderTextColor={colors.neutral.gray500}
             value={clientName}
             onChangeText={setClientName}
           />
@@ -492,11 +492,11 @@ export const StudioWizardModal: React.FC<StudioWizardModalProps> = ({
 
       <View style={styles.inputGroup}>
         <View style={styles.iconInputRow}>
-          <Mail color={colors.neutral.gray400} size={18} style={styles.inputLeadingIcon} />
+          <Mail color={colors.neutral.gray500} size={18} style={styles.inputLeadingIcon} />
           <TextInput
             style={[styles.textInput, styles.iconInput]}
             placeholder="Your Email Address *"
-            placeholderTextColor={colors.neutral.gray400}
+            placeholderTextColor={colors.neutral.gray500}
             keyboardType="email-address"
             autoCapitalize="none"
             value={clientEmail}
@@ -507,11 +507,11 @@ export const StudioWizardModal: React.FC<StudioWizardModalProps> = ({
 
       <View style={styles.inputGroup}>
         <View style={styles.iconInputRow}>
-          <Phone color={colors.neutral.gray400} size={18} style={styles.inputLeadingIcon} />
+          <Phone color={colors.neutral.gray500} size={18} style={styles.inputLeadingIcon} />
           <TextInput
             style={[styles.textInput, styles.iconInput]}
             placeholder="Phone / WhatsApp (Optional)"
-            placeholderTextColor={colors.neutral.gray400}
+            placeholderTextColor={colors.neutral.gray500}
             keyboardType="phone-pad"
             value={clientPhone}
             onChangeText={setClientPhone}
@@ -535,7 +535,7 @@ export const StudioWizardModal: React.FC<StudioWizardModalProps> = ({
               <Text style={styles.modalHeaderSub}>Bravework Creative Solutions</Text>
             </View>
             <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-              <X color={colors.neutral.gray600} size={20} />
+              <X color={colors.neutral.gray500} size={20} />
             </TouchableOpacity>
           </View>
 
@@ -702,7 +702,7 @@ const styles = StyleSheet.create({
   stepCircleText: {
     fontSize: 11,
     fontWeight: "bold",
-    color: colors.neutral.gray600,
+    color: colors.neutral.gray500,
   },
   stepCircleTextActive: {
     color: colors.neutral.white,
@@ -743,7 +743,7 @@ const styles = StyleSheet.create({
   inputGroupLabel: {
     fontSize: 13,
     fontWeight: "bold",
-    color: colors.neutral.gray800,
+    color: colors.neutral.gray900,
     marginBottom: 6,
   },
   serviceGrid: {
@@ -780,7 +780,7 @@ const styles = StyleSheet.create({
   serviceOptionTitle: {
     fontSize: 14,
     fontWeight: "bold",
-    color: colors.neutral.gray800,
+    color: colors.neutral.gray900,
   },
   serviceOptionTitleActive: {
     color: colors.primary.DEFAULT,
@@ -901,7 +901,7 @@ const styles = StyleSheet.create({
   timelineLabel: {
     fontSize: 13,
     fontWeight: "bold",
-    color: colors.neutral.gray800,
+    color: colors.neutral.gray900,
   },
   timelineLabelActive: {
     color: colors.primary.DEFAULT,
@@ -927,7 +927,7 @@ const styles = StyleSheet.create({
   summaryKey: {
     fontSize: 12,
     fontWeight: "600",
-    color: colors.neutral.gray600,
+    color: colors.neutral.gray500,
   },
   summaryVal: {
     fontSize: 12,

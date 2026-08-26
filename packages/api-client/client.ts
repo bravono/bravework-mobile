@@ -59,6 +59,29 @@ export interface StudioInquiryPayload {
   wizardData: StudioWizardData;
 }
 
+export interface AcademyWizardData {
+  courseTitle: string;
+  learningFormat: string;
+  schedule: string;
+  tuitionAmount: string;
+  tuitionCurrency: string;
+  paymentOption: string;
+  experienceLevel?: string;
+  softwareExperience?: string;
+  goalsStatement?: string;
+  portfolioUrl?: string;
+}
+
+export interface AcademyApplicationPayload {
+  name: string;
+  email: string;
+  phone?: string;
+  subject?: string;
+  department?: string;
+  message?: string;
+  wizardData: AcademyWizardData;
+}
+
 export class ApiClient {
   private baseUrl: string;
   private getToken?: () => Promise<string | null>;
@@ -305,8 +328,30 @@ export class ApiClient {
   }
 
   // LMS Academy requests
-  async getCourses() {
-    return this.request<any[]>("/api/academy/courses");
+  async getCourses(): Promise<any[]> {
+    return this.request<any[]>("/api/courses");
+  }
+
+  async getAcademyCourses(): Promise<any[]> {
+    return this.request<any[]>("/api/courses");
+  }
+
+  async getAcademyCourseDetails(courseId: string | number): Promise<any> {
+    return this.request<any>(`/api/courses/${courseId}`);
+  }
+
+  async submitAcademyApplication(payload: AcademyApplicationPayload): Promise<{ message: string; [key: string]: any }> {
+    return this.request<{ message: string; [key: string]: any }>("/api/contact", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async enrollCourse(data: { courseId: string | number; paymentPlan?: string; [key: string]: any }): Promise<any> {
+    return this.request<any>("/api/academy/enroll", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   }
 
   // Kids Hub requests

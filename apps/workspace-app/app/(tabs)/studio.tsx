@@ -533,11 +533,11 @@ const styles = StyleSheet.create({
   },
   orderServiceTag: {
     fontSize: 12,
-    color: colors.neutral.gray600,
+    color: colors.neutral.gray700,
   },
   orderDateText: {
     fontSize: 11,
-    color: colors.neutral.gray400,
+    color: colors.neutral.gray500,
   },
   orderAmountRow: {
     flexDirection: "row",
@@ -596,12 +596,12 @@ const styles = StyleSheet.create({
   },
   portfolioClient: {
     fontSize: 11,
-    color: colors.neutral.gray400,
+    color: colors.neutral.gray500,
     marginBottom: 8,
   },
   portfolioDesc: {
     fontSize: 12,
-    color: colors.neutral.gray600,
+    color: colors.neutral.gray700,
     lineHeight: 17,
     marginBottom: 12,
   },
@@ -613,22 +613,22 @@ const styles = StyleSheet.create({
   },
   toolTag: {
     backgroundColor: colors.neutral.gray100,
+    paddingHorizontal: 8,
     paddingVertical: 3,
-    paddingHorizontal: 6,
     borderRadius: 6,
   },
   toolTagText: {
-    fontSize: 10,
+    fontSize: 11,
     color: colors.neutral.gray700,
     fontWeight: "500",
   },
   filterPillsRow: {
     gap: 8,
-    marginBottom: 14,
+    paddingBottom: 14,
   },
   filterPill: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
     borderRadius: 20,
     backgroundColor: colors.neutral.gray100,
     borderWidth: 1,
@@ -639,31 +639,32 @@ const styles = StyleSheet.create({
     borderColor: colors.secondary.DEFAULT,
   },
   filterPillText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "600",
     color: colors.neutral.gray700,
   },
   filterPillTextActive: {
     color: colors.neutral.white,
+    fontWeight: "bold",
   },
   serviceCard: {
     backgroundColor: colors.neutral.white,
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 14,
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 16,
     borderWidth: 1,
     borderColor: colors.neutral.gray200,
-    elevation: 2,
+    elevation: 1,
     shadowColor: colors.neutral.black,
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
-    shadowRadius: 4,
+    shadowRadius: 3,
   },
   serviceHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
     marginBottom: 10,
+    gap: 12,
   },
   serviceIconWrapper: {
     width: 44,
@@ -679,14 +680,14 @@ const styles = StyleSheet.create({
   serviceCategory: {
     fontSize: 11,
     fontWeight: "bold",
-    color: colors.primary.DEFAULT,
+    color: colors.neutral.gray500,
     textTransform: "uppercase",
   },
   serviceTitleText: {
     fontSize: 16,
     fontWeight: "bold",
     color: colors.secondary.DEFAULT,
-    marginTop: 2,
+    marginTop: 1,
   },
   serviceDescText: {
     fontSize: 13,
@@ -710,7 +711,7 @@ const styles = StyleSheet.create({
   },
   tagBadgeText: {
     fontSize: 10,
-    color: colors.neutral.gray600,
+    color: colors.neutral.gray700,
     fontWeight: "600",
   },
   deliverablesBox: {

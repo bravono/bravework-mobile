@@ -259,6 +259,89 @@ describe("ApiClient Dashboard Methods", () => {
     assert.equal(res.success, true);
   });
 
+  it("should submit academy application with wizard data to /api/contact", async () => {
+    const payload = {
+      name: "Chidi Obi",
+      email: "chidi@example.com",
+      phone: "+2348099887766",
+      subject: "Application for Unreal Engine 5 Real-Time Environments",
+      department: "Academy",
+      message: "Looking forward to joining the upcoming cohort.",
+      wizardData: {
+        courseTitle: "Unreal Engine 5 Real-Time Environments",
+        learningFormat: "Live Mentor Cohort",
+        schedule: "Next Cohort (Starting 1st of Next Month)",
+        tuitionAmount: "₦55,000",
+        tuitionCurrency: "NGN",
+        paymentOption: "Full Tuition",
+        experienceLevel: "Intermediate",
+        softwareExperience: "Blender, Maya",
+        goalsStatement: "Want to transition to AAA game environment art.",
+        portfolioUrl: "https://artstation.com/chidiobi",
+      },
+    };
+
+    globalThis.fetch = (async (url: string, options: any) => {
+      assert.match(url, /\/api\/contact$/);
+      assert.equal(options.method, "POST");
+      const body = JSON.parse(options.body);
+      assert.equal(body.name, "Chidi Obi");
+      assert.equal(body.department, "Academy");
+      assert.equal(body.wizardData.courseTitle, "Unreal Engine 5 Real-Time Environments");
+      assert.equal(body.wizardData.learningFormat, "Live Mentor Cohort");
+      return {
+        ok: true,
+        headers: new Headers(),
+        json: async () => ({ message: "Academy application submitted successfully" }),
+      } as any;
+    }) as any;
+
+    const res = await client.submitAcademyApplication(payload);
+    assert.equal(res.message, "Academy application submitted successfully");
+  });
+
+  it("should fetch academy courses and course details", async () => {
+    const mockCourses = [
+      { id: "c1", title: "Blender 3D", price: 3500000 },
+      { id: "c2", title: "Unreal Engine 5", price: 5500000 },
+    ];
+    const mockDetail = { id: "c1", title: "Blender 3D", modules: [{ title: "Modeling Basics" }] };
+
+    globalThis.fetch = (async (url: string) => {
+      if (url.endsWith("/api/courses")) {
+        return { ok: true, headers: new Headers(), json: async () => mockCourses } as any;
+      }
+      if (url.endsWith("/api/courses/c1")) {
+        return { ok: true, headers: new Headers(), json: async () => mockDetail } as any;
+      }
+      throw new Error(`Unexpected url: ${url}`);
+    }) as any;
+
+    const courses = await client.getAcademyCourses();
+    assert.deepEqual(courses, mockCourses);
+
+    const detail = await client.getAcademyCourseDetails("c1");
+    assert.deepEqual(detail, mockDetail);
+  });
+
+  it("should enroll in a course via /api/academy/enroll", async () => {
+    globalThis.fetch = (async (url: string, options: any) => {
+      assert.match(url, /\/api\/academy\/enroll$/);
+      assert.equal(options.method, "POST");
+      const body = JSON.parse(options.body);
+      assert.equal(body.courseId, "c1");
+      return {
+        ok: true,
+        headers: new Headers(),
+        json: async () => ({ success: true, enrollmentId: "enr_123" }),
+      } as any;
+    }) as any;
+
+    const res = await client.enrollCourse({ courseId: "c1", paymentPlan: "full" });
+    assert.equal(res.success, true);
+    assert.equal(res.enrollmentId, "enr_123");
+  });
+
   it("should throw informative error on non-ok status code", async () => {
     globalThis.fetch = (async () => {
       return {
