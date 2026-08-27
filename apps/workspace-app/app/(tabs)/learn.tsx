@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   StyleSheet,
   Text,
@@ -22,6 +22,8 @@ import {
   AcademyIconName,
   normalizeBackendCourse,
   composeBundlesFromCourses,
+  filterAcademyCourses,
+  filterAcademyBundles,
 } from "../../utils/academyData";
 import { AcademyWizardModal } from "../../components/academy/AcademyWizardModal";
 import {
@@ -45,6 +47,10 @@ import {
   Star,
   Users,
   Check,
+  X,
+  RotateCcw,
+  SlidersHorizontal,
+  ArrowUp,
 } from "lucide-react-native";
 
 type AcademyTab = "courses" | "bundles" | "enrolled";
@@ -77,8 +83,14 @@ export default function LearnScreen() {
 
   // Navigation segment
   const [activeTab, setActiveTab] = useState<AcademyTab>("courses");
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  // Courses search and filter state
+  const [courseSearchQuery, setCourseSearchQuery] = useState<string>("");
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const [selectedLevel, setSelectedLevel] = useState<string>("All");
+
+  // Bundles search and filter state
+  const [bundleSearchQuery, setBundleSearchQuery] = useState<string>("");
+  const [bundleSelectedCategory, setBundleSelectedCategory] = useState<string>("All");
 
   // Dynamic Course Catalog & Composed Bundles from Backend
   const [coursesCatalog, setCoursesCatalog] = useState<AcademyCourseDefinition[]>(ACADEMY_COURSES_CATALOG);
@@ -171,27 +183,80 @@ export default function LearnScreen() {
     setWizardVisible(true);
   };
 
-  // Categories filter list computed from loaded courses
+  // Categories & Levels filter lists
   const categories = ["All", ...Array.from(new Set(coursesCatalog.map((c) => c.category)))];
+  const levels = ["All Levels", "Beginner", "Intermediate", "Advance"];
+  const bundleCategories = [
+    "All",
+    "Game Dev",
+    "UI/UX",
+    "AI & Agentic",
+    "Web Dev",
+    "3D Animation",
+    "Fundamentals",
+  ];
 
-  const filteredCourses = coursesCatalog.filter((c) => {
-    const query = searchQuery.toLowerCase();
-    const matchesSearch =
-      c.title.toLowerCase().includes(query) ||
-      c.instructor.toLowerCase().includes(query) ||
-      c.category.toLowerCase().includes(query) ||
-      c.software.some((s) => s.toLowerCase().includes(query)) ||
-      c.skillsLearned.some((sk) => sk.toLowerCase().includes(query));
+  const filteredCourses = filterAcademyCourses(
+    coursesCatalog,
+    courseSearchQuery,
+    selectedCategory,
+    selectedLevel === "All Levels" ? "All" : selectedLevel
+  );
 
-    const matchesCategory = selectedCategory === "All" || c.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+  const filteredBundles = filterAcademyBundles(
+    composedBundles,
+    bundleSearchQuery,
+    bundleSelectedCategory
+  );
+
+  const hasActiveCourseFilters =
+    courseSearchQuery.trim().length > 0 ||
+    selectedCategory !== "All" ||
+    selectedLevel !== "All";
+
+  const hasActiveBundleFilters =
+    bundleSearchQuery.trim().length > 0 || bundleSelectedCategory !== "All";
+
+  const handleResetCourseFilters = () => {
+    setCourseSearchQuery("");
+    setSelectedCategory("All");
+    setSelectedLevel("All");
+  };
+
+  const handleResetBundleFilters = () => {
+    setBundleSearchQuery("");
+    setBundleSelectedCategory("All");
+  };
+
+  const scrollViewRef = useRef<ScrollView>(null);
+  const [showScrollTop, setShowScrollTop] = useState<boolean>(false);
+
+  const handleScroll = (event: any) => {
+    const scrollY = event.nativeEvent.contentOffset.y;
+    if (scrollY > 320 && !showScrollTop) {
+      setShowScrollTop(true);
+    } else if (scrollY <= 320 && showScrollTop) {
+      setShowScrollTop(false);
+    }
+  };
+
+  const scrollToTop = () => {
+    scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+  };
+
+  const handleTabChange = (tab: AcademyTab) => {
+    setActiveTab(tab);
+  };
 
   return (
     <View style={styles.screenWrapper}>
       <ScrollView
+        ref={scrollViewRef}
         style={styles.container}
         showsVerticalScrollIndicator={false}
+        stickyHeaderIndices={[1]}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -200,37 +265,124 @@ export default function LearnScreen() {
           />
         }
       >
-        {/* Hero Section */}
-        <View style={styles.heroSection}>
-          <View style={styles.heroBadge}>
-            <GraduationCap color="#86efac" size={14} />
-            <Text style={styles.heroBadgeText}>Bravework Academy</Text>
+        {/* Child 0: Hero Banner & Alumni Showcase */}
+        <View>
+          {/* Hero Section */}
+          <View style={styles.heroSection}>
+            <View style={styles.heroBadge}>
+              <GraduationCap color="#86efac" size={14} />
+              <Text style={styles.heroBadgeText}>Bravework Academy</Text>
+            </View>
+            <Text style={styles.heroTitle}>
+              Master High-Demand <Text style={{ color: colors.primary.light }}>Creative & Tech</Text> Skills
+            </Text>
+            <Text style={styles.heroSubtitle}>
+              Learn 3D animation, Unreal Engine 5, VFX simulation, and full-stack software from industry creators with hands-on mentor feedback.
+            </Text>
+
+            <TouchableOpacity
+              style={styles.heroCtaBtn}
+              onPress={() => handleOpenWizard()}
+              activeOpacity={0.85}
+            >
+              <Zap color={colors.neutral.white} size={16} />
+              <Text style={styles.heroCtaBtnText}>Apply for Next Cohort</Text>
+              <ChevronRight color={colors.neutral.white} size={16} />
+            </TouchableOpacity>
           </View>
-          <Text style={styles.heroTitle}>
-            Master High-Demand <Text style={{ color: colors.primary.light }}>Creative & Tech</Text> Skills
-          </Text>
-          <Text style={styles.heroSubtitle}>
-            Learn 3D animation, Unreal Engine 5, VFX simulation, and full-stack software from industry creators with hands-on mentor feedback.
-          </Text>
 
-          <TouchableOpacity
-            style={styles.heroCtaBtn}
-            onPress={() => handleOpenWizard()}
-            activeOpacity={0.85}
-          >
-            <Zap color={colors.neutral.white} size={16} />
-            <Text style={styles.heroCtaBtnText}>Apply for Next Cohort</Text>
-            <ChevronRight color={colors.neutral.white} size={16} />
-          </TouchableOpacity>
+          {/* Active Enrolled Courses Quick Tracker (if authenticated and has courses) */}
+          {user && userCourses.length > 0 && activeTab !== "enrolled" && (
+            <View style={styles.enrolledBannerSection}>
+              <View style={styles.sectionHeaderRow}>
+                <Zap color={colors.primary.DEFAULT} size={18} />
+                <Text style={styles.sectionTitle}>Continue Learning</Text>
+              </View>
+              <View style={styles.quickEnrolledCard}>
+                <View style={styles.quickEnrolledTop}>
+                  <Text style={styles.quickCourseTitle} numberOfLines={1}>
+                    {userCourses[0].title || "Enrolled Course"}
+                  </Text>
+                  <Text style={styles.quickProgressText}>
+                    {userCourses[0].progress || 35}% Complete
+                  </Text>
+                </View>
+                <View style={styles.quickProgressBarBg}>
+                  <View
+                    style={[
+                      styles.quickProgressBarFill,
+                      { width: `${userCourses[0].progress || 35}%` },
+                    ]}
+                  />
+                </View>
+                <TouchableOpacity
+                  style={styles.quickResumeBtn}
+                  onPress={() => setActiveTab("enrolled")}
+                >
+                  <Text style={styles.quickResumeBtnText}>Resume Last Lesson</Text>
+                  <ChevronRight color={colors.primary.DEFAULT} size={14} />
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
 
+          {/* Featured Student Projects / Alumni Showcase Carousel */}
+          <View style={styles.showcaseSection}>
+            <View style={styles.sectionHeaderRow}>
+              <Award color={colors.primary.DEFAULT} size={18} />
+              <Text style={styles.sectionTitle}>Featured Student Work & Alumni</Text>
+            </View>
+            <Text style={styles.sectionSubtitle}>
+              Real production deliverables created by Bravework Academy students.
+            </Text>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.alumniScrollContent}
+            >
+              {ACADEMY_ALUMNI_SHOWCASE.map((item) => (
+                <View key={item.id} style={styles.alumniCard}>
+                  <View style={styles.alumniBadgeRow}>
+                    <Text style={styles.alumniCourseText}>{item.courseName}</Text>
+                    <Text style={styles.alumniYearText}>{item.year}</Text>
+                  </View>
+                  <Text style={styles.alumniTitle}>{item.projectTitle}</Text>
+                  <Text style={styles.alumniStudent}>Creator: {item.studentName}</Text>
+                  <Text style={styles.alumniDesc} numberOfLines={3}>
+                    {item.description}
+                  </Text>
+
+                  <View style={styles.alumniToolsRow}>
+                    {item.tools.map((tool, tIdx) => (
+                      <View key={tIdx} style={styles.toolBadge}>
+                        <Text style={styles.toolBadgeText}>{tool}</Text>
+                      </View>
+                    ))}
+                  </View>
+
+                  <View style={styles.alumniAchievementBox}>
+                    <Star color="#eab308" size={13} />
+                    <Text style={styles.alumniAchievementText} numberOfLines={1}>
+                      {item.achievement}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+
+        {/* Child 1: STICKY CONTROLS (Segment Switcher + Search Bar + Category Pills + Level Pills + Results Bar) */}
+        <View style={styles.stickyControlsWrapper}>
           {/* 3-Way Segment Switcher */}
           <View style={styles.segmentContainer}>
             <TouchableOpacity
               style={[styles.segmentBtn, activeTab === "courses" && styles.segmentBtnActive]}
-              onPress={() => setActiveTab("courses")}
+              onPress={() => handleTabChange("courses")}
             >
               <BookOpen
-                color={activeTab === "courses" ? colors.secondary.DEFAULT : colors.neutral.gray200}
+                color={activeTab === "courses" ? colors.secondary.DEFAULT : colors.neutral.gray500}
                 size={14}
               />
               <Text style={[styles.segmentText, activeTab === "courses" && styles.segmentTextActive]}>
@@ -240,10 +392,10 @@ export default function LearnScreen() {
 
             <TouchableOpacity
               style={[styles.segmentBtn, activeTab === "bundles" && styles.segmentBtnActive]}
-              onPress={() => setActiveTab("bundles")}
+              onPress={() => handleTabChange("bundles")}
             >
               <Layers
-                color={activeTab === "bundles" ? colors.secondary.DEFAULT : colors.neutral.gray200}
+                color={activeTab === "bundles" ? colors.secondary.DEFAULT : colors.neutral.gray500}
                 size={14}
               />
               <Text style={[styles.segmentText, activeTab === "bundles" && styles.segmentTextActive]}>
@@ -253,10 +405,10 @@ export default function LearnScreen() {
 
             <TouchableOpacity
               style={[styles.segmentBtn, activeTab === "enrolled" && styles.segmentBtnActive]}
-              onPress={() => setActiveTab("enrolled")}
+              onPress={() => handleTabChange("enrolled")}
             >
               <Zap
-                color={activeTab === "enrolled" ? colors.secondary.DEFAULT : colors.neutral.gray200}
+                color={activeTab === "enrolled" ? colors.secondary.DEFAULT : colors.neutral.gray500}
                 size={14}
               />
               <Text style={[styles.segmentText, activeTab === "enrolled" && styles.segmentTextActive]}>
@@ -264,402 +416,485 @@ export default function LearnScreen() {
               </Text>
             </TouchableOpacity>
           </View>
-        </View>
 
-        {/* Active Enrolled Courses Quick Tracker (if authenticated and has courses) */}
-        {user && userCourses.length > 0 && activeTab !== "enrolled" && (
-          <View style={styles.enrolledBannerSection}>
-            <View style={styles.sectionHeaderRow}>
-              <Zap color={colors.primary.DEFAULT} size={18} />
-              <Text style={styles.sectionTitle}>Continue Learning</Text>
-            </View>
-            <View style={styles.quickEnrolledCard}>
-              <View style={styles.quickEnrolledTop}>
-                <Text style={styles.quickCourseTitle} numberOfLines={1}>
-                  {userCourses[0].title || "Enrolled Course"}
-                </Text>
-                <Text style={styles.quickProgressText}>
-                  {userCourses[0].progress || 35}% Complete
-                </Text>
-              </View>
-              <View style={styles.quickProgressBarBg}>
-                <View
-                  style={[
-                    styles.quickProgressBarFill,
-                    { width: `${userCourses[0].progress || 35}%` },
-                  ]}
+          {/* Sticky Filters for Courses Tab */}
+          {activeTab === "courses" && (
+            <View style={styles.stickyFilterSection}>
+              {/* Search Bar with Clear Button */}
+              <View style={styles.searchBox}>
+                <Search color={colors.neutral.gray500} size={16} />
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Search 31+ courses, instructors, tools..."
+                  placeholderTextColor={colors.neutral.gray500}
+                  value={courseSearchQuery}
+                  onChangeText={setCourseSearchQuery}
                 />
+                {courseSearchQuery.length > 0 && (
+                  <TouchableOpacity
+                    onPress={() => setCourseSearchQuery("")}
+                    style={styles.searchClearBtn}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <X color={colors.neutral.gray500} size={15} />
+                  </TouchableOpacity>
+                )}
               </View>
-              <TouchableOpacity
-                style={styles.quickResumeBtn}
-                onPress={() => setActiveTab("enrolled")}
+
+              {/* Category Filter Pills */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.categoryScroll}
               >
-                <Text style={styles.quickResumeBtnText}>Resume Last Lesson</Text>
-                <ChevronRight color={colors.primary.DEFAULT} size={14} />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
+                {categories.map((cat) => {
+                  const isSelected = selectedCategory === cat;
+                  return (
+                    <TouchableOpacity
+                      key={cat}
+                      style={[styles.catPill, isSelected && styles.catPillActive]}
+                      onPress={() => setSelectedCategory(cat)}
+                    >
+                      <Text style={[styles.catPillText, isSelected && styles.catPillTextActive]}>
+                        {cat}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
 
-        {/* Featured Student Projects / Alumni Showcase Carousel */}
-        <View style={styles.showcaseSection}>
-          <View style={styles.sectionHeaderRow}>
-            <Award color={colors.primary.DEFAULT} size={18} />
-            <Text style={styles.sectionTitle}>Featured Student Work & Alumni</Text>
-          </View>
-          <Text style={styles.sectionSubtitle}>
-            Real production deliverables created by Bravework Academy students.
-          </Text>
+              {/* Level Filter Pills */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.levelScroll}
+              >
+                {levels.map((lvl) => {
+                  const isSelected = selectedLevel === lvl;
+                  return (
+                    <TouchableOpacity
+                      key={lvl}
+                      style={[styles.levelPill, isSelected && styles.levelPillActive]}
+                      onPress={() => setSelectedLevel(lvl)}
+                    >
+                      <Text style={[styles.levelPillText, isSelected && styles.levelPillTextActive]}>
+                        {lvl}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.alumniScrollContent}
-          >
-            {ACADEMY_ALUMNI_SHOWCASE.map((item) => (
-              <View key={item.id} style={styles.alumniCard}>
-                <View style={styles.alumniBadgeRow}>
-                  <Text style={styles.alumniCourseText}>{item.courseName}</Text>
-                  <Text style={styles.alumniYearText}>{item.year}</Text>
-                </View>
-                <Text style={styles.alumniTitle}>{item.projectTitle}</Text>
-                <Text style={styles.alumniStudent}>Creator: {item.studentName}</Text>
-                <Text style={styles.alumniDesc} numberOfLines={3}>
-                  {item.description}
+              {/* Results Count & Reset Status Bar */}
+              <View style={styles.resultsBar}>
+                <Text style={styles.resultsCountText}>
+                  Showing <Text style={styles.resultsCountHighlight}>{filteredCourses.length}</Text> of{" "}
+                  {coursesCatalog.length} courses
                 </Text>
-
-                <View style={styles.alumniToolsRow}>
-                  {item.tools.map((tool, tIdx) => (
-                    <View key={tIdx} style={styles.toolBadge}>
-                      <Text style={styles.toolBadgeText}>{tool}</Text>
-                    </View>
-                  ))}
-                </View>
-
-                <View style={styles.alumniAchievementBox}>
-                  <Star color="#eab308" size={13} />
-                  <Text style={styles.alumniAchievementText} numberOfLines={1}>
-                    {item.achievement}
-                  </Text>
-                </View>
+                {hasActiveCourseFilters && (
+                  <TouchableOpacity
+                    style={styles.clearFiltersBtn}
+                    onPress={handleResetCourseFilters}
+                  >
+                    <RotateCcw color={colors.secondary.DEFAULT} size={12} />
+                    <Text style={styles.clearFiltersText}>Reset Filters</Text>
+                  </TouchableOpacity>
+                )}
               </View>
-            ))}
-          </ScrollView>
+            </View>
+          )}
+
+          {/* Sticky Filters for Bundles Tab */}
+          {activeTab === "bundles" && (
+            <View style={styles.stickyFilterSection}>
+              {/* Bundles Search Bar with Clear Button */}
+              <View style={styles.searchBox}>
+                <Search color={colors.neutral.gray500} size={16} />
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Search 8 bundles, tracks, career outcomes..."
+                  placeholderTextColor={colors.neutral.gray500}
+                  value={bundleSearchQuery}
+                  onChangeText={setBundleSearchQuery}
+                />
+                {bundleSearchQuery.length > 0 && (
+                  <TouchableOpacity
+                    onPress={() => setBundleSearchQuery("")}
+                    style={styles.searchClearBtn}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <X color={colors.neutral.gray500} size={15} />
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {/* Bundle Category Filter Pills */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.categoryScroll}
+              >
+                {bundleCategories.map((cat) => {
+                  const isSelected = bundleSelectedCategory === cat;
+                  return (
+                    <TouchableOpacity
+                      key={cat}
+                      style={[styles.catPill, isSelected && styles.catPillActive]}
+                      onPress={() => setBundleSelectedCategory(cat)}
+                    >
+                      <Text style={[styles.catPillText, isSelected && styles.catPillTextActive]}>
+                        {cat}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+
+              {/* Results Count & Reset Status Bar */}
+              <View style={styles.resultsBar}>
+                <Text style={styles.resultsCountText}>
+                  Showing <Text style={styles.resultsCountHighlight}>{filteredBundles.length}</Text> of{" "}
+                  {composedBundles.length} bundles
+                </Text>
+                {hasActiveBundleFilters && (
+                  <TouchableOpacity
+                    style={styles.clearFiltersBtn}
+                    onPress={handleResetBundleFilters}
+                  >
+                    <RotateCcw color={colors.secondary.DEFAULT} size={12} />
+                    <Text style={styles.clearFiltersText}>Reset Filters</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          )}
         </View>
 
-        {/* 1. COURSES TAB */}
-        {activeTab === "courses" && (
-          <View style={styles.tabBody}>
-            <View style={styles.sectionHeaderRow}>
-              <BookOpen color={colors.secondary.DEFAULT} size={18} />
-              <Text style={styles.sectionTitle}>Curriculum & Masterclasses</Text>
-            </View>
-            <Text style={styles.sectionSubtitle}>
-              Explore hands-on courses led by top studio artists and senior software engineers.
-            </Text>
-
-            {/* Search Bar */}
-            <View style={styles.searchBox}>
-              <Search color={colors.neutral.gray500} size={18} />
-              <TextInput
-                style={styles.searchInput}
-                placeholder="Search courses, instructors, software (e.g. Blender, Unreal)..."
-                placeholderTextColor={colors.neutral.gray500}
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-              />
-            </View>
-
-            {/* Category Filter Pills */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.categoryScroll}
-            >
-              {categories.map((cat) => {
-                const isSelected = selectedCategory === cat;
-                return (
+        {/* Child 2: Content Cards List */}
+        <View style={styles.tabBody}>
+          {/* 1. COURSES TAB CARDS */}
+          {activeTab === "courses" && (
+            <>
+              {filteredCourses.length === 0 ? (
+                <View style={styles.emptyStateBox}>
+                  <Search color={colors.neutral.gray500} size={40} />
+                  <Text style={styles.emptyStateTitle}>No Courses Found</Text>
+                  <Text style={styles.emptyStateSub}>
+                    No masterclasses match your current search and filter criteria. Try searching with a different keyword or reset your filters.
+                  </Text>
                   <TouchableOpacity
-                    key={cat}
-                    style={[styles.catPill, isSelected && styles.catPillActive]}
-                    onPress={() => setSelectedCategory(cat)}
+                    style={styles.emptyResetBtn}
+                    onPress={handleResetCourseFilters}
                   >
-                    <Text style={[styles.catPillText, isSelected && styles.catPillTextActive]}>
-                      {cat}
-                    </Text>
+                    <RotateCcw color={colors.neutral.white} size={14} />
+                    <Text style={styles.emptyResetBtnText}>Clear All Filters</Text>
                   </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+                </View>
+              ) : (
+                filteredCourses.map((course) => {
+                  const isExpanded = !!expandedSyllabus[course.id];
+                  const IconComponent = getAcademyIcon(course.iconName);
 
-            {/* Course Cards List */}
-            {filteredCourses.map((course) => {
-              const isExpanded = !!expandedSyllabus[course.id];
-              const IconComponent = getAcademyIcon(course.iconName);
+                  return (
+                    <View key={course.id} style={styles.courseCard}>
+                      {/* Header Row */}
+                      <View style={styles.courseTopRow}>
+                        <View style={styles.courseHeaderLeft}>
+                          <View style={styles.courseIconWrapper}>
+                            <IconComponent color={colors.primary.DEFAULT} size={20} />
+                          </View>
+                          <View>
+                            <Text style={styles.courseCategoryText}>{course.category}</Text>
+                            <Text style={styles.courseLevelBadge}>{course.level}</Text>
+                          </View>
+                        </View>
 
-              return (
-                <View key={course.id} style={styles.courseCard}>
-                  {/* Header Row */}
-                  <View style={styles.courseTopRow}>
-                    <View style={styles.courseHeaderLeft}>
-                      <View style={styles.courseIconWrapper}>
-                        <IconComponent color={colors.primary.DEFAULT} size={20} />
+                        <View style={styles.ratingBadge}>
+                          <Star color="#eab308" size={12} fill="#eab308" />
+                          <Text style={styles.ratingText}>{course.rating}</Text>
+                          <Text style={styles.studentCountText}>({course.enrolledCount} students)</Text>
+                        </View>
                       </View>
-                      <View>
-                        <Text style={styles.courseCategoryText}>{course.category}</Text>
-                        <Text style={styles.courseLevelBadge}>{course.level}</Text>
+
+                      <Text style={styles.courseTitleText}>{course.title}</Text>
+                      <Text style={styles.courseTaglineText}>{course.tagline}</Text>
+                      <Text style={styles.courseDescText}>{course.description}</Text>
+
+                      {/* Instructor & Duration Meta */}
+                      <View style={styles.metaRow}>
+                        <View style={styles.metaCol}>
+                          <User color={colors.neutral.gray500} size={14} />
+                          <Text style={styles.metaText}>{course.instructor}</Text>
+                        </View>
+                        <View style={styles.metaCol}>
+                          <Clock color={colors.neutral.gray500} size={14} />
+                          <Text style={styles.metaText}>
+                            {course.duration} ({course.totalHours})
+                          </Text>
+                        </View>
                       </View>
-                    </View>
 
-                    <View style={styles.ratingBadge}>
-                      <Star color="#eab308" size={12} fill="#eab308" />
-                      <Text style={styles.ratingText}>{course.rating}</Text>
-                      <Text style={styles.studentCountText}>({course.enrolledCount} students)</Text>
-                    </View>
-                  </View>
-
-                  <Text style={styles.courseTitleText}>{course.title}</Text>
-                  <Text style={styles.courseTaglineText}>{course.tagline}</Text>
-                  <Text style={styles.courseDescText}>{course.description}</Text>
-
-                  {/* Instructor & Duration Meta */}
-                  <View style={styles.metaRow}>
-                    <View style={styles.metaCol}>
-                      <User color={colors.neutral.gray500} size={14} />
-                      <Text style={styles.metaText}>{course.instructor}</Text>
-                    </View>
-                    <View style={styles.metaCol}>
-                      <Clock color={colors.neutral.gray500} size={14} />
-                      <Text style={styles.metaText}>
-                        {course.duration} ({course.totalHours})
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Software Tags */}
-                  <View style={styles.softwareTagsRow}>
-                    {course.software.map((sw, sIdx) => (
-                      <View key={sIdx} style={styles.softwareTag}>
-                        <Text style={styles.softwareTagText}>{sw}</Text>
+                      {/* Software Tags */}
+                      <View style={styles.softwareTagsRow}>
+                        {course.software.map((sw, sIdx) => (
+                          <View key={sIdx} style={styles.softwareTag}>
+                            <Text style={styles.softwareTagText}>{sw}</Text>
+                          </View>
+                        ))}
                       </View>
-                    ))}
-                  </View>
 
-                  {/* Skills Learned / Deliverables */}
-                  <View style={styles.deliverablesBox}>
-                    <Text style={styles.deliverablesLabel}>What You Will Master:</Text>
-                    {course.skillsLearned.map((skill, idx) => (
-                      <View key={idx} style={styles.delivRow}>
-                        <CheckCircle2 color={colors.primary.DEFAULT} size={14} />
-                        <Text style={styles.delivText}>{skill}</Text>
-                      </View>
-                    ))}
-                  </View>
-
-                  {/* Expandable Syllabus Modules */}
-                  {course.syllabusModules && course.syllabusModules.length > 0 && (
-                    <View style={styles.syllabusSection}>
-                      <TouchableOpacity
-                        style={styles.expandToggleBtn}
-                        onPress={() => toggleExpandSyllabus(course.id)}
-                        activeOpacity={0.7}
-                      >
-                        <Text style={styles.expandToggleText}>
-                          {isExpanded
-                            ? "Hide Syllabus Breakdown"
-                            : `View Detailed Syllabus (${course.chaptersCount} Chapters)`}
-                        </Text>
-                        {isExpanded ? (
-                          <ChevronDown color={colors.primary.DEFAULT} size={16} />
-                        ) : (
-                          <ChevronRight color={colors.primary.DEFAULT} size={16} />
-                        )}
-                      </TouchableOpacity>
-
-                      {isExpanded && (
-                        <View style={styles.syllabusModulesList}>
-                          {course.syllabusModules.map((mod) => (
-                            <View key={mod.moduleNumber} style={styles.moduleCard}>
-                              <View style={styles.moduleHeaderRow}>
-                                <Text style={styles.moduleNumberBadge}>
-                                  Module {mod.moduleNumber}
-                                </Text>
-                                <Text style={styles.moduleLessonsCount}>
-                                  {mod.lessonsCount} Lessons
-                                </Text>
-                              </View>
-                              <Text style={styles.moduleTitleText}>{mod.title}</Text>
-                              <Text style={styles.moduleDescText}>{mod.description}</Text>
-
-                              <View style={styles.moduleTopicsList}>
-                                {mod.topics.map((topic, tIdx) => (
-                                  <View key={tIdx} style={styles.topicRow}>
-                                    <View style={styles.topicBullet} />
-                                    <Text style={styles.topicText}>{topic}</Text>
-                                  </View>
-                                ))}
-                              </View>
+                      {/* Skills Learned / Deliverables */}
+                      <View style={styles.deliverablesBox}>
+                        <Text style={styles.deliverablesLabel}>What You Will Master:</Text>
+                        <View style={styles.skillsGrid}>
+                          {course.skillsLearned.map((skill, skIdx) => (
+                            <View key={skIdx} style={styles.skillItem}>
+                              <Check color={colors.primary.DEFAULT} size={13} />
+                              <Text style={styles.skillItemText}>{skill}</Text>
                             </View>
                           ))}
                         </View>
+                      </View>
+
+                      {/* Expandable Syllabus Toggle */}
+                      {course.syllabusModules && course.syllabusModules.length > 0 && (
+                        <View style={styles.syllabusSection}>
+                          <TouchableOpacity
+                            style={styles.syllabusToggleHeader}
+                            onPress={() => toggleExpandSyllabus(course.id)}
+                            activeOpacity={0.7}
+                          >
+                            <View style={styles.syllabusToggleLeft}>
+                              <BookOpen color={colors.secondary.DEFAULT} size={15} />
+                              <Text style={styles.syllabusToggleTitle}>
+                                Course Curriculum ({course.syllabusModules.length} Modules)
+                              </Text>
+                            </View>
+                            {isExpanded ? (
+                              <ChevronDown color={colors.neutral.gray500} size={16} />
+                            ) : (
+                              <ChevronRight color={colors.neutral.gray500} size={16} />
+                            )}
+                          </TouchableOpacity>
+
+                          {isExpanded && (
+                            <View style={styles.syllabusDropdownList}>
+                              {course.syllabusModules.map((module) => (
+                                <View key={module.moduleNumber} style={styles.moduleCard}>
+                                  <View style={styles.moduleHeaderRow}>
+                                    <View style={styles.moduleNumberBadge}>
+                                      <Text style={styles.moduleNumberText}>
+                                        M{module.moduleNumber}
+                                      </Text>
+                                    </View>
+                                    <View style={{ flex: 1 }}>
+                                      <Text style={styles.moduleTitleText}>{module.title}</Text>
+                                      <Text style={styles.moduleLessonsCountText}>
+                                        {module.lessonsCount} lessons
+                                      </Text>
+                                    </View>
+                                  </View>
+                                  <Text style={styles.moduleDescText}>{module.description}</Text>
+                                  <View style={styles.moduleTopicsList}>
+                                    {module.topics.map((topic, tIdx) => (
+                                      <View key={tIdx} style={styles.topicRow}>
+                                        <View style={styles.topicBullet} />
+                                        <Text style={styles.topicText}>{topic}</Text>
+                                      </View>
+                                    ))}
+                                  </View>
+                                </View>
+                              ))}
+                            </View>
+                          )}
+                        </View>
                       )}
-                    </View>
-                  )}
 
-                  {/* Course Footer */}
-                  <View style={styles.courseFooter}>
-                    <View>
-                      <Text style={styles.priceLabel}>Tuition Fee</Text>
-                      <Text style={styles.priceValue}>{course.price}</Text>
+                      {/* Course Footer */}
+                      <View style={styles.courseFooter}>
+                        <View>
+                          <Text style={styles.priceLabel}>Tuition Fee</Text>
+                          <Text style={styles.priceValue}>{course.price}</Text>
+                        </View>
+                        <TouchableOpacity
+                          style={styles.enrollButton}
+                          onPress={() => handleOpenWizard(course.id)}
+                          activeOpacity={0.85}
+                        >
+                          <Text style={styles.enrollButtonText}>Enroll Now</Text>
+                          <ChevronRight color={colors.neutral.white} size={16} />
+                        </TouchableOpacity>
+                      </View>
                     </View>
-                    <TouchableOpacity
-                      style={styles.enrollButton}
-                      onPress={() => handleOpenWizard(course.id)}
-                      activeOpacity={0.85}
-                    >
-                      <Text style={styles.enrollButtonText}>Enroll Now</Text>
-                      <ChevronRight color={colors.neutral.white} size={16} />
-                    </TouchableOpacity>
-                  </View>
+                  );
+                })
+              )}
+            </>
+          )}
+
+          {/* 2. COURSE BUNDLES TAB CARDS */}
+          {activeTab === "bundles" && (
+            <>
+              <View style={styles.bundleBanner}>
+                <Tag color="#15803d" size={22} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.bundleBannerTitle}>Academy Course Bundles</Text>
+                  <Text style={styles.bundleBannerSub}>
+                    Curated learning paths composed directly from our backend curriculum. Save up to 25% by bundling multiple courses.
+                  </Text>
                 </View>
-              );
-            })}
-          </View>
-        )}
-
-        {/* 2. COURSE BUNDLES TAB */}
-        {activeTab === "bundles" && (
-          <View style={styles.tabBody}>
-            <View style={styles.bundleBanner}>
-              <Tag color="#15803d" size={22} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.bundleBannerTitle}>Academy Course Bundles</Text>
-                <Text style={styles.bundleBannerSub}>
-                  Curated learning paths composed directly from our backend curriculum. Save up to 20% by bundling multiple courses.
-                </Text>
               </View>
-            </View>
 
-            {composedBundles.map((track) => (
-              <View key={track.id} style={styles.bundleCard}>
-                <View style={styles.bundleDiscountBadge}>
-                  <Text style={styles.bundleDiscountText}>Save {track.discountPercentage}%</Text>
-                </View>
-
-                <Text style={styles.bundleTitle}>{track.title}</Text>
-                <Text style={styles.bundleTagline}>{track.tagline}</Text>
-                <Text style={styles.bundleDescText}>{track.description}</Text>
-
-                {/* Included Courses */}
-                <View style={styles.includedCoursesBox}>
-                  <Text style={styles.includedLabel}>Courses Included in Bundle:</Text>
-                  {track.coursesIncluded.map((cName, i) => (
-                    <View key={i} style={styles.includedCourseRow}>
-                      <CheckCircle2 color={colors.primary.DEFAULT} size={14} />
-                      <Text style={styles.includedCourseText}>{cName}</Text>
-                    </View>
-                  ))}
-                </View>
-
-                {/* Career Outcomes */}
-                <View style={styles.careerOutcomesBox}>
-                  <Text style={styles.careerOutcomesLabel}>Career Preparation & Outcomes:</Text>
-                  {track.careerOutcomes.map((outcome, oIdx) => (
-                    <View key={oIdx} style={styles.outcomeRow}>
-                      <Award color={colors.secondary.DEFAULT} size={14} />
-                      <Text style={styles.outcomeText}>{outcome}</Text>
-                    </View>
-                  ))}
-                </View>
-
-                <View style={styles.bundleFooter}>
-                  <View>
-                    <Text style={styles.originalPriceText}>{track.originalPrice}</Text>
-                    <Text style={styles.bundlePriceText}>{track.bundlePrice}</Text>
-                  </View>
+              {filteredBundles.length === 0 ? (
+                <View style={styles.emptyStateBox}>
+                  <Layers color={colors.neutral.gray500} size={40} />
+                  <Text style={styles.emptyStateTitle}>No Bundles Found</Text>
+                  <Text style={styles.emptyStateSub}>
+                    No course bundles match your search. Try searching with a different keyword or reset your filters.
+                  </Text>
                   <TouchableOpacity
-                    style={styles.enrollBundleBtn}
-                    onPress={() => handleOpenWizard(undefined, track.id)}
-                    activeOpacity={0.85}
+                    style={styles.emptyResetBtn}
+                    onPress={handleResetBundleFilters}
                   >
-                    <Text style={styles.enrollBundleBtnText}>Enroll in Bundle</Text>
-                    <ChevronRight color={colors.neutral.white} size={16} />
+                    <RotateCcw color={colors.neutral.white} size={14} />
+                    <Text style={styles.emptyResetBtnText}>Clear All Filters</Text>
                   </TouchableOpacity>
                 </View>
-              </View>
-            ))}
-          </View>
-        )}
+              ) : (
+                filteredBundles.map((track) => (
+                  <View key={track.id} style={styles.bundleCard}>
+                    <View style={styles.bundleDiscountBadge}>
+                      <Text style={styles.bundleDiscountText}>Save {track.discountPercentage}%</Text>
+                    </View>
 
-        {/* 3. ENROLLED CLASSES (LMS) */}
-        {activeTab === "enrolled" && (
-          <View style={styles.tabBody}>
-            <View style={styles.sectionHeaderRow}>
-              <Zap color={colors.secondary.DEFAULT} size={18} />
-              <Text style={styles.sectionTitle}>Your Enrolled Masterclasses</Text>
-            </View>
-            <Text style={styles.sectionSubtitle}>
-              Pick up right where you left off and access your cohort course materials.
-            </Text>
+                    <Text style={styles.bundleTitle}>{track.title}</Text>
+                    <Text style={styles.bundleTagline}>{track.tagline}</Text>
+                    <Text style={styles.bundleDescText}>{track.description}</Text>
 
-            {userCourses.length === 0 ? (
-              <View style={styles.emptyLmsCard}>
-                <GraduationCap color={colors.neutral.gray500} size={48} />
-                <Text style={styles.emptyLmsTitle}>No Classes Currently Active</Text>
-                <Text style={styles.emptyLmsSub}>
-                  You have not enrolled in any Academy cohort masterclasses yet. Browse our catalog to get started.
-                </Text>
-                <TouchableOpacity
-                  style={styles.emptyBrowseBtn}
-                  onPress={() => setActiveTab("courses")}
-                >
-                  <Text style={styles.emptyBrowseBtnText}>Browse Academy Catalog</Text>
-                </TouchableOpacity>
-              </View>
-            ) : (
-              userCourses.map((course, idx) => {
-                const progress = course.progress || 35;
-                return (
-                  <View key={course.id || idx} style={styles.enrolledCard}>
-                    <View style={styles.enrolledTop}>
-                      <View style={styles.levelBadge}>
-                        <Text style={styles.levelBadgeText}>{course.level || "Beginner"}</Text>
+                    {/* Included Courses */}
+                    <View style={styles.includedCoursesBox}>
+                      <Text style={styles.includedLabel}>Courses Included in Bundle:</Text>
+                      {track.coursesIncluded.map((cName, i) => (
+                        <View key={i} style={styles.includedCourseRow}>
+                          <CheckCircle2 color={colors.primary.DEFAULT} size={14} />
+                          <Text style={styles.includedCourseText}>{cName}</Text>
+                        </View>
+                      ))}
+                    </View>
+
+                    {/* Career Outcomes */}
+                    <View style={styles.careerOutcomesBox}>
+                      <Text style={styles.careerOutcomesLabel}>Career Preparation & Outcomes:</Text>
+                      {track.careerOutcomes.map((outcome, oIdx) => (
+                        <View key={oIdx} style={styles.outcomeRow}>
+                          <Award color={colors.secondary.DEFAULT} size={14} />
+                          <Text style={styles.outcomeText}>{outcome}</Text>
+                        </View>
+                      ))}
+                    </View>
+
+                    <View style={styles.bundleFooter}>
+                      <View>
+                        <Text style={styles.originalPriceText}>{track.originalPrice}</Text>
+                        <Text style={styles.bundlePriceText}>{track.bundlePrice}</Text>
                       </View>
-                      <Text style={styles.enrolledProgressPercent}>{progress}% Complete</Text>
+                      <TouchableOpacity
+                        style={styles.enrollBundleBtn}
+                        onPress={() => handleOpenWizard(undefined, track.id)}
+                        activeOpacity={0.85}
+                      >
+                        <Text style={styles.enrollBundleBtnText}>Enroll in Bundle</Text>
+                        <ChevronRight color={colors.neutral.white} size={16} />
+                      </TouchableOpacity>
                     </View>
-
-                    <Text style={styles.courseTitleText}>{course.title}</Text>
-                    <Text style={styles.metaText}>
-                      {course.nextLesson || "Next: Chapter 5 - Production Workflows & Pipeline"}
-                    </Text>
-
-                    <View style={styles.lmsProgressBarBg}>
-                      <View style={[styles.lmsProgressBarFill, { width: `${progress}%` }]} />
-                    </View>
-
-                    <TouchableOpacity
-                      style={styles.continueLmsBtn}
-                      onPress={() => {
-                        Alert.alert(
-                          "Resume Course",
-                          `Launching LMS classroom environment for ${course.title}...`
-                        );
-                      }}
-                      activeOpacity={0.85}
-                    >
-                      <BookOpen color={colors.neutral.white} size={16} />
-                      <Text style={styles.continueLmsBtnText}>Resume Chapter</Text>
-                      <ChevronRight color={colors.neutral.white} size={16} />
-                    </TouchableOpacity>
                   </View>
-                );
-              })
-            )}
-          </View>
-        )}
+                ))
+              )}
+            </>
+          )}
 
-        <View style={{ height: 90 }} />
+          {/* 3. ENROLLED CLASSES (LMS) */}
+          {activeTab === "enrolled" && (
+            <>
+              <View style={styles.sectionHeaderRow}>
+                <Zap color={colors.secondary.DEFAULT} size={18} />
+                <Text style={styles.sectionTitle}>Your Enrolled Masterclasses</Text>
+              </View>
+              <Text style={styles.sectionSubtitle}>
+                Pick up right where you left off and access your cohort course materials.
+              </Text>
+
+              {userCourses.length === 0 ? (
+                <View style={styles.emptyLmsCard}>
+                  <GraduationCap color={colors.neutral.gray500} size={48} />
+                  <Text style={styles.emptyLmsTitle}>No Classes Currently Active</Text>
+                  <Text style={styles.emptyLmsSub}>
+                    You have not enrolled in any Academy cohort masterclasses yet. Browse our catalog to get started.
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.emptyBrowseBtn}
+                    onPress={() => handleTabChange("courses")}
+                  >
+                    <Text style={styles.emptyBrowseBtnText}>Browse Academy Catalog</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                userCourses.map((course, idx) => {
+                  const progress = course.progress || 35;
+                  return (
+                    <View key={course.id || idx} style={styles.enrolledCard}>
+                      <View style={styles.enrolledTop}>
+                        <View style={styles.levelBadge}>
+                          <Text style={styles.levelBadgeText}>{course.level || "Beginner"}</Text>
+                        </View>
+                        <Text style={styles.enrolledProgressPercent}>{progress}% Complete</Text>
+                      </View>
+
+                      <Text style={styles.courseTitleText}>{course.title}</Text>
+                      <Text style={styles.metaText}>
+                        {course.nextLesson || "Next: Chapter 5 - Production Workflows & Pipeline"}
+                      </Text>
+
+                      <View style={styles.lmsProgressBarBg}>
+                        <View style={[styles.lmsProgressBarFill, { width: `${progress}%` }]} />
+                      </View>
+
+                      <TouchableOpacity
+                        style={styles.continueLmsBtn}
+                        onPress={() => {
+                          Alert.alert(
+                            "Resume Course",
+                            `Launching LMS classroom environment for ${course.title}...`
+                          );
+                        }}
+                        activeOpacity={0.85}
+                      >
+                        <BookOpen color={colors.neutral.white} size={16} />
+                        <Text style={styles.continueLmsBtnText}>Resume Chapter</Text>
+                        <ChevronRight color={colors.neutral.white} size={16} />
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })
+              )}
+            </>
+          )}
+        </View>
+
+        <View style={{ height: 110 }} />
       </ScrollView>
+
+      {/* Floating "Back to Top" Action Button */}
+      {showScrollTop && (
+        <TouchableOpacity
+          style={styles.floatingTopBtn}
+          onPress={scrollToTop}
+          activeOpacity={0.85}
+        >
+          <ArrowUp color={colors.neutral.white} size={16} />
+          <Text style={styles.floatingTopBtnText}>Back to Top</Text>
+        </TouchableOpacity>
+      )}
 
       {/* Floating Sticky Bottom CTA */}
       <View style={styles.stickyFooter}>
@@ -747,38 +982,84 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignSelf: "flex-start",
     gap: 8,
-    marginBottom: 18,
+    marginBottom: 0,
   },
   heroCtaBtnText: {
     color: colors.neutral.white,
     fontWeight: "bold",
     fontSize: 14,
   },
+  stickyControlsWrapper: {
+    backgroundColor: colors.neutral.white,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.neutral.gray200,
+    zIndex: 10,
+    shadowColor: colors.neutral.black,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  stickyFilterSection: {
+    marginTop: 6,
+  },
   segmentContainer: {
     flexDirection: "row",
-    backgroundColor: "rgba(0, 0, 0, 0.25)",
+    backgroundColor: colors.neutral.gray100,
     borderRadius: 12,
     padding: 4,
+    marginBottom: 4,
   },
   segmentBtn: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 9,
+    paddingVertical: 8,
     borderRadius: 10,
     gap: 6,
   },
   segmentBtnActive: {
     backgroundColor: colors.neutral.white,
+    shadowColor: colors.neutral.black,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
   },
   segmentText: {
     fontSize: 11,
     fontWeight: "600",
-    color: colors.neutral.white,
+    color: colors.neutral.gray500,
   },
   segmentTextActive: {
     color: colors.secondary.DEFAULT,
+    fontWeight: "bold",
+  },
+  floatingTopBtn: {
+    position: "absolute",
+    bottom: 92,
+    right: 18,
+    backgroundColor: colors.secondary.DEFAULT,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    shadowColor: colors.neutral.black,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 5,
+    elevation: 6,
+    zIndex: 99,
+  },
+  floatingTopBtnText: {
+    color: colors.neutral.white,
+    fontSize: 12,
     fontWeight: "bold",
   },
   enrolledBannerSection: {
@@ -953,8 +1234,19 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.neutral.gray900,
   },
+  searchClearBtn: {
+    padding: 4,
+  },
+  filterSectionLabel: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: colors.neutral.gray500,
+    textTransform: "uppercase",
+    marginBottom: 6,
+    letterSpacing: 0.5,
+  },
   categoryScroll: {
-    marginBottom: 14,
+    marginBottom: 12,
     gap: 8,
   },
   catPill: {
@@ -973,6 +1265,97 @@ const styles = StyleSheet.create({
   },
   catPillTextActive: {
     color: colors.neutral.white,
+    fontWeight: "bold",
+  },
+  levelScroll: {
+    marginBottom: 14,
+    gap: 8,
+  },
+  levelPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: colors.neutral.gray100,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  levelPillActive: {
+    backgroundColor: colors.primary.DEFAULT,
+    borderColor: colors.primary.DEFAULT,
+  },
+  levelPillText: {
+    fontSize: 11,
+    color: colors.neutral.gray700,
+    fontWeight: "600",
+  },
+  levelPillTextActive: {
+    color: colors.neutral.white,
+    fontWeight: "bold",
+  },
+  resultsBar: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 14,
+    paddingHorizontal: 2,
+  },
+  resultsCountText: {
+    fontSize: 12,
+    color: colors.neutral.gray500,
+    fontWeight: "500",
+  },
+  resultsCountHighlight: {
+    fontWeight: "bold",
+    color: colors.secondary.DEFAULT,
+  },
+  clearFiltersBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 2,
+    paddingHorizontal: 6,
+  },
+  clearFiltersText: {
+    fontSize: 12,
+    color: colors.secondary.DEFAULT,
+    fontWeight: "bold",
+  },
+  emptyStateBox: {
+    backgroundColor: colors.neutral.white,
+    borderRadius: 16,
+    padding: 28,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: colors.neutral.gray200,
+    marginTop: 8,
+    marginBottom: 24,
+  },
+  emptyStateTitle: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: colors.neutral.gray900,
+    marginTop: 12,
+    marginBottom: 6,
+  },
+  emptyStateSub: {
+    fontSize: 13,
+    color: colors.neutral.gray500,
+    textAlign: "center",
+    lineHeight: 18,
+    marginBottom: 16,
+  },
+  emptyResetBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.secondary.DEFAULT,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  emptyResetBtnText: {
+    color: colors.neutral.white,
+    fontSize: 13,
     fontWeight: "bold",
   },
   courseCard: {
@@ -1093,12 +1476,15 @@ const styles = StyleSheet.create({
     color: colors.neutral.gray700,
     textTransform: "uppercase",
   },
-  delivRow: {
+  skillsGrid: {
+    gap: 6,
+  },
+  skillItem: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
   },
-  delivText: {
+  skillItemText: {
     fontSize: 11,
     color: colors.neutral.gray900,
     flex: 1,
@@ -1106,23 +1492,28 @@ const styles = StyleSheet.create({
   syllabusSection: {
     marginBottom: 12,
   },
-  expandToggleBtn: {
+  syllabusToggleHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#f0fdf4",
-    paddingVertical: 8,
+    backgroundColor: "#f8fafc",
+    paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#bbf7d0",
+    borderColor: colors.neutral.gray200,
   },
-  expandToggleText: {
+  syllabusToggleLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  syllabusToggleTitle: {
     fontSize: 12,
     fontWeight: "600",
-    color: colors.primary.DEFAULT,
+    color: colors.secondary.DEFAULT,
   },
-  syllabusModulesList: {
+  syllabusDropdownList: {
     marginTop: 10,
     gap: 8,
   },
@@ -1140,12 +1531,19 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   moduleNumberBadge: {
+    backgroundColor: "#ecfdf5",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    marginRight: 8,
+  },
+  moduleNumberText: {
     fontSize: 10,
     fontWeight: "bold",
-    color: colors.secondary.DEFAULT,
+    color: colors.primary.DEFAULT,
     textTransform: "uppercase",
   },
-  moduleLessonsCount: {
+  moduleLessonsCountText: {
     fontSize: 10,
     color: colors.neutral.gray500,
   },

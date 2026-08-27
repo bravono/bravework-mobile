@@ -3906,3 +3906,68 @@ export function composeBundlesFromCourses(
   // Fallback to preset catalog tracks
   return ACADEMY_CAREER_TRACKS;
 }
+
+export function filterAcademyCourses(
+  courses: AcademyCourseDefinition[],
+  searchQuery: string = "",
+  category: string = "All",
+  level: string = "All"
+): AcademyCourseDefinition[] {
+  const query = searchQuery.trim().toLowerCase();
+  return courses.filter((c) => {
+    const matchesCategory =
+      category === "All" || c.category.toLowerCase() === category.toLowerCase();
+    const matchesLevel =
+      level === "All" || c.level.toLowerCase() === level.toLowerCase();
+
+    if (!matchesCategory || !matchesLevel) return false;
+    if (!query) return true;
+
+    return (
+      c.title.toLowerCase().includes(query) ||
+      c.tagline.toLowerCase().includes(query) ||
+      c.description.toLowerCase().includes(query) ||
+      c.instructor.toLowerCase().includes(query) ||
+      c.category.toLowerCase().includes(query) ||
+      (c.software && c.software.some((s) => s.toLowerCase().includes(query))) ||
+      (c.skillsLearned && c.skillsLearned.some((sk) => sk.toLowerCase().includes(query)))
+    );
+  });
+}
+
+export function filterAcademyBundles(
+  bundles: AcademyBundleDefinition[],
+  searchQuery: string = "",
+  category: string = "All"
+): AcademyBundleDefinition[] {
+  const query = searchQuery.trim().toLowerCase();
+  return bundles.filter((b) => {
+    let matchesCategory = category === "All";
+    if (!matchesCategory) {
+      const catLower = category.toLowerCase();
+      matchesCategory =
+        b.title.toLowerCase().includes(catLower) ||
+        b.tagline.toLowerCase().includes(catLower) ||
+        b.description.toLowerCase().includes(catLower) ||
+        (b.bundleCourses &&
+          b.bundleCourses.some((bc) =>
+            bc.category.toLowerCase().includes(catLower)
+          )) ||
+        (b.coursesIncluded &&
+          b.coursesIncluded.some((c) => c.toLowerCase().includes(catLower)));
+    }
+
+    if (!matchesCategory) return false;
+    if (!query) return true;
+
+    return (
+      b.title.toLowerCase().includes(query) ||
+      b.tagline.toLowerCase().includes(query) ||
+      b.description.toLowerCase().includes(query) ||
+      (b.coursesIncluded &&
+        b.coursesIncluded.some((c) => c.toLowerCase().includes(query))) ||
+      (b.careerOutcomes &&
+        b.careerOutcomes.some((co) => co.toLowerCase().includes(query)))
+    );
+  });
+}

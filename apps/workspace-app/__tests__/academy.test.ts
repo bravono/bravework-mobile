@@ -10,6 +10,8 @@ import {
   ACADEMY_ALUMNI_SHOWCASE,
   normalizeBackendCourse,
   composeBundlesFromCourses,
+  filterAcademyCourses,
+  filterAcademyBundles,
 } from "../utils/academyData";
 
 describe("Academy Data Catalog and Configuration", () => {
@@ -209,6 +211,78 @@ describe("Academy Data Catalog and Configuration", () => {
       const bundles = composeBundlesFromCourses(normalized, mockRawCourses);
 
       assert.ok(bundles.length >= 3);
+    });
+  });
+
+  describe("filterAcademyCourses", () => {
+    it("should return all courses when no query or filter is applied", () => {
+      const results = filterAcademyCourses(ACADEMY_COURSES_CATALOG, "", "All", "All");
+      assert.equal(results.length, ACADEMY_COURSES_CATALOG.length);
+    });
+
+    it("should filter courses by search term in title, instructor, or tools", () => {
+      const unityResults = filterAcademyCourses(ACADEMY_COURSES_CATALOG, "Unity");
+      assert.ok(unityResults.length > 0);
+      assert.ok(unityResults.every((c) =>
+        c.title.toLowerCase().includes("unity") ||
+        c.software.some((s) => s.toLowerCase().includes("unity")) ||
+        c.description.toLowerCase().includes("unity")
+      ));
+
+      const blenderResults = filterAcademyCourses(ACADEMY_COURSES_CATALOG, "Blender");
+      assert.ok(blenderResults.length > 0);
+    });
+
+    it("should filter courses by category and level", () => {
+      const beginnerResults = filterAcademyCourses(ACADEMY_COURSES_CATALOG, "", "All", "Beginner");
+      assert.ok(beginnerResults.length > 0);
+      assert.ok(beginnerResults.every((c) => c.level === "Beginner"));
+
+      const softwareDevResults = filterAcademyCourses(
+        ACADEMY_COURSES_CATALOG,
+        "",
+        "Software Development",
+        "All"
+      );
+      assert.ok(softwareDevResults.length > 0);
+      assert.ok(softwareDevResults.every((c) => c.category === "Software Development"));
+    });
+
+    it("should return empty array when query does not match any course", () => {
+      const noResults = filterAcademyCourses(
+        ACADEMY_COURSES_CATALOG,
+        "NonExistentCourseXYZ12345"
+      );
+      assert.equal(noResults.length, 0);
+    });
+  });
+
+  describe("filterAcademyBundles", () => {
+    it("should return all bundles when no query or filter is applied", () => {
+      const results = filterAcademyBundles(ACADEMY_CAREER_TRACKS, "", "All");
+      assert.equal(results.length, ACADEMY_CAREER_TRACKS.length);
+    });
+
+    it("should filter bundles by keyword in title, tagline, or coursesIncluded", () => {
+      const unityBundles = filterAcademyBundles(ACADEMY_CAREER_TRACKS, "Unity");
+      assert.ok(unityBundles.length > 0);
+      assert.ok(unityBundles.every((b) =>
+        b.title.toLowerCase().includes("unity") ||
+        b.coursesIncluded.some((c) => c.toLowerCase().includes("unity"))
+      ));
+    });
+
+    it("should filter bundles by category discipline", () => {
+      const gameBundles = filterAcademyBundles(ACADEMY_CAREER_TRACKS, "", "Game Dev");
+      assert.ok(gameBundles.length > 0);
+    });
+
+    it("should return empty array when query does not match any bundle", () => {
+      const noResults = filterAcademyBundles(
+        ACADEMY_CAREER_TRACKS,
+        "SuperRandomBundleKeywordNotFound999"
+      );
+      assert.equal(noResults.length, 0);
     });
   });
 });
