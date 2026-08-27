@@ -5,23 +5,28 @@ import { AuthProvider, useAuth } from "../context/auth";
 import { colors } from "@bravework/theme";
 
 function ProtectedLayout() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, pendingAction } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
   useEffect(() => {
+    console.log("[ProtectedLayout] State check:", { user, isLoading, segments });
     if (isLoading) return;
 
     const inAuthGroup = segments[0] === "auth";
+    console.log("[ProtectedLayout] Redirect logic:", { inAuthGroup, userExists: !!user });
 
-    if (!user && !inAuthGroup) {
-      // Redirect unauthenticated user to parent login screen
-      router.replace("/auth/login");
-    } else if (user && inAuthGroup) {
-      // Redirect authenticated user away from login to episodes tabs
-      router.replace("/(tabs)");
+    if (user && inAuthGroup) {
+      // Redirect authenticated user away from login to tabs or saved pending intent
+      console.log("[ProtectedLayout] Redirecting to tabs");
+      if (pendingAction?.targetTab) {
+        const routePath = pendingAction.targetTab === "index" ? "/(tabs)" : `/(tabs)/${pendingAction.targetTab}`;
+        router.replace(routePath as any);
+      } else {
+        router.replace("/(tabs)");
+      }
     }
-  }, [user, isLoading, segments, router]);
+  }, [user, isLoading, segments, router, pendingAction]);
 
   if (isLoading) {
     return (

@@ -17,7 +17,7 @@ import { useRouter } from "expo-router";
 
 export default function KidsLoginScreen() {
   const router = useRouter();
-  const { signIn } = useAuth();
+  const { signIn, pendingAction } = useAuth();
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [showPassword, setShowPassword] = useState<boolean>(false);
@@ -63,12 +63,21 @@ export default function KidsLoginScreen() {
           <Text style={styles.logoText}>Bravework Kids</Text>
           <Text style={styles.title}>Parent Login Zone</Text>
           <Text style={styles.subtitle}>
-            Parents: Sign in with your Bravework account to unlock 3D lessons, and language adventures!
+            {pendingAction
+              ? "Parents: Sign in to complete: " + pendingAction.title + ". Your selections have been saved!"
+              : "Parents: Sign in with your Bravework account to unlock lessons and tools!"}
           </Text>
+
+          {pendingAction && (
+            <View style={styles.intentBanner}>
+              <Text style={styles.intentBannerTitle}>Pending Action Saved</Text>
+              <Text style={styles.intentBannerText}>{pendingAction.title}</Text>
+            </View>
+          )}
 
           {error && (
             <View style={styles.errorBox}>
-              <Text style={styles.errorText}>💡 {error}</Text>
+              <Text style={styles.errorText}>Parent Attention: {error}</Text>
             </View>
           )}
 
@@ -197,6 +206,26 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: 24,
     textAlign: "center",
+  },
+  intentBanner: {
+    backgroundColor: colors.kids.pinkLight,
+    borderWidth: 2,
+    borderColor: colors.kids.accent,
+    borderRadius: 16,
+    padding: 12,
+    marginBottom: 16,
+  },
+  intentBannerTitle: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: colors.kids.accent,
+    textTransform: "uppercase",
+  },
+  intentBannerText: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: colors.secondary.DEFAULT,
+    marginTop: 2,
   },
   errorBox: {
     backgroundColor: colors.kids.pinkLight,
