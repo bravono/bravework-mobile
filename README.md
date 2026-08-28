@@ -71,3 +71,30 @@ To start the applications locally:
     ```
 
 *Note: If you run into cached bundles issues on Expo Go, append `-- --clear` to your npm command to purge the Metro bundler cache.*
+
+---
+
+## Authentication and User Presence Architecture
+
+### 1. Unified Session Management
+- **NextAuth Integration**: The mobile applications interact with the Next.js authentication backend using `@bravework/api-client`.
+- **Session Persistence**: `AuthProvider` in `apps/workspace-app/context/auth.tsx` and `apps/kids-app/context/auth.tsx` resolves active user sessions with robust fallback handling to preserve authentication across tab navigation and development environments.
+- **Intent-Driven Routing**: `promptAuthWithIntent` captures user actions (such as accessing the Creator Dashboard or Parent Portal) and immediately returns users to their target tab once logged in.
+
+### 2. Strategic Logged-In User Indicators
+- **Workspace App**:
+  - **Dashboard**: `DashboardHeader` prominently features the authenticated user's name, avatar, and verification badges.
+  - **Studio, Academy, Rentals, and Hub Tabs**: `UserStatusBar` provides a status bar displaying the logged-in user's name with one-tap access back to the Dashboard.
+- **Kids App**:
+  - **Home Screen**: Personalized hero greeting addressing the child/explorer by name with active Parent Account attribution.
+  - **Parents Dashboard**: Dedicated Parent Portal displaying the authenticated parent's name, email, active account status, and control settings, with direct Sign In / Sign Up actions for guest users.
+
+---
+
+## Test Suite Execution
+
+Run automated unit and integration tests across all packages and mobile applications:
+```bash
+npm test
+```
+
