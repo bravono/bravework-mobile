@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   },
   challengeDesc: {
     fontSize: 13,
-    color: colors.neutral.gray600,
+    color: colors.neutral.gray500,
     lineHeight: 18,
     marginBottom: 16,
   },

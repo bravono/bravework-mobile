@@ -68,7 +68,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(null);
         }
       } catch (error) {
-        console.error("Failed to check kids authentication session:", error);
+        console.warn("Failed to check kids authentication session:", error);
         setUser(null);
       } finally {
         setIsLoading(false);
