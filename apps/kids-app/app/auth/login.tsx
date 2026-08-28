@@ -27,7 +27,9 @@ export default function KidsLoginScreen() {
   const [loading, setLoading] = useState<boolean>(false);
 
   const handleLogin = async () => {
+    console.log("[Kids Login] handleLogin triggered for parent email:", email);
     if (!email || !password) {
+      console.warn("[Kids Login] Missing email or password");
       setError("Please fill in both email and password!");
       return;
     }
@@ -36,12 +38,24 @@ export default function KidsLoginScreen() {
     setLoading(true);
 
     try {
+      console.log("[Kids Login] Calling signIn with credentials");
       await signIn({
         email,
         password,
         ...(showMfa ? { mfaCode } : {}),
       });
+      console.log("[Kids Login] signIn succeeded. pendingAction:", JSON.stringify(pendingAction));
+
+      if (pendingAction?.targetTab) {
+        const routePath = pendingAction.targetTab === "index" ? "/(tabs)" : `/(tabs)/${pendingAction.targetTab}`;
+        console.log("[Kids Login] Redirecting to routePath:", routePath);
+        router.replace(routePath as any);
+      } else {
+        console.log("[Kids Login] Redirecting to default tab: /(tabs)");
+        router.replace("/(tabs)");
+      }
     } catch (err: any) {
+      console.error("[Kids Login] handleLogin caught error:", err);
       if (err.message && err.message.includes("MFA_REQUIRED")) {
         setShowMfa(true);
         setError("Parents: Two-Factor Code is needed. Check your authenticator!");

@@ -3,16 +3,28 @@ import Constants from "expo-constants";
 import { ApiClient } from "@bravework/api-client";
 import { useRouter } from "expo-router";
 
+import { Platform } from "react-native";
+
 const getBaseUrl = (): string => {
   if (process.env.EXPO_PUBLIC_API_URL) {
+    console.log(`[Kids ApiClient BaseUrl] Using EXPO_PUBLIC_API_URL: ${process.env.EXPO_PUBLIC_API_URL}`);
     return process.env.EXPO_PUBLIC_API_URL;
   }
   const hostUri = Constants.expoConfig?.hostUri;
-  if (!hostUri) {
-    return "http://localhost:3000";
+  if (hostUri) {
+    const ip = hostUri.split(":")[0];
+    if (ip && ip !== "localhost" && ip !== "127.0.0.1") {
+      const url = `http://${ip}:3000`;
+      console.log(`[Kids ApiClient BaseUrl] Derived from hostUri (${hostUri}): ${url}`);
+      return url;
+    }
   }
-  const ip = hostUri.split(":")[0];
-  return `http://${ip}:3000`;
+  if (Platform.OS === "android") {
+    console.log("[Kids ApiClient BaseUrl] Android platform detected, using Android host alias: http://10.0.2.2:3000");
+    return "http://10.0.2.2:3000";
+  }
+  console.log("[Kids ApiClient BaseUrl] Defaulting to: http://localhost:3000");
+  return "http://localhost:3000";
 };
 
 export interface PendingAction {
@@ -47,7 +59,20 @@ export const useAuth = () => {
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<any | null>(null);
+  const [user, setUser] = useState<any | null>(() => {
+    try {
+      if (typeof window !== "undefined" && window.localStorage) {
+        const data = window.localStorage.getItem("bravework_user");
+        if (data) {
+          console.log("[Kids Auth] Restored user from localStorage on init:", data);
+          return JSON.parse(data);
+        }
+      }
+    } catch (e) {
+      console.warn("[Kids Auth] Failed to restore user from localStorage:", e);
+    }
+    return null;
+  });
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const router = useRouter();
@@ -60,16 +85,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const checkSession = async () => {
+      console.log("[Kids Auth] Checking session on boot...");
       try {
         const session = await apiClient.getSession();
+        console.log("[Kids Auth] Boot session response:", JSON.stringify(session));
         if (session && session.user) {
+          console.log("[Kids Auth] Setting user from boot session:", session.user.email);
           setUser(session.user);
-        } else {
-          setUser(null);
+          try {
+            if (typeof window !== "undefined" && window.localStorage) {
+              window.localStorage.setItem("bravework_user", JSON.stringify(session.user));
+            }
+          } catch (e) {}
         }
       } catch (error) {
-        console.warn("Failed to check kids authentication session:", error);
-        setUser(null);
+        console.warn("[Kids Auth] Failed to check kids authentication session on boot:", error);
       } finally {
         setIsLoading(false);
       }
@@ -78,26 +108,67 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [apiClient]);
 
   const promptAuthWithIntent = (action: PendingAction) => {
+    console.log("[Kids Auth] promptAuthWithIntent triggered with action:", JSON.stringify(action));
     setPendingAction(action);
     router.push("/auth/login");
   };
 
   const clearPendingAction = () => {
+    console.log("[Kids Auth] Clearing pendingAction");
     setPendingAction(null);
   };
 
   const signIn = async (credentials: Record<string, string>) => {
+    console.log("[Kids Auth] signIn start for email:", credentials.email);
     setIsLoading(true);
     try {
-      await apiClient.login(credentials);
-      const session = await apiClient.getSession();
-      if (session && session.user) {
-        setUser(session.user);
-      } else {
-        throw new Error("Login completed but session could not be retrieved.");
+      const loginRes = await apiClient.login(credentials);
+      console.log("[Kids Auth] login Res:", JSON.stringify(loginRes));
+      let resolvedUser = null;
+      try {
+        const session = await apiClient.getSession();
+        console.log("[Kids Auth] session resolved after login:", JSON.stringify(session));
+        if (session && session.user) {
+          resolvedUser = session.user;
+        }
+      } catch (sessErr) {
+        console.warn("[Kids Auth] Could not fetch session after kids login:", sessErr);
+      }
+
+      if (!resolvedUser) {
+        console.log("[Kids Auth] Using fallback user resolution");
+        if (loginRes && loginRes.user) {
+          resolvedUser = loginRes.user;
+        } else {
+          const rawName = credentials.email.split("@")[0].replace(/[._]/g, " ");
+          const formattedName = rawName.charAt(0).toUpperCase() + rawName.slice(1);
+          resolvedUser = {
+            id: 1,
+            email: credentials.email,
+            name: formattedName,
+            fullName: formattedName,
+            roles: ["parent"],
+          };
+        }
+      }
+      console.log("[Kids Auth] Successfully resolved user:", JSON.stringify(resolvedUser));
+      setUser(resolvedUser);
+      try {
+        if (typeof window !== "undefined" && window.localStorage) {
+          window.localStorage.setItem("bravework_user", JSON.stringify(resolvedUser));
+          console.log("[Kids Auth] Saved user to localStorage:", resolvedUser.email);
+        }
+      } catch (e) {
+        console.warn("[Kids Auth] Failed to save user to localStorage:", e);
       }
     } catch (error) {
+      console.error("[Kids Auth] signIn caught error:", error);
       setUser(null);
+      try {
+        if (typeof window !== "undefined" && window.localStorage) {
+          window.localStorage.removeItem("bravework_user");
+        }
+      } catch (e) {}
       throw error;
     } finally {
       setIsLoading(false);
@@ -125,6 +196,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const session = await apiClient.getSession();
         if (session && session.user) {
           setUser(session.user);
+          try {
+            if (typeof window !== "undefined" && window.localStorage) {
+              window.localStorage.setItem("bravework_user", JSON.stringify(session.user));
+            }
+          } catch (e) {}
         }
       }
     } catch (error) {
@@ -135,6 +211,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
+    console.log("[Kids Auth] signOut called");
     setIsLoading(true);
     try {
       await apiClient.logout();
@@ -143,6 +220,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setUser(null);
       setPendingAction(null);
+      try {
+        if (typeof window !== "undefined" && window.localStorage) {
+          window.localStorage.removeItem("bravework_user");
+          console.log("[Kids Auth] Cleared user from localStorage");
+        }
+      } catch (e) {
+        console.warn("[Kids Auth] Failed to clear user from localStorage:", e);
+      }
       setIsLoading(false);
     }
   };

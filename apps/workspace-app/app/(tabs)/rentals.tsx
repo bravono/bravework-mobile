@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { colors } from "@bravework/theme";
 import { useAuth } from "../../context/auth";
+import UserStatusBar from "../../components/common/UserStatusBar";
 import {
   Laptop,
   Cpu,
@@ -322,6 +323,7 @@ export default function RentalsScreen() {
 
   return (
     <View style={styles.screenContainer}>
+      <UserStatusBar user={user} />
       {/* Header Banner */}
       <View style={styles.header}>
         <View style={styles.headerBadge}>

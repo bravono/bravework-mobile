@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { colors } from "@bravework/theme";
 import { useAuth } from "../../context/auth";
+import UserStatusBar from "../../components/common/UserStatusBar";
 import {
   Wifi,
   Gift,
@@ -143,9 +144,11 @@ export default function HubScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
-      {/* Hero Header */}
-      <View style={styles.hero}>
+    <View style={{ flex: 1, backgroundColor: colors.neutral.gray50 }}>
+      <UserStatusBar user={user} />
+      <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+        {/* Hero Header */}
+        <View style={styles.hero}>
         <View style={styles.heroTagRow}>
           <View style={styles.badgeLive}>
             <Wifi color={colors.primary.DEFAULT} size={14} />
@@ -331,6 +334,7 @@ export default function HubScreen() {
         </TouchableOpacity>
       </View>
     </ScrollView>
+    </View>
   );
 }
 

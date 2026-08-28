@@ -10,10 +10,26 @@ import {
 } from "react-native";
 import { useAuth } from "../../context/auth";
 import { colors } from "@bravework/theme";
-import { Trophy, Star, Shield, Lock, Unlock, LogOut } from "lucide-react-native";
+import { useRouter } from "expo-router";
+import {
+  Trophy,
+  Star,
+  Shield,
+  Lock,
+  Unlock,
+  LogOut,
+  User,
+  ShieldCheck,
+} from "lucide-react-native";
 
 export default function ParentsDashboardScreen() {
-  const { user, signOut } = useAuth();
+  const router = useRouter();
+  const { user, signOut, promptAuthWithIntent } = useAuth();
+
+  useEffect(() => {
+    console.log("[Kids Parents Dashboard] Active parent user state changed:", JSON.stringify(user));
+  }, [user]);
+
   const [showGate, setShowGate] = useState<boolean>(false);
   const [gateUnlocked, setGateUnlocked] = useState<boolean>(false);
   
@@ -62,12 +78,85 @@ export default function ParentsDashboardScreen() {
     }
   };
 
+  const parentDisplayName =
+    user?.name ||
+    user?.fullName ||
+    (user?.email ? user.email.split("@")[0] : "Parent / Guardian");
+
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Kid Statistics Dashboard (Always visible) */}
+      {/* Welcome Banner */}
       <View style={styles.welcomeBanner}>
-        <Text style={styles.bannerTitle}>My Progress Dashboard</Text>
-        <Text style={styles.bannerSubtitle}>Track your badges, stars, and adventure status.</Text>
+        <Text style={styles.bannerTitle}>
+          {user ? `Welcome, ${parentDisplayName}!` : "Parents & Kids Dashboard"}
+        </Text>
+        <Text style={styles.bannerSubtitle}>
+          {user
+            ? "Your parent account is connected. Track progress and manage controls."
+            : "Track your badges, stars, and adventure status."}
+        </Text>
+      </View>
+
+      {/* Parent Account Status / Login Portal */}
+      <View style={styles.section}>
+        {user ? (
+          <View style={styles.parentAccountBanner}>
+            <View style={styles.parentAvatarCircle}>
+              <User color={colors.kids.accent} size={22} />
+            </View>
+            <View style={styles.parentAccountInfo}>
+              <View style={styles.parentBadgeRow}>
+                <View style={styles.activeParentBadge}>
+                  <ShieldCheck color="#15803d" size={12} />
+                  <Text style={styles.activeParentBadgeText}>Active Parent Account</Text>
+                </View>
+              </View>
+              <Text style={styles.parentAccountName} numberOfLines={1}>
+                {parentDisplayName}
+              </Text>
+              <Text style={styles.parentAccountEmail} numberOfLines={1}>
+                {user.email}
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.quickSignOutBtn} onPress={signOut}>
+              <LogOut color={colors.kids.accent} size={16} />
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <View style={styles.parentLoginPromptCard}>
+            <View style={styles.parentLoginHeader}>
+              <View style={styles.parentLoginBadge}>
+                <Lock color={colors.kids.accent} size={14} />
+                <Text style={styles.parentLoginBadgeText}>Parent & Guardian Access</Text>
+              </View>
+            </View>
+            <Text style={styles.parentLoginTitle}>Sign In To Parent Dashboard</Text>
+            <Text style={styles.parentLoginSubtitle}>
+              Sign in with your Bravework account to link your kids' achievements, unlock parent controls, and manage equipment rentals.
+            </Text>
+            <View style={styles.parentLoginActions}>
+              <TouchableOpacity
+                style={styles.parentSignInBtn}
+                onPress={() =>
+                  promptAuthWithIntent({
+                    type: "parent_dashboard",
+                    title: "Parent Dashboard",
+                    payload: {},
+                    targetTab: "parents",
+                  })
+                }
+              >
+                <Text style={styles.parentSignInBtnText}>Sign In As Parent</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.parentSignUpBtn}
+                onPress={() => router.push("/auth/signup")}
+              >
+                <Text style={styles.parentSignUpBtnText}>Create Free Account</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
       </View>
 
       <View style={styles.section}>
@@ -452,6 +541,134 @@ const styles = StyleSheet.create({
   },
   logoutBtnText: {
     color: colors.kids.accent,
+    fontWeight: "900",
+    fontSize: 12,
+  },
+  parentAccountBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.neutral.white,
+    borderRadius: 24,
+    padding: 16,
+    borderWidth: 3,
+    borderColor: "#bbf7d0",
+    marginBottom: 8,
+  },
+  parentAvatarCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.kids.pinkLight,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 14,
+    borderWidth: 2,
+    borderColor: colors.kids.accent,
+  },
+  parentAccountInfo: {
+    flex: 1,
+  },
+  parentBadgeRow: {
+    flexDirection: "row",
+    marginBottom: 4,
+  },
+  activeParentBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#dcfce7",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  activeParentBadgeText: {
+    fontSize: 10,
+    fontWeight: "bold",
+    color: "#15803d",
+  },
+  parentAccountName: {
+    fontSize: 16,
+    fontWeight: "900",
+    color: colors.neutral.gray900,
+  },
+  parentAccountEmail: {
+    fontSize: 12,
+    color: colors.neutral.gray500,
+    fontWeight: "500",
+  },
+  quickSignOutBtn: {
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: colors.kids.pinkLight,
+  },
+  parentLoginPromptCard: {
+    backgroundColor: colors.neutral.white,
+    borderRadius: 24,
+    padding: 20,
+    borderWidth: 4,
+    borderColor: colors.kids.pinkLight,
+    marginBottom: 8,
+  },
+  parentLoginHeader: {
+    flexDirection: "row",
+    marginBottom: 10,
+  },
+  parentLoginBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.kids.pinkLight,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  parentLoginBadgeText: {
+    fontSize: 11,
+    fontWeight: "900",
+    color: colors.kids.accent,
+    textTransform: "uppercase",
+  },
+  parentLoginTitle: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: colors.secondary.DEFAULT,
+    marginBottom: 6,
+  },
+  parentLoginSubtitle: {
+    fontSize: 13,
+    color: colors.neutral.gray500,
+    lineHeight: 18,
+    marginBottom: 16,
+  },
+  parentLoginActions: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  parentSignInBtn: {
+    flex: 1,
+    backgroundColor: colors.kids.accent,
+    paddingVertical: 14,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    borderBottomWidth: 3,
+    borderBottomColor: "#9d174d",
+  },
+  parentSignInBtnText: {
+    color: colors.neutral.white,
+    fontWeight: "900",
+    fontSize: 13,
+  },
+  parentSignUpBtn: {
+    flex: 1,
+    backgroundColor: colors.secondary.DEFAULT,
+    paddingVertical: 14,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  parentSignUpBtnText: {
+    color: colors.neutral.white,
     fontWeight: "900",
     fontSize: 12,
   },

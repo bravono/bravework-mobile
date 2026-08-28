@@ -18,6 +18,7 @@ import {
   StudioIconName,
 } from "../../utils/studioData";
 import { StudioWizardModal } from "../../components/studio/StudioWizardModal";
+import UserStatusBar from "../../components/common/UserStatusBar";
 import {
   Sparkles,
   Smartphone,
@@ -136,6 +137,7 @@ export default function StudioScreen() {
 
   return (
     <View style={styles.screenWrapper}>
+      <UserStatusBar user={user} />
       <ScrollView
         style={styles.container}
         showsVerticalScrollIndicator={false}

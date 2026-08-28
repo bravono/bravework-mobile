@@ -55,7 +55,11 @@ import { useRouter } from "expo-router";
 
 export default function UserDashboardScreen() {
   const router = useRouter();
-  const { user, apiClient } = useAuth();
+  const { user, apiClient, promptAuthWithIntent } = useAuth();
+
+  useEffect(() => {
+    console.log("[Workspace Dashboard Screen] Active user state changed:", JSON.stringify(user));
+  }, [user]);
 
   // Active module & booking view state
   const [activeModule, setActiveModule] = useState<DashboardModule>("overview");
@@ -544,7 +548,14 @@ export default function UserDashboardScreen() {
 
             <TouchableOpacity
               style={styles.guestLoginBtn}
-              onPress={() => router.push("/auth/login")}
+              onPress={() =>
+                promptAuthWithIntent({
+                  type: "view_reservations",
+                  title: "Creator Dashboard",
+                  payload: {},
+                  targetTab: "index",
+                })
+              }
             >
               <Text style={styles.guestLoginBtnText}>Sign In To Dashboard</Text>
             </TouchableOpacity>
@@ -566,6 +577,7 @@ export default function UserDashboardScreen() {
       {/* Top Profile & Alert Header */}
       <DashboardHeader
         profile={profile}
+        user={user}
         unreadNotificationsCount={unreadNotificationsCount}
         onNotificationsPress={() => setActiveModule("notifications")}
         onProfilePress={() => setIsEditProfileModalOpen(true)}

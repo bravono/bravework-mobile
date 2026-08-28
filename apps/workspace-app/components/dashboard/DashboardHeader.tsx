@@ -6,6 +6,7 @@ import { UserProfile } from "../../types/dashboard";
 
 interface DashboardHeaderProps {
   profile: UserProfile | null;
+  user?: any;
   unreadNotificationsCount: number;
   onNotificationsPress: () => void;
   onProfilePress: () => void;
@@ -13,11 +14,13 @@ interface DashboardHeaderProps {
 
 export default function DashboardHeader({
   profile,
+  user,
   unreadNotificationsCount,
   onNotificationsPress,
   onProfilePress,
 }: DashboardHeaderProps) {
-  const firstName = profile?.fullName ? profile.fullName.split(" ")[0] : "Creator";
+  const displayName = profile?.fullName || user?.name || user?.fullName || (user?.email ? user.email.split("@")[0] : "Creator");
+  const firstName = displayName.split(" ")[0];
 
   return (
     <View style={styles.headerContainer}>

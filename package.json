@@ -12,6 +12,7 @@
     "dev:kids": "npm run dev --workspace=apps/kids-app",
     "start:workspace": "npm run start --workspace=apps/workspace-app",
     "start:kids": "npm run start --workspace=apps/kids-app",
+    "test": "npx tsx --test packages/api-client/__tests__/*.test.ts apps/kids-app/__tests__/*.test.ts apps/workspace-app/__tests__/*.test.ts",
     "lint": "turbo run lint",
     "build": "turbo run build"
   },

@@ -2,19 +2,30 @@ import React from "react";
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from "react-native";
 import { colors } from "@bravework/theme";
 import { useRouter } from "expo-router";
-import { Play, BookOpen, Laptop, Users, Award } from "lucide-react-native";
+import { useAuth } from "../../context/auth";
+import { Play, BookOpen, Laptop, Users, Award, User } from "lucide-react-native";
 
 export default function KidsHomeScreen() {
   const router = useRouter();
+  const { user } = useAuth();
+  const explorerName = user?.name ? user.name.split(" ")[0] : "Explorer";
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       {/* Welcome Banner */}
       <View style={styles.hero}>
-        <Text style={styles.heroGreeting}>Welcome back, Explorer!</Text>
+        <Text style={styles.heroGreeting}>Welcome back, {explorerName}!</Text>
         <Text style={styles.heroSubtitle}>
           Choose an activity or continue your learning adventure.
         </Text>
+        {user && (
+          <View style={styles.heroUserChip}>
+            <User color={colors.kids.accent} size={14} />
+            <Text style={styles.heroUserChipText} numberOfLines={1}>
+              Parent Account: {user.name || user.fullName || user.email}
+            </Text>
+          </View>
+        )}
       </View>
 
       {/* Daily Challenge Card */}
@@ -116,6 +127,24 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.neutral.gray500,
     lineHeight: 20,
+  },
+  heroUserChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.kids.pinkLight,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
+    alignSelf: "flex-start",
+    marginTop: 12,
+    borderWidth: 1.5,
+    borderColor: colors.kids.accent,
+  },
+  heroUserChipText: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: colors.kids.accent,
   },
   section: {
     paddingHorizontal: 24,

@@ -26,6 +26,7 @@ import {
   filterAcademyBundles,
 } from "../../utils/academyData";
 import { AcademyWizardModal } from "../../components/academy/AcademyWizardModal";
+import UserStatusBar from "../../components/common/UserStatusBar";
 import {
   GraduationCap,
   Sparkles,
@@ -250,6 +251,7 @@ export default function LearnScreen() {
 
   return (
     <View style={styles.screenWrapper}>
+      <UserStatusBar user={user} />
       <ScrollView
         ref={scrollViewRef}
         style={styles.container}
