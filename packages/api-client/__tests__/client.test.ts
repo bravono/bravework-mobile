@@ -102,6 +102,15 @@ describe("ApiClient Dashboard Methods", () => {
 
   it("should handle rental listings and bookings operations", async () => {
     globalThis.fetch = (async (url: string, options: any) => {
+      if (url.includes("/api/rentals?deviceType=PC&city=Lagos")) {
+        return { ok: true, headers: new Headers(), json: async () => [{ id: 1, deviceName: "RTX 4090 Workstation" }] } as any;
+      }
+      if (url.endsWith("/api/user/rentals/book") && options?.method === "POST") {
+        const body = JSON.parse(options.body);
+        assert.equal(body.rentalId, 1);
+        assert.equal(body.totalAmount, 700000);
+        return { ok: true, headers: new Headers(), json: async () => ({ bookingId: 201 }) } as any;
+      }
       if (url.endsWith("/api/user/rentals")) {
         return { ok: true, headers: new Headers(), json: async () => [{ id: 10, deviceName: "Dell RTX 4070" }] } as any;
       }
@@ -113,6 +122,17 @@ describe("ApiClient Dashboard Methods", () => {
       }
       throw new Error(`Unexpected url: ${url}`);
     }) as any;
+
+    const publicRentals = await client.getRentals({ deviceType: "PC", city: "Lagos" });
+    assert.equal(publicRentals[0].deviceName, "RTX 4090 Workstation");
+
+    const bookingResult = await client.bookRental({
+      rentalId: 1,
+      startTime: "2026-09-01T10:00:00.000Z",
+      endTime: "2026-09-01T12:00:00.000Z",
+      totalAmount: 700000,
+    });
+    assert.equal(bookingResult.bookingId, 201);
 
     const rentals = await client.getUserRentals();
     assert.equal(rentals[0].deviceName, "Dell RTX 4070");

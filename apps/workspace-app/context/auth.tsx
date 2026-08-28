@@ -17,7 +17,7 @@ const getBaseUrl = (): string => {
 };
 
 export interface PendingAction {
-  type: "enroll_course" | "book_hardware" | "studio_brief" | "list_device" | "claim_wifi" | "academy_application";
+  type: "enroll_course" | "book_hardware" | "studio_brief" | "list_device" | "claim_wifi" | "academy_application" | "view_reservations";
   title: string;
   payload: Record<string, any>;
   targetTab?: "studio" | "learn" | "rentals" | "hub" | "index";
@@ -71,7 +71,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(null);
         }
       } catch (error) {
-        console.error("Failed to check authentication session:", error);
+        console.warn("Failed to check authentication session:", error);
         setUser(null);
       } finally {
         setIsLoading(false);

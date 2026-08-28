@@ -82,6 +82,13 @@ export interface AcademyApplicationPayload {
   wizardData: AcademyWizardData;
 }
 
+export interface RentalBookingPayload {
+  rentalId: number;
+  startTime: string;
+  endTime: string;
+  totalAmount: number;
+}
+
 export class ApiClient {
   private baseUrl: string;
   private getToken?: () => Promise<string | null>;
@@ -325,6 +332,13 @@ export class ApiClient {
   async getRentals(filters?: Record<string, string>) {
     const query = filters ? `?${new URLSearchParams(filters).toString()}` : "";
     return this.request<any[]>(`/api/rentals${query}`);
+  }
+
+  async bookRental(payload: RentalBookingPayload): Promise<{ bookingId: number }> {
+    return this.request<{ bookingId: number }>("/api/user/rentals/book", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
   }
 
   // LMS Academy requests
