@@ -50,6 +50,8 @@ import {
 } from "../../utils/rentalData";
 import { formatNaira, formatDateTime, getStatusStyle, getStatusLabel } from "../../utils/formatters";
 import { Booking } from "../../types/dashboard";
+import OfflineBanner from "../../components/common/OfflineBanner";
+import { offlineStorage, CACHE_KEYS } from "../../utils/offlineStorage";
 
 type RentalsTab = "inventory" | "hubs" | "bookings";
 
@@ -98,26 +100,35 @@ export default function RentalsScreen() {
     }
   }, [user]);
 
+  const [isOffline, setIsOffline] = useState(false);
+
   // Fetch Public Rentals Inventory
   const fetchInventory = useCallback(async () => {
     setIsLoadingInventory(true);
     try {
       const data = await apiClient.getRentals();
       if (Array.isArray(data) && data.length > 0) {
+        offlineStorage.setCachedData(CACHE_KEYS.RENTALS_CATALOG, data);
         const normalized = data.map(normalizeBackendRental);
         setInventory(normalized);
+        setIsOffline(false);
       } else if (inventory.length === 0) {
         setInventory(FALLBACK_RENTAL_CATALOG);
       }
     } catch (err: any) {
-      console.warn("[RentalsScreen] Could not fetch live rentals, using fallback:", err.message);
-      if (inventory.length === 0) {
+      console.warn("[RentalsScreen] Could not fetch live rentals, checking cache:", err.message);
+      const cached = offlineStorage.getCachedData<any[]>(CACHE_KEYS.RENTALS_CATALOG, true);
+      if (cached && Array.isArray(cached) && cached.length > 0) {
+        const normalized = cached.map(normalizeBackendRental);
+        setInventory(normalized);
+        setIsOffline(true);
+      } else if (inventory.length === 0) {
         setInventory(FALLBACK_RENTAL_CATALOG);
       }
     } finally {
       setIsLoadingInventory(false);
     }
-  }, [apiClient]);
+  }, [apiClient, inventory.length]);
 
   // Fetch User Bookings
   const fetchUserBookings = useCallback(async () => {
@@ -324,6 +335,7 @@ export default function RentalsScreen() {
   return (
     <View style={styles.screenContainer}>
       <UserStatusBar user={user} />
+      <OfflineBanner isOffline={isOffline} onRetry={fetchInventory} />
       {/* Header Banner */}
       <View style={styles.header}>
         <View style={styles.headerBadge}>

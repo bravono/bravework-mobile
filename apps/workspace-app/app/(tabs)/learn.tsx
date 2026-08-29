@@ -29,6 +29,8 @@ import { AcademyWizardModal } from "../../components/academy/AcademyWizardModal"
 import CourseClassroomModal from "../../components/academy/CourseClassroomModal";
 import PaymentCheckoutModal, { PaymentRequest } from "../../components/payment/PaymentCheckoutModal";
 import UserStatusBar from "../../components/common/UserStatusBar";
+import OfflineBanner from "../../components/common/OfflineBanner";
+import { offlineStorage, CACHE_KEYS } from "../../utils/offlineStorage";
 import {
   GraduationCap,
   Sparkles,
@@ -128,19 +130,31 @@ export default function LearnScreen() {
     }
   }, [user, pendingAction]);
 
+  const [isOffline, setIsOffline] = useState(false);
+
   // Fetch live course catalog and compose backend bundles (/api/courses)
   const fetchCatalogCourses = useCallback(async () => {
     setIsLoadingCatalog(true);
     try {
       const backendCourses = await apiClient.getCourses();
       if (Array.isArray(backendCourses) && backendCourses.length > 0) {
+        offlineStorage.setCachedData(CACHE_KEYS.ACADEMY_COURSES, backendCourses);
         const normalized = backendCourses.map((raw: any) => normalizeBackendCourse(raw));
         setCoursesCatalog(normalized);
         const bundles = composeBundlesFromCourses(normalized, backendCourses);
         setComposedBundles(bundles);
+        setIsOffline(false);
       }
     } catch (err: any) {
       console.warn("[LearnScreen] Could not fetch live courses from backend:", err.message);
+      const cached = offlineStorage.getCachedData<any[]>(CACHE_KEYS.ACADEMY_COURSES, true);
+      if (cached && Array.isArray(cached) && cached.length > 0) {
+        const normalized = cached.map((raw: any) => normalizeBackendCourse(raw));
+        setCoursesCatalog(normalized);
+        const bundles = composeBundlesFromCourses(normalized, cached);
+        setComposedBundles(bundles);
+        setIsOffline(true);
+      }
     } finally {
       setIsLoadingCatalog(false);
     }
@@ -155,9 +169,17 @@ export default function LearnScreen() {
     setIsLoadingCourses(true);
     try {
       const courses = await apiClient.getUserCourses();
-      setUserCourses(Array.isArray(courses) ? courses : []);
+      if (Array.isArray(courses)) {
+        offlineStorage.setCachedData(CACHE_KEYS.USER_COURSES, courses);
+        setUserCourses(courses);
+      }
     } catch (err: any) {
       console.warn("[LearnScreen] Could not fetch enrolled user courses:", err.message);
+      const cached = offlineStorage.getCachedData<any[]>(CACHE_KEYS.USER_COURSES, true);
+      if (cached && Array.isArray(cached)) {
+        setUserCourses(cached);
+        setIsOffline(true);
+      }
     } finally {
       setIsLoadingCourses(false);
     }
@@ -256,6 +278,13 @@ export default function LearnScreen() {
   return (
     <View style={styles.screenWrapper}>
       <UserStatusBar user={user} />
+      <OfflineBanner
+        isOffline={isOffline}
+        onRetry={() => {
+          fetchCatalogCourses();
+          fetchUserCourses();
+        }}
+      />
       <ScrollView
         ref={scrollViewRef}
         style={styles.container}

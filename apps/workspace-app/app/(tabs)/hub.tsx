@@ -13,7 +13,9 @@ import {
 import { colors } from "@bravework/theme";
 import { useAuth } from "../../context/auth";
 import UserStatusBar from "../../components/common/UserStatusBar";
+import OfflineBanner from "../../components/common/OfflineBanner";
 import PaymentCheckoutModal, { PaymentRequest } from "../../components/payment/PaymentCheckoutModal";
+import { offlineStorage, CACHE_KEYS } from "../../utils/offlineStorage";
 import {
   Wifi,
   Gift,
@@ -78,14 +80,22 @@ export default function HubScreen() {
     }
   }, [apiClient, mockMac]);
 
+  const [isOffline, setIsOffline] = useState(false);
+
   const fetchSnackItems = useCallback(async () => {
     try {
       const res = await apiClient.getHubSnacks();
       if (res && res.success && Array.isArray(res.items) && res.items.length > 0) {
+        offlineStorage.setCachedData(CACHE_KEYS.HUB_SNACKS, res.items);
         setSnackItems(res.items);
+        setIsOffline(false);
       }
     } catch {
-      // Fallback used
+      const cached = offlineStorage.getCachedData<HubSnackItem[]>(CACHE_KEYS.HUB_SNACKS, true);
+      if (cached && Array.isArray(cached) && cached.length > 0) {
+        setSnackItems(cached);
+        setIsOffline(true);
+      }
     }
   }, [apiClient]);
 
@@ -235,6 +245,7 @@ export default function HubScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.neutral.gray50 }}>
       <UserStatusBar user={user} />
+      <OfflineBanner isOffline={isOffline} onRetry={fetchSnackItems} />
       <ScrollView
         style={styles.container}
         contentContainerStyle={styles.contentContainer}

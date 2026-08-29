@@ -159,6 +159,16 @@ To start the applications locally:
 
 ---
 
+## Offline Content Caching & Storage Persistence Architecture
+
+### 1. Offline Storage Engine & Synchronizer
+- **`offlineStorage`** (`apps/workspace-app/utils/offlineStorage.ts` & web `lib/offline-storage.ts`): In-memory + persistent storage engine with TTL expiration policies (Short 5m, Medium 15m, Long 1hr, Day 24hr).
+- **Graceful Offline Fallback (`allowStale: true`)**: When internet connectivity drops, screens automatically serve cached courses, enrolled modules, rental hardware catalogs, and lounge snacks with zero crashes.
+- **Offline Action Synchronization Queue**: Offline user interactions (progress completions, reviews, bookmarks) are enqueued with unique IDs and replayed upon network reconnection.
+- **`OfflineBanner` Component** (`apps/workspace-app/components/common/OfflineBanner.tsx`): Visual indicator alerting users of offline mode with a one-tap retry mechanism.
+
+---
+
 ## Test Suite Execution
 
 Run automated unit and integration tests across all packages and mobile applications:
