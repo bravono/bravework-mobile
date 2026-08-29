@@ -148,6 +148,17 @@ To start the applications locally:
 
 ---
 
+## Hub Lounge Snack Ordering & Wi-Fi Booster Architecture
+
+### 1. Physical Lounge Refreshments & Starlink Internet Tokens
+- **`HubScreen`** (`apps/workspace-app/app/(tabs)/hub.tsx` & web `app/hub/wifi/page.tsx`): Full lounge ordering portal with category tabs (`All`, `Snacks`, `Beverages`, `Meals`, `Wi-Fi Passes`).
+- **In-App Payment Checkout Integration**: Tapping "Order" on any refreshment or standalone pass launches `PaymentCheckoutModal` for Paystack or Digital Wallet payments.
+- **Standalone Starlink Wi-Fi Passes**: 1 Hour Pass (₦500), 3 Hours Pass (₦1,200), and Full Day Unlimited Pass (₦2,500).
+- **Tiered Spending Wi-Fi Rewards**: Dynamic floor rewards (Low: 30m, Mid: 60m, High: 120m, Super: 180m).
+- **Live Session Countdown Timer**: 60-second decrementing countdown and auto-refresh on active internet minutes.
+
+---
+
 ## Test Suite Execution
 
 Run automated unit and integration tests across all packages and mobile applications:
