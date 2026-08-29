@@ -137,6 +137,17 @@ To start the applications locally:
 
 ---
 
+## Studio Scope Configurator & Multi-Currency Engine
+
+### 1. Dynamic Project Price Estimator
+- **`StudioScopeConfigurator`** (`apps/workspace-app/components/studio/StudioScopeConfigurator.tsx`): Interactive scope customization tool embedded in the Studio tab.
+- **Complexity Tier Multipliers**: Standard production (1.0x), Complex high-fidelity (1.5x), and Enterprise pipeline (2.2x).
+- **Turnaround Speed Surcharges**: Standard project lifecycle vs Expedited rush delivery (+25% surcharge).
+- **Live Multi-Currency Converter**: Real-time conversion across NGN, USD, GBP, and EUR powered by live `/api/exchange-rate` rates.
+- **Pre-Configured Proposal Generation**: Seamlessly transfers configured scope, complexity, and estimated budget into `StudioWizardModal` to submit formal project proposals.
+
+---
+
 ## Test Suite Execution
 
 Run automated unit and integration tests across all packages and mobile applications:

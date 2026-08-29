@@ -18,6 +18,7 @@ import {
   StudioIconName,
 } from "../../utils/studioData";
 import { StudioWizardModal } from "../../components/studio/StudioWizardModal";
+import StudioScopeConfigurator from "../../components/studio/StudioScopeConfigurator";
 import UserStatusBar from "../../components/common/UserStatusBar";
 import {
   Sparkles,
@@ -120,10 +121,42 @@ export default function StudioScreen() {
     }));
   };
 
+  const [exchangeRates, setExchangeRates] = useState<Record<string, number>>({ USD: 1, NGN: 1500, GBP: 0.79, EUR: 0.92 });
+
+  useEffect(() => {
+    apiClient
+      .getExchangeRates()
+      .then((res) => {
+        if (res && res.rates) {
+          setExchangeRates(res.rates);
+        }
+      })
+      .catch(() => {});
+  }, [apiClient]);
+
   const handleOpenWizard = (serviceId?: string) => {
     setWizardInitialServiceId(serviceId || null);
     setWizardInitialBrief("");
     setWizardInitialBudget("");
+    setWizardVisible(true);
+  };
+
+  const handleConfiguredProposal = (proposal: {
+    serviceId: string;
+    serviceTitle: string;
+    scope: string;
+    complexity: string;
+    turnaround: string;
+    currency: string;
+    estimatedBudget: string;
+  }) => {
+    setWizardInitialServiceId(proposal.serviceId);
+    setWizardInitialBrief(
+      `Configured Scope: ${proposal.scope}\nComplexity: ${proposal.complexity.toUpperCase()}\nTurnaround: ${
+        proposal.turnaround === "expedited" ? "Expedited (+25%)" : "Standard"
+      }`
+    );
+    setWizardInitialBudget(proposal.estimatedBudget);
     setWizardVisible(true);
   };
 
@@ -216,6 +249,12 @@ export default function StudioScreen() {
             })}
           </View>
         )}
+
+        {/* Interactive Dynamic Scope Configurator & Currency Converter */}
+        <StudioScopeConfigurator
+          exchangeRates={exchangeRates}
+          onRequestProposal={handleConfiguredProposal}
+        />
 
         {/* Portfolio Showcase Carousel */}
         <View style={styles.sectionContainer}>
