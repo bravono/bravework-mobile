@@ -27,6 +27,7 @@ import {
 } from "../../utils/academyData";
 import { AcademyWizardModal } from "../../components/academy/AcademyWizardModal";
 import CourseClassroomModal from "../../components/academy/CourseClassroomModal";
+import PaymentCheckoutModal, { PaymentRequest } from "../../components/payment/PaymentCheckoutModal";
 import UserStatusBar from "../../components/common/UserStatusBar";
 import {
   GraduationCap,
@@ -111,6 +112,7 @@ export default function LearnScreen() {
   // User Enrolled Courses / LMS State
   const [userCourses, setUserCourses] = useState<any[]>([]);
   const [selectedClassroomCourse, setSelectedClassroomCourse] = useState<any | null>(null);
+  const [activePaymentRequest, setActivePaymentRequest] = useState<PaymentRequest | null>(null);
   const [isLoadingCourses, setIsLoadingCourses] = useState<boolean>(false);
   const [refreshing, setRefreshing] = useState<boolean>(false);
 
@@ -932,6 +934,17 @@ export default function LearnScreen() {
         allCourses={coursesCatalog as any}
         onClose={() => setSelectedClassroomCourse(null)}
         onProgressChange={fetchUserCourses}
+      />
+
+      {/* Secure Checkout & Payment Gateway Modal */}
+      <PaymentCheckoutModal
+        visible={!!activePaymentRequest}
+        paymentRequest={activePaymentRequest}
+        onClose={() => setActivePaymentRequest(null)}
+        onSuccess={() => {
+          setActivePaymentRequest(null);
+          fetchUserCourses();
+        }}
       />
     </View>
   );

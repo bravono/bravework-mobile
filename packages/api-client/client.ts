@@ -709,5 +709,43 @@ export class ApiClient {
       body: formData,
     });
   }
+
+  // Payment Details & Checkout
+  async getCoursePaymentDetails(courseId: string | number): Promise<any> {
+    return this.request<any>(`/api/courses/${courseId}/payment-details`);
+  }
+
+  async getBundlePaymentDetails(bundleIds: string): Promise<any> {
+    return this.request<any>(`/api/courses/bundle/payment-details?ids=${encodeURIComponent(bundleIds)}`);
+  }
+
+  async getBookingPaymentDetails(bookingId: number | string): Promise<any> {
+    return this.request<any>(`/api/user/bookings/${bookingId}/payment-details`);
+  }
+
+  async getCustomOfferPaymentDetails(offerId: string | number): Promise<any> {
+    return this.request<any>(`/api/user/custom-offers/${offerId}/payment-details`);
+  }
+
+  async validateCoupon(code: string): Promise<{ valid: boolean; id: number; code: string; discountPercentage: number }> {
+    return this.request<{ valid: boolean; id: number; code: string; discountPercentage: number }>("/api/coupons/validate", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    });
+  }
+
+  async payWithWallet(payload: Record<string, any>): Promise<any> {
+    return this.request<any>("/api/user/wallet/pay", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async verifyPaystackPayment(transaction: Record<string, any>): Promise<any> {
+    return this.request<any>("/api/paystack-verify", {
+      method: "POST",
+      body: JSON.stringify(transaction),
+    });
+  }
 }
 

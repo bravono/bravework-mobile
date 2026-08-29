@@ -1,16 +1,17 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Linking, Alert } from "react-native";
 import { colors } from "@bravework/theme";
-import { FileText, Calendar, CheckCircle, ExternalLink } from "lucide-react-native";
+import { FileText, Calendar, CheckCircle, ExternalLink, CreditCard } from "lucide-react-native";
 import { Invoice } from "../../types/dashboard";
 import { formatNaira, formatDate, getStatusStyle, getStatusLabel } from "../../utils/formatters";
 
 interface InvoicesSectionProps {
   invoices: Invoice[];
   onMarkPaid: (invoiceId: string) => Promise<void>;
+  onPayInvoice?: (invoice: Invoice) => void;
 }
 
-export default function InvoicesSection({ invoices, onMarkPaid }: InvoicesSectionProps) {
+export default function InvoicesSection({ invoices, onMarkPaid, onPayInvoice }: InvoicesSectionProps) {
   const handleOpenLink = (url?: string) => {
     if (url) {
       Linking.openURL(url).catch(() => {
@@ -81,12 +82,22 @@ export default function InvoicesSection({ invoices, onMarkPaid }: InvoicesSectio
               </View>
 
               <View style={styles.actionsRow}>
+                {!isPaid && onPayInvoice ? (
+                  <TouchableOpacity
+                    style={styles.payNowButton}
+                    onPress={() => onPayInvoice(invoice)}
+                  >
+                    <CreditCard color={colors.neutral.white} size={14} />
+                    <Text style={styles.payNowText}>Pay Invoice</Text>
+                  </TouchableOpacity>
+                ) : null}
+
                 {!isPaid && (
                   <TouchableOpacity
                     style={styles.markPaidButton}
                     onPress={() => onMarkPaid(String(invoice.id))}
                   >
-                    <CheckCircle color={colors.neutral.white} size={15} />
+                    <CheckCircle color={colors.neutral.white} size={14} />
                     <Text style={styles.markPaidText}>Mark Paid</Text>
                   </TouchableOpacity>
                 )}
@@ -95,7 +106,7 @@ export default function InvoicesSection({ invoices, onMarkPaid }: InvoicesSectio
                     style={styles.linkButton}
                     onPress={() => handleOpenLink(invoice.paymentLink)}
                   >
-                    <ExternalLink color={colors.secondary.DEFAULT} size={15} />
+                    <ExternalLink color={colors.secondary.DEFAULT} size={14} />
                     <Text style={styles.linkButtonText}>Payment Link</Text>
                   </TouchableOpacity>
                 ) : null}
@@ -201,12 +212,27 @@ const styles = StyleSheet.create({
     borderTopColor: colors.neutral.gray100,
     paddingTop: 10,
   },
-  markPaidButton: {
+  payNowButton: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.primary.DEFAULT,
+    paddingVertical: 8,
+    borderRadius: 8,
+    gap: 6,
+  },
+  payNowText: {
+    color: colors.neutral.white,
+    fontWeight: "bold",
+    fontSize: 12,
+  },
+  markPaidButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.secondary.DEFAULT,
     paddingVertical: 8,
     borderRadius: 8,
     gap: 6,

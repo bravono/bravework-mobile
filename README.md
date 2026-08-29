@@ -103,6 +103,19 @@ To start the applications locally:
 
 ---
 
+## Payment Gateway & In-App Checkout Architecture
+
+### 1. Unified Mobile Checkout Flow
+- **`PaymentCheckoutModal`** (`apps/workspace-app/components/payment/PaymentCheckoutModal.tsx`): Multi-purpose checkout modal supporting single courses, course bundles, hardware rentals, custom offers, and invoice settlements.
+- **Milestone Payment Plans**: Full payment (10% discount), 70% deposit (5% discount), and 50% deposit for custom project offers.
+- **Promo Codes & Coupons**: Validates promotional vouchers with `POST /api/coupons/validate` and applies live discount reductions.
+- **Creator & Team Tips**: Selectable presets (5%, 10%, 15%, and custom amounts) to support instructors and artists.
+- **Digital Wallet Offsets**: Uses authenticated wallet balance (`/api/user/wallet`) for partial deductions or 100% zero-charge wallet settlements via `POST /api/user/wallet/pay`.
+- **Paystack In-App Verification**: Interacts with Paystack gateway and finalizes transaction status via `POST /api/paystack-verify`.
+- **Confirmation Receipts**: Renders detailed digital transaction receipts with reference numbers, method, and amount.
+
+---
+
 ## Test Suite Execution
 
 Run automated unit and integration tests across all packages and mobile applications:

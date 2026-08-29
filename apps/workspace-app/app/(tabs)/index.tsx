@@ -51,6 +51,7 @@ import RentalFormModal from "../../components/dashboard/modals/RentalFormModal";
 import CustomOfferModal from "../../components/dashboard/modals/CustomOfferModal";
 import PayoutModal from "../../components/dashboard/modals/PayoutModal";
 import CourseClassroomModal from "../../components/academy/CourseClassroomModal";
+import PaymentCheckoutModal, { PaymentRequest } from "../../components/payment/PaymentCheckoutModal";
 
 import { useRouter } from "expo-router";
 
@@ -95,6 +96,7 @@ export default function UserDashboardScreen() {
   const [selectedOfferForEdit, setSelectedOfferForEdit] = useState<CustomOffer | null>(null);
   const [isPayoutModalOpen, setIsPayoutModalOpen] = useState<boolean>(false);
   const [selectedCourseForClassroom, setSelectedCourseForClassroom] = useState<Course | null>(null);
+  const [activePaymentRequest, setActivePaymentRequest] = useState<PaymentRequest | null>(null);
 
   // Generic Reason Modal State
   const [reasonModalState, setReasonModalState] = useState<{
@@ -241,9 +243,14 @@ export default function UserDashboardScreen() {
   };
 
   const handleAcceptOffer = async (offerId: string) => {
-    await apiClient.acceptCustomOffer(offerId);
-    Alert.alert("Offer Accepted", "You have accepted the custom offer!");
-    fetchDashboardData();
+    const offer = offers.find((o) => String(o.id) === String(offerId));
+    setActivePaymentRequest({
+      type: "custom-offer",
+      id: offerId,
+      title: offer?.description || `Custom Offer #${offerId}`,
+      amountKobo: offer?.offerAmount,
+      orderId: typeof offer?.orderId === "number" ? offer.orderId : undefined,
+    });
   };
 
   const handleRejectOfferClick = (offer: CustomOffer) => {
@@ -362,7 +369,14 @@ export default function UserDashboardScreen() {
   };
 
   const handlePayNow = (bookingId: number) => {
-    Alert.alert("Payment Checkout", `Initiating payment for Booking #${bookingId}.`);
+    const booking = bookings.find((b) => b.id === bookingId);
+    setActivePaymentRequest({
+      type: "rental",
+      id: bookingId,
+      title: booking?.deviceName ? `Rental: ${booking.deviceName}` : `Booking #${bookingId}`,
+      amountKobo: booking?.amount,
+      orderId: bookingId,
+    });
   };
 
   const handleRentAgain = (rentalId: number) => {
@@ -426,7 +440,20 @@ export default function UserDashboardScreen() {
         );
 
       case "invoices":
-        return <InvoicesSection invoices={invoices} onMarkPaid={handleMarkInvoicePaid} />;
+        return (
+          <InvoicesSection
+            invoices={invoices}
+            onMarkPaid={handleMarkInvoicePaid}
+            onPayInvoice={(inv) =>
+              setActivePaymentRequest({
+                type: "invoice",
+                id: inv.id,
+                title: `Invoice #${inv.id}`,
+                amountKobo: inv.amount,
+              })
+            }
+          />
+        );
 
       case "offers":
         return (
@@ -689,6 +716,16 @@ export default function UserDashboardScreen() {
         allCourses={courses}
         onClose={() => setSelectedCourseForClassroom(null)}
         onProgressChange={fetchDashboardData}
+      />
+
+      <PaymentCheckoutModal
+        visible={!!activePaymentRequest}
+        paymentRequest={activePaymentRequest}
+        onClose={() => setActivePaymentRequest(null)}
+        onSuccess={() => {
+          setActivePaymentRequest(null);
+          fetchDashboardData();
+        }}
       />
     </View>
   );

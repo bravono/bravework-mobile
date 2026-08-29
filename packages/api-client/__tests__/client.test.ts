@@ -208,6 +208,61 @@ describe("ApiClient Dashboard Methods", () => {
     assert.equal(payout.success, true);
   });
 
+  it("should handle payment details, coupon validation, wallet pay, and paystack verify", async () => {
+    globalThis.fetch = (async (url: string, options: any) => {
+      if (url.endsWith("/api/courses/c1/payment-details")) {
+        return { ok: true, headers: new Headers(), json: async () => ({ type: "course", data: { id: "c1", price: 5000000 } }) } as any;
+      }
+      if (url.includes("/api/courses/bundle/payment-details?ids=c1%2Cc2")) {
+        return { ok: true, headers: new Headers(), json: async () => ({ type: "bundle", totalAmount: 9000000 }) } as any;
+      }
+      if (url.endsWith("/api/user/bookings/101/payment-details")) {
+        return { ok: true, headers: new Headers(), json: async () => ({ type: "rental", data: { id: 101, amount: 2500000 } }) } as any;
+      }
+      if (url.endsWith("/api/user/custom-offers/off-1/payment-details")) {
+        return { ok: true, headers: new Headers(), json: async () => ({ type: "custom-offer", data: { id: "off-1", amount: 15000000 } }) } as any;
+      }
+      if (url.endsWith("/api/coupons/validate") && options?.method === "POST") {
+        const body = JSON.parse(options.body);
+        assert.equal(body.code, "SAVE20");
+        return { ok: true, headers: new Headers(), json: async () => ({ valid: true, id: 1, code: "SAVE20", discountPercentage: 20 }) } as any;
+      }
+      if (url.endsWith("/api/user/wallet/pay") && options?.method === "POST") {
+        const body = JSON.parse(options.body);
+        assert.equal(body.amountKobo, 5000000);
+        return { ok: true, headers: new Headers(), json: async () => ({ success: true }) } as any;
+      }
+      if (url.endsWith("/api/paystack-verify") && options?.method === "POST") {
+        const body = JSON.parse(options.body);
+        assert.equal(body.reference, "BW_123456");
+        return { ok: true, headers: new Headers(), json: async () => ({ success: true, message: "Payment verified" }) } as any;
+      }
+      throw new Error(`Unexpected url: ${url}`);
+    }) as any;
+
+    const courseDetails = await client.getCoursePaymentDetails("c1");
+    assert.equal(courseDetails.type, "course");
+
+    const bundleDetails = await client.getBundlePaymentDetails("c1,c2");
+    assert.equal(bundleDetails.type, "bundle");
+
+    const bookingDetails = await client.getBookingPaymentDetails(101);
+    assert.equal(bookingDetails.type, "rental");
+
+    const offerDetails = await client.getCustomOfferPaymentDetails("off-1");
+    assert.equal(offerDetails.type, "custom-offer");
+
+    const couponRes = await client.validateCoupon("SAVE20");
+    assert.equal(couponRes.valid, true);
+    assert.equal(couponRes.discountPercentage, 20);
+
+    const walletPayRes = await client.payWithWallet({ amountKobo: 5000000 });
+    assert.equal(walletPayRes.success, true);
+
+    const verifyRes = await client.verifyPaystackPayment({ reference: "BW_123456" });
+    assert.equal(verifyRes.success, true);
+  });
+
   it("should manage notifications and mark them as read", async () => {
     globalThis.fetch = (async (url: string, options: any) => {
       if (url.endsWith("/api/user/notifications") && !options?.method) {
