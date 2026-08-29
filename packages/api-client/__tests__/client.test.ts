@@ -50,8 +50,15 @@ describe("ApiClient Dashboard Methods", () => {
   it("should fetch user orders and courses", async () => {
     const mockOrders = [{ id: 1, amount: 50000, status: "paid" }];
     const mockCourses = [{ id: "c1", title: "Blender 3D", progress: 60 }];
+    const mockOrderDetail = { id: 1, amount: 50000, status: "paid", files: [{ fileName: "model.blend" }] };
 
-    globalThis.fetch = (async (url: string) => {
+    globalThis.fetch = (async (url: string, options: any) => {
+      if (url.endsWith("/api/user/orders/1/files") && options?.method === "POST") {
+        return { ok: true, headers: new Headers(), json: async () => ({ success: true, fileUrl: "https://example.com/file.png" }) } as any;
+      }
+      if (url.endsWith("/api/user/orders/1")) {
+        return { ok: true, headers: new Headers(), json: async () => mockOrderDetail } as any;
+      }
       if (url.endsWith("/api/user/orders")) {
         return { ok: true, headers: new Headers(), json: async () => mockOrders } as any;
       }
@@ -63,6 +70,12 @@ describe("ApiClient Dashboard Methods", () => {
 
     const orders = await client.getUserOrders();
     assert.deepEqual(orders, mockOrders);
+
+    const orderDetail = await client.getOrderDetails(1);
+    assert.deepEqual(orderDetail, mockOrderDetail);
+
+    const uploadRes = await client.uploadOrderFile(1, { file: "test" });
+    assert.equal(uploadRes.success, true);
 
     const courses = await client.getUserCourses();
     assert.deepEqual(courses, mockCourses);

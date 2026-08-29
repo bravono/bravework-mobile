@@ -52,6 +52,7 @@ import CustomOfferModal from "../../components/dashboard/modals/CustomOfferModal
 import PayoutModal from "../../components/dashboard/modals/PayoutModal";
 import CourseClassroomModal from "../../components/academy/CourseClassroomModal";
 import PaymentCheckoutModal, { PaymentRequest } from "../../components/payment/PaymentCheckoutModal";
+import OrderDetailsModal from "../../components/dashboard/modals/OrderDetailsModal";
 
 import { useRouter } from "expo-router";
 
@@ -97,6 +98,7 @@ export default function UserDashboardScreen() {
   const [isPayoutModalOpen, setIsPayoutModalOpen] = useState<boolean>(false);
   const [selectedCourseForClassroom, setSelectedCourseForClassroom] = useState<Course | null>(null);
   const [activePaymentRequest, setActivePaymentRequest] = useState<PaymentRequest | null>(null);
+  const [selectedOrderForDetails, setSelectedOrderForDetails] = useState<Order | null>(null);
 
   // Generic Reason Modal State
   const [reasonModalState, setReasonModalState] = useState<{
@@ -429,7 +431,12 @@ export default function UserDashboardScreen() {
         );
 
       case "orders":
-        return <OrdersSection orders={orders} />;
+        return (
+          <OrdersSection
+            orders={orders}
+            onOrderPress={(order) => setSelectedOrderForDetails(order)}
+          />
+        );
 
       case "courses":
         return (
@@ -724,6 +731,26 @@ export default function UserDashboardScreen() {
         onClose={() => setActivePaymentRequest(null)}
         onSuccess={() => {
           setActivePaymentRequest(null);
+          fetchDashboardData();
+        }}
+      />
+
+      <OrderDetailsModal
+        visible={!!selectedOrderForDetails}
+        order={selectedOrderForDetails}
+        onClose={() => setSelectedOrderForDetails(null)}
+        onPayBalance={(order, balanceKobo) => {
+          setSelectedOrderForDetails(null);
+          setActivePaymentRequest({
+            type: "custom-offer",
+            id: order.id,
+            title: order.serviceName || order.title || `Project #${order.id}`,
+            amountKobo: balanceKobo,
+            orderId: typeof order.id === "number" ? order.id : undefined,
+          });
+        }}
+        onUploadFile={async (orderId, fileData) => {
+          await apiClient.uploadOrderFile(orderId, fileData);
           fetchDashboardData();
         }}
       />

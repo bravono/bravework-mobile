@@ -28,6 +28,16 @@ export interface UserProfile {
   roles?: string[];
 }
 
+export interface OrderFile {
+  id?: number | string;
+  orderId?: number | string;
+  fileName: string;
+  fileSize?: number | string;
+  fileUrl: string;
+  createdAt?: string;
+  fileType?: "deliverable" | "brief" | "asset" | string;
+}
+
 export interface Order {
   id: string | number;
   service?: string;
@@ -43,6 +53,10 @@ export interface Order {
   dateStarted?: string;
   dateCompleted?: string;
   trackingId?: string;
+  isPortfolio?: boolean;
+  timeline?: string;
+  files?: OrderFile[];
+  deliverables?: OrderFile[];
 }
 
 export interface CourseSession {

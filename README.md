@@ -116,6 +116,16 @@ To start the applications locally:
 
 ---
 
+## Studio Project Deliverables & Order Management Architecture
+
+### 1. Order Details & Production Deliverables
+- **`OrderDetailsModal`** (`apps/workspace-app/components/dashboard/modals/OrderDetailsModal.tsx`): Complete project management view for commissioned 3D, animation, and VFX orders.
+- **Financial Status & Balance Settlement**: Displays total project budget, amount paid to date, outstanding balance, and one-tap checkout launching to clear balances.
+- **Finalized Deliverables Viewing & Downloads**: Categorizes production assets (3D meshes, final renders, audio stems, archives) and triggers file downloads via deep linking.
+- **Project Brief & Reference Attachments**: Accesses initial client briefs and allows uploading additional revision attachments directly from mobile.
+
+---
+
 ## Test Suite Execution
 
 Run automated unit and integration tests across all packages and mobile applications:

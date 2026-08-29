@@ -504,6 +504,17 @@ export class ApiClient {
     return this.request<any[]>("/api/user/orders");
   }
 
+  async getOrderDetails(orderId: string | number): Promise<any> {
+    return this.request<any>(`/api/user/orders/${orderId}`);
+  }
+
+  async uploadOrderFile(orderId: string | number, formData: any): Promise<any> {
+    return this.request<any>(`/api/user/orders/${orderId}/files`, {
+      method: "POST",
+      body: formData,
+    });
+  }
+
   // User Dashboard Enrolled Courses & Learning Progress
   async getUserCourses(): Promise<any[]> {
     return this.request<any[]>("/api/user/courses");
