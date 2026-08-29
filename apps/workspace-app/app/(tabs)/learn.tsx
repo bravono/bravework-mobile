@@ -26,6 +26,7 @@ import {
   filterAcademyBundles,
 } from "../../utils/academyData";
 import { AcademyWizardModal } from "../../components/academy/AcademyWizardModal";
+import CourseClassroomModal from "../../components/academy/CourseClassroomModal";
 import UserStatusBar from "../../components/common/UserStatusBar";
 import {
   GraduationCap,
@@ -109,6 +110,7 @@ export default function LearnScreen() {
 
   // User Enrolled Courses / LMS State
   const [userCourses, setUserCourses] = useState<any[]>([]);
+  const [selectedClassroomCourse, setSelectedClassroomCourse] = useState<any | null>(null);
   const [isLoadingCourses, setIsLoadingCourses] = useState<boolean>(false);
   const [refreshing, setRefreshing] = useState<boolean>(false);
 
@@ -319,7 +321,7 @@ export default function LearnScreen() {
                 </View>
                 <TouchableOpacity
                   style={styles.quickResumeBtn}
-                  onPress={() => setActiveTab("enrolled")}
+                  onPress={() => setSelectedClassroomCourse(userCourses[0])}
                 >
                   <Text style={styles.quickResumeBtnText}>Resume Last Lesson</Text>
                   <ChevronRight color={colors.primary.DEFAULT} size={14} />
@@ -863,12 +865,7 @@ export default function LearnScreen() {
 
                       <TouchableOpacity
                         style={styles.continueLmsBtn}
-                        onPress={() => {
-                          Alert.alert(
-                            "Resume Course",
-                            `Launching LMS classroom environment for ${course.title}...`
-                          );
-                        }}
+                        onPress={() => setSelectedClassroomCourse(course)}
                         activeOpacity={0.85}
                       >
                         <BookOpen color={colors.neutral.white} size={16} />
@@ -926,6 +923,15 @@ export default function LearnScreen() {
         onSuccess={() => {
           fetchUserCourses();
         }}
+      />
+
+      {/* LMS Interactive Course Classroom & Session Player Modal */}
+      <CourseClassroomModal
+        visible={!!selectedClassroomCourse}
+        course={selectedClassroomCourse}
+        allCourses={coursesCatalog as any}
+        onClose={() => setSelectedClassroomCourse(null)}
+        onProgressChange={fetchUserCourses}
       />
     </View>
   );

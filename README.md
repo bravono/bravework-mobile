@@ -91,6 +91,18 @@ To start the applications locally:
 
 ---
 
+## LMS Classroom and Learning Progression Architecture
+
+### 1. Interactive Course Classroom Player
+- **Modal Classroom Interface**: `CourseClassroomModal` in `apps/workspace-app/components/academy/CourseClassroomModal.tsx` provides full course syllabus tracking, chapter progression, and video tutorials.
+- **Session Progress Tracking**: Synchronizes student session completion with the Next.js backend via `GET /api/user/courses/[id]/progress` and `POST /api/user/sessions/[id]/complete`.
+- **Intro Video Walkthrough**: Tracks orientation setup video watched state using `POST /api/user/courses/[id]/intro-watched`.
+- **Live Classroom & Replays**: Deep links to live meetings (`session.link`) and processed video recordings (`session.recordingLink`).
+- **Official Certificate Generation**: When 100% of sessions are completed, unlocks direct PDF certificate generation via `GET /api/user/courses/[id]/certificate`.
+- **Career Pathway Recommendations**: Suggests sequential skill tiers (Beginner to Intermediate to Advance) to guide learner development.
+
+---
+
 ## Test Suite Execution
 
 Run automated unit and integration tests across all packages and mobile applications:

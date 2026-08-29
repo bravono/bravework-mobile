@@ -50,6 +50,7 @@ import RescheduleModal from "../../components/dashboard/modals/RescheduleModal";
 import RentalFormModal from "../../components/dashboard/modals/RentalFormModal";
 import CustomOfferModal from "../../components/dashboard/modals/CustomOfferModal";
 import PayoutModal from "../../components/dashboard/modals/PayoutModal";
+import CourseClassroomModal from "../../components/academy/CourseClassroomModal";
 
 import { useRouter } from "expo-router";
 
@@ -93,6 +94,7 @@ export default function UserDashboardScreen() {
   const [isCustomOfferModalOpen, setIsCustomOfferModalOpen] = useState<boolean>(false);
   const [selectedOfferForEdit, setSelectedOfferForEdit] = useState<CustomOffer | null>(null);
   const [isPayoutModalOpen, setIsPayoutModalOpen] = useState<boolean>(false);
+  const [selectedCourseForClassroom, setSelectedCourseForClassroom] = useState<Course | null>(null);
 
   // Generic Reason Modal State
   const [reasonModalState, setReasonModalState] = useState<{
@@ -416,7 +418,12 @@ export default function UserDashboardScreen() {
         return <OrdersSection orders={orders} />;
 
       case "courses":
-        return <CoursesSection courses={courses} />;
+        return (
+          <CoursesSection
+            courses={courses}
+            onCoursePress={(course) => setSelectedCourseForClassroom(course)}
+          />
+        );
 
       case "invoices":
         return <InvoicesSection invoices={invoices} onMarkPaid={handleMarkInvoicePaid} />;
@@ -674,6 +681,14 @@ export default function UserDashboardScreen() {
         availableBalanceKobo={walletData?.balance || 0}
         onClose={() => setIsPayoutModalOpen(false)}
         onRequestPayout={handleRequestPayout}
+      />
+
+      <CourseClassroomModal
+        visible={!!selectedCourseForClassroom}
+        course={selectedCourseForClassroom}
+        allCourses={courses}
+        onClose={() => setSelectedCourseForClassroom(null)}
+        onProgressChange={fetchDashboardData}
       />
     </View>
   );

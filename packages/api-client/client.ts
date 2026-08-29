@@ -504,9 +504,43 @@ export class ApiClient {
     return this.request<any[]>("/api/user/orders");
   }
 
-  // User Dashboard Enrolled Courses
+  // User Dashboard Enrolled Courses & Learning Progress
   async getUserCourses(): Promise<any[]> {
     return this.request<any[]>("/api/user/courses");
+  }
+
+  async getCourseProgress(courseId: string | number): Promise<{
+    courseId: string;
+    completedSessions: number[];
+    totalSessions: number;
+    progressPercentage: number;
+    allSessionsComplete: boolean;
+  }> {
+    return this.request<{
+      courseId: string;
+      completedSessions: number[];
+      totalSessions: number;
+      progressPercentage: number;
+      allSessionsComplete: boolean;
+    }>(`/api/user/courses/${courseId}/progress`);
+  }
+
+  async completeSession(sessionId: number, finished: boolean = true): Promise<{ success: boolean; session: any }> {
+    return this.request<{ success: boolean; session: any }>(`/api/user/sessions/${sessionId}/complete`, {
+      method: "POST",
+      body: JSON.stringify({ finished }),
+    });
+  }
+
+  async updateIntroWatched(courseId: string | number, watched: boolean = true): Promise<{ success: boolean; watched: boolean }> {
+    return this.request<{ success: boolean; watched: boolean }>(`/api/user/courses/${courseId}/intro-watched`, {
+      method: "POST",
+      body: JSON.stringify({ watched }),
+    });
+  }
+
+  getCertificateDownloadUrl(courseId: string | number): string {
+    return `${this.baseUrl}/api/user/courses/${courseId}/certificate`;
   }
 
   // User Dashboard Invoices & Finance

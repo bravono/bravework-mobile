@@ -45,6 +45,17 @@ export interface Order {
   trackingId?: string;
 }
 
+export interface CourseSession {
+  id: number | string;
+  label?: string;
+  title?: string;
+  datetime?: string;
+  duration?: number;
+  link?: string;
+  recordingLink?: string;
+  finished?: boolean;
+}
+
 export interface Course {
   id: string | number;
   title: string;
@@ -59,6 +70,9 @@ export interface Course {
   startDate?: string;
   endDate?: string;
   category?: string;
+  sessionGroup?: CourseSession[];
+  introVideoWatched?: boolean;
+  introVideoUrl?: string;
 }
 
 export interface Invoice {

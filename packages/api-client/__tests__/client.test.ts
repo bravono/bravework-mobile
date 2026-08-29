@@ -68,6 +68,48 @@ describe("ApiClient Dashboard Methods", () => {
     assert.deepEqual(courses, mockCourses);
   });
 
+  it("should handle course progress, session completion, and intro video tracking", async () => {
+    const mockProgress = {
+      courseId: "101",
+      completedSessions: [1, 2],
+      totalSessions: 4,
+      progressPercentage: 50,
+      allSessionsComplete: false,
+    };
+
+    globalThis.fetch = (async (url: string, options: any) => {
+      if (url.endsWith("/api/user/courses/101/progress")) {
+        return { ok: true, headers: new Headers(), json: async () => mockProgress } as any;
+      }
+      if (url.endsWith("/api/user/sessions/1/complete") && options?.method === "POST") {
+        const body = JSON.parse(options.body);
+        assert.equal(body.finished, true);
+        return { ok: true, headers: new Headers(), json: async () => ({ success: true, session: { sessionId: 1, finished: true } }) } as any;
+      }
+      if (url.endsWith("/api/user/courses/101/intro-watched") && options?.method === "POST") {
+        const body = JSON.parse(options.body);
+        assert.equal(body.watched, true);
+        return { ok: true, headers: new Headers(), json: async () => ({ success: true, watched: true }) } as any;
+      }
+      throw new Error(`Unexpected url: ${url}`);
+    }) as any;
+
+    const progress = await client.getCourseProgress("101");
+    assert.deepEqual(progress, mockProgress);
+    assert.equal(progress.progressPercentage, 50);
+
+    const sessionRes = await client.completeSession(1, true);
+    assert.equal(sessionRes.success, true);
+    assert.equal(sessionRes.session.finished, true);
+
+    const introRes = await client.updateIntroWatched("101", true);
+    assert.equal(introRes.success, true);
+    assert.equal(introRes.watched, true);
+
+    const certUrl = client.getCertificateDownloadUrl("101");
+    assert.equal(certUrl, "https://api.test.braveworkstudio.com/api/user/courses/101/certificate");
+  });
+
   it("should handle custom offers operations (fetch, create, accept, reject)", async () => {
     globalThis.fetch = (async (url: string, options: any) => {
       if (url.endsWith("/api/user/custom-offers") && !options?.method) {
