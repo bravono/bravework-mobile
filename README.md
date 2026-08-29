@@ -126,6 +126,17 @@ To start the applications locally:
 
 ---
 
+## In-App Notifications & Live Alerts Architecture
+
+### 1. Real-Time Notification Management
+- **`NotificationsSection`** (`apps/workspace-app/components/dashboard/NotificationsSection.tsx`): Real-time notification center with category filter chips (`All`, `Unread`, `Offers`, `Projects & Bookings`).
+- **One-Tap Mark All as Read**: Bulk update method `markAllNotificationsAsRead()` syncing read states with Next.js backend.
+- **Interactive Deep Linking**: Tapping on notifications automatically opens corresponding entities (Custom Offers, Order Deliverables, Rental Bookings, Invoices, LMS Courses).
+- **Background Periodic Polling**: 30-second polling interval in the Workspace dashboard ensuring timely updates for incoming project milestones and creator offers.
+- **Live Unread Badges**: Dynamic indicators on the Dashboard Header bell icon reflecting unread alerts in real time.
+
+---
+
 ## Test Suite Execution
 
 Run automated unit and integration tests across all packages and mobile applications:

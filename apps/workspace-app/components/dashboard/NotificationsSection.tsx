@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useMemo } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { colors } from "@bravework/theme";
 import {
@@ -6,15 +6,27 @@ import {
   CheckCircle,
   XCircle,
   Clock,
-  DollarSign,
-  Check,
+  CheckCheck,
+  Tag,
+  Briefcase,
+  Calendar,
+  Layers,
 } from "lucide-react-native";
 import { NotificationItem, CustomOffer } from "../../types/dashboard";
-import { formatNaira, formatDateTime, getStatusStyle } from "../../utils/formatters";
+import { formatNaira, formatDateTime } from "../../utils/formatters";
+import {
+  countUnreadNotifications,
+  filterNotifications,
+  NotificationFilterType,
+  isOfferNotification,
+  isProjectNotification,
+} from "../../utils/notificationUtils";
 
 interface NotificationsSectionProps {
   notifications: NotificationItem[];
   onMarkRead: (notificationId: string) => void;
+  onMarkAllRead?: () => void;
+  onNotificationPress?: (item: NotificationItem) => void;
   onAcceptOffer: (offerId: string) => void;
   onRejectOffer: (offer: CustomOffer) => void;
 }
@@ -22,28 +34,115 @@ interface NotificationsSectionProps {
 export default function NotificationsSection({
   notifications,
   onMarkRead,
+  onMarkAllRead,
+  onNotificationPress,
   onAcceptOffer,
   onRejectOffer,
 }: NotificationsSectionProps) {
+  const [activeFilter, setActiveFilter] = useState<NotificationFilterType>("all");
+
+  const unreadCount = useMemo(() => countUnreadNotifications(notifications), [notifications]);
+  const offerCount = useMemo(() => notifications.filter(isOfferNotification).length, [notifications]);
+  const projectCount = useMemo(() => notifications.filter(isProjectNotification).length, [notifications]);
+
+  const filteredNotifications = useMemo(
+    () => filterNotifications(notifications, activeFilter),
+    [notifications, activeFilter]
+  );
+
+  const getNotificationIcon = (item: NotificationItem) => {
+    if (isOfferNotification(item)) {
+      return <Tag color={!item.isRead ? colors.primary.DEFAULT : colors.neutral.gray500} size={14} />;
+    }
+    if (isProjectNotification(item)) {
+      return <Briefcase color={!item.isRead ? colors.secondary.DEFAULT : colors.neutral.gray500} size={14} />;
+    }
+    return <Bell color={!item.isRead ? colors.primary.DEFAULT : colors.neutral.gray500} size={14} />;
+  };
+
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionTitle}>Notifications & Alerts ({notifications.length})</Text>
+      {/* Header with Title and Mark All Read Button */}
+      <View style={styles.topHeaderRow}>
+        <View>
+          <Text style={styles.sectionTitle}>Notifications & Alerts</Text>
+          <Text style={styles.sectionSub}>
+            {unreadCount > 0 ? `${unreadCount} unread alert${unreadCount > 1 ? "s" : ""}` : "All alerts up to date"}
+          </Text>
+        </View>
 
-      {notifications.length === 0 ? (
+        {unreadCount > 0 && onMarkAllRead && (
+          <TouchableOpacity
+            style={styles.markAllBtn}
+            onPress={onMarkAllRead}
+            activeOpacity={0.8}
+          >
+            <CheckCheck color={colors.primary.DEFAULT} size={14} />
+            <Text style={styles.markAllBtnText}>Mark All Read</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {/* Category Filter Chips */}
+      <View style={styles.filterChipsRow}>
+        <TouchableOpacity
+          style={[styles.filterChip, activeFilter === "all" && styles.filterChipActive]}
+          onPress={() => setActiveFilter("all")}
+          activeOpacity={0.8}
+        >
+          <Text style={[styles.filterChipText, activeFilter === "all" && styles.filterChipTextActive]}>
+            All ({notifications.length})
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.filterChip, activeFilter === "unread" && styles.filterChipActive]}
+          onPress={() => setActiveFilter("unread")}
+          activeOpacity={0.8}
+        >
+          <Text style={[styles.filterChipText, activeFilter === "unread" && styles.filterChipTextActive]}>
+            Unread ({unreadCount})
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.filterChip, activeFilter === "offers" && styles.filterChipActive]}
+          onPress={() => setActiveFilter("offers")}
+          activeOpacity={0.8}
+        >
+          <Text style={[styles.filterChipText, activeFilter === "offers" && styles.filterChipTextActive]}>
+            Offers ({offerCount})
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.filterChip, activeFilter === "projects" && styles.filterChipActive]}
+          onPress={() => setActiveFilter("projects")}
+          activeOpacity={0.8}
+        >
+          <Text style={[styles.filterChipText, activeFilter === "projects" && styles.filterChipTextActive]}>
+            Projects ({projectCount})
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Notification List */}
+      {filteredNotifications.length === 0 ? (
         <View style={styles.emptyCard}>
           <Bell color={colors.neutral.gray500} size={36} />
           <Text style={styles.emptyTitle}>No Notifications</Text>
           <Text style={styles.emptySubtitle}>
-            You are all caught up! New order updates, booking alerts, and offers will show here.
+            {activeFilter === "unread"
+              ? "You have read all of your recent alerts!"
+              : "New order updates, booking alerts, and offers will show here."}
           </Text>
         </View>
       ) : (
-        notifications.map((item) => {
-          const isOfferNotification = Boolean(item.offerId || item.link?.includes("custom-offers"));
-          const isExpired =
-            item.offerExpiresAt && new Date(item.offerExpiresAt) < new Date();
+        filteredNotifications.map((item) => {
+          const isOffer = isOfferNotification(item);
+          const isExpired = item.offerExpiresAt && new Date(item.offerExpiresAt) < new Date();
           const canActOnOffer =
-            isOfferNotification &&
+            isOffer &&
             item.offerStatus?.toLowerCase() === "pending" &&
             !isExpired &&
             Boolean(item.offerId);
@@ -52,8 +151,13 @@ export default function NotificationsSection({
             <TouchableOpacity
               key={item.id}
               style={[styles.notificationCard, !item.isRead && styles.unreadNotificationCard]}
-              onPress={() => !item.isRead && onMarkRead(item.id)}
-              activeOpacity={0.8}
+              onPress={() => {
+                if (!item.isRead) {
+                  onMarkRead(item.id);
+                }
+                onNotificationPress?.(item);
+              }}
+              activeOpacity={0.85}
             >
               <View style={styles.headerRow}>
                 <View style={styles.titleRow}>
@@ -63,12 +167,11 @@ export default function NotificationsSection({
                       !item.isRead ? styles.iconCircleUnread : styles.iconCircleRead,
                     ]}
                   >
-                    <Bell
-                      color={!item.isRead ? colors.primary.DEFAULT : colors.neutral.gray500}
-                      size={14}
-                    />
+                    {getNotificationIcon(item)}
                   </View>
-                  <Text style={styles.cardTitle}>{item.title}</Text>
+                  <Text style={styles.cardTitle} numberOfLines={1}>
+                    {item.title}
+                  </Text>
                 </View>
                 <Text style={styles.timeText}>{formatDateTime(item.createdAt)}</Text>
               </View>
@@ -76,13 +179,11 @@ export default function NotificationsSection({
               <Text style={styles.messageText}>{item.message}</Text>
 
               {/* Actionable Custom Offer Details */}
-              {isOfferNotification && item.offerAmount ? (
+              {isOffer && item.offerAmount ? (
                 <View style={styles.offerBox}>
                   <View style={styles.offerAmountRow}>
                     <Text style={styles.offerAmountLabel}>Offer Amount:</Text>
-                    <Text style={styles.offerAmountValue}>
-                      {formatNaira(item.offerAmount)}
-                    </Text>
+                    <Text style={styles.offerAmountValue}>{formatNaira(item.offerAmount)}</Text>
                   </View>
 
                   {item.offerExpiresAt ? (
@@ -130,7 +231,7 @@ export default function NotificationsSection({
               {!item.isRead && (
                 <View style={styles.unreadIndicatorRow}>
                   <View style={styles.unreadDot} />
-                  <Text style={styles.unreadLabel}>Tap to mark as read</Text>
+                  <Text style={styles.unreadLabel}>Tap to view and mark as read</Text>
                 </View>
               )}
             </TouchableOpacity>
@@ -145,11 +246,64 @@ const styles = StyleSheet.create({
   container: {
     padding: 16,
   },
+  topHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
   sectionTitle: {
     fontSize: 16,
     fontWeight: "bold",
     color: colors.neutral.gray900,
-    marginBottom: 12,
+  },
+  sectionSub: {
+    fontSize: 11,
+    color: colors.neutral.gray500,
+    marginTop: 1,
+  },
+  markAllBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#ecfdf5",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#a7f3d0",
+  },
+  markAllBtnText: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: colors.primary.DEFAULT,
+  },
+  filterChipsRow: {
+    flexDirection: "row",
+    gap: 8,
+    flexWrap: "wrap",
+    marginBottom: 14,
+  },
+  filterChip: {
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: colors.neutral.white,
+    borderWidth: 1,
+    borderColor: colors.neutral.gray300,
+  },
+  filterChipActive: {
+    backgroundColor: colors.secondary.DEFAULT,
+    borderColor: colors.secondary.DEFAULT,
+  },
+  filterChipText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: colors.neutral.gray700,
+  },
+  filterChipTextActive: {
+    color: colors.neutral.white,
+    fontWeight: "bold",
   },
   notificationCard: {
     backgroundColor: colors.neutral.white,
@@ -193,6 +347,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "bold",
     color: colors.neutral.gray900,
+    flex: 1,
   },
   timeText: {
     fontSize: 10,
@@ -313,5 +468,6 @@ const styles = StyleSheet.create({
     color: colors.neutral.gray500,
     marginTop: 4,
     textAlign: "center",
+    lineHeight: 18,
   },
 });

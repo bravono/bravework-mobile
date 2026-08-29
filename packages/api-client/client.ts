@@ -713,6 +713,21 @@ export class ApiClient {
     });
   }
 
+  async markAllNotificationsAsRead(ids?: string[]): Promise<any> {
+    if (Array.isArray(ids) && ids.length > 0) {
+      await Promise.all(
+        ids.map((id) =>
+          this.request<any>(`/api/user/notifications?id=${id}`, {
+            method: "PATCH",
+            body: JSON.stringify({ isRead: true }),
+          })
+        )
+      );
+      return { success: true };
+    }
+    return { success: true };
+  }
+
   // Identity Verification
   async submitVerification(formData: any): Promise<any> {
     return this.request<any>("/api/user/verify", {

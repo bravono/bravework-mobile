@@ -53,6 +53,7 @@ import PayoutModal from "../../components/dashboard/modals/PayoutModal";
 import CourseClassroomModal from "../../components/academy/CourseClassroomModal";
 import PaymentCheckoutModal, { PaymentRequest } from "../../components/payment/PaymentCheckoutModal";
 import OrderDetailsModal from "../../components/dashboard/modals/OrderDetailsModal";
+import { resolveNotificationRoute } from "../../utils/notificationUtils";
 
 import { useRouter } from "expo-router";
 
@@ -413,6 +414,44 @@ export default function UserDashboardScreen() {
     );
   };
 
+  const handleMarkAllNotificationsRead = async () => {
+    const unreadIds = notifications.filter((n) => !n.isRead).map((n) => String(n.id));
+    if (unreadIds.length === 0) return;
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    await apiClient.markAllNotificationsAsRead(unreadIds);
+  };
+
+  const handleNotificationPress = (item: NotificationItem) => {
+    const route = resolveNotificationRoute(item);
+    setActiveModule(route.module);
+
+    if (route.module === "orders" && route.targetId) {
+      const matchedOrder = orders.find((o) => String(o.id) === String(route.targetId));
+      if (matchedOrder) {
+        setSelectedOrderForDetails(matchedOrder);
+      }
+    } else if (route.module === "offers" && route.targetId) {
+      const matchedOffer = offers.find((o) => String(o.id) === String(route.targetId));
+      if (matchedOffer) {
+        setSelectedOfferForEdit(matchedOffer);
+      }
+    }
+  };
+
+  // Periodic Background Polling for Notifications
+  useEffect(() => {
+    if (!user) return;
+    const pollInterval = setInterval(() => {
+      apiClient.getUserNotifications().then((freshNotifs) => {
+        if (Array.isArray(freshNotifs)) {
+          setNotifications(freshNotifs);
+        }
+      }).catch(() => {});
+    }, 30000);
+
+    return () => clearInterval(pollInterval);
+  }, [user, apiClient]);
+
   // Render Current Module Section
   const renderActiveSection = () => {
     switch (activeModule) {
@@ -545,6 +584,8 @@ export default function UserDashboardScreen() {
           <NotificationsSection
             notifications={notifications}
             onMarkRead={handleMarkNotificationRead}
+            onMarkAllRead={handleMarkAllNotificationsRead}
+            onNotificationPress={handleNotificationPress}
             onAcceptOffer={handleAcceptOffer}
             onRejectOffer={handleRejectOfferClick}
           />

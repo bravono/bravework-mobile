@@ -279,19 +279,22 @@ describe("ApiClient Dashboard Methods", () => {
   it("should manage notifications and mark them as read", async () => {
     globalThis.fetch = (async (url: string, options: any) => {
       if (url.endsWith("/api/user/notifications") && !options?.method) {
-        return { ok: true, headers: new Headers(), json: async () => [{ id: "n1", isRead: false }] } as any;
+        return { ok: true, headers: new Headers(), json: async () => [{ id: "n1", isRead: false }, { id: "n2", isRead: false }] } as any;
       }
-      if (url.includes("/api/user/notifications?id=n1") && options?.method === "PATCH") {
+      if (url.includes("/api/user/notifications?id=") && options?.method === "PATCH") {
         return { ok: true, headers: new Headers(), json: async () => ({ success: true }) } as any;
       }
       throw new Error(`Unexpected url: ${url}`);
     }) as any;
 
     const notifs = await client.getUserNotifications();
-    assert.equal(notifs.length, 1);
+    assert.equal(notifs.length, 2);
 
     const marked = await client.markNotificationAsRead("n1");
     assert.equal(marked.success, true);
+
+    const markedAll = await client.markAllNotificationsAsRead(["n1", "n2"]);
+    assert.equal(markedAll.success, true);
   });
 
   it("should fetch categories from /api/categories", async () => {
