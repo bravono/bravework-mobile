@@ -20,24 +20,34 @@ import {
   LogOut,
   User,
   ShieldCheck,
+  Smile,
+  Users,
+  Award,
+  Plus,
 } from "lucide-react-native";
+import {
+  ChildProfile,
+  DEFAULT_CHILD_PROFILES,
+} from "../../utils/kidsData";
+import ChildProfileModal from "../../components/ChildProfileModal";
 
 export default function ParentsDashboardScreen() {
   const router = useRouter();
   const { user, signOut, promptAuthWithIntent } = useAuth();
 
-  useEffect(() => {
-    console.log("[Kids Parents Dashboard] Active parent user state changed:", JSON.stringify(user));
-  }, [user]);
-
   const [showGate, setShowGate] = useState<boolean>(false);
   const [gateUnlocked, setGateUnlocked] = useState<boolean>(false);
-  
+
   // Math Gate Challenge state
   const [num1, setNum1] = useState<number>(0);
   const [num2, setNum2] = useState<number>(0);
   const [parentAnswer, setParentAnswer] = useState<string>("");
   const [gateError, setGateError] = useState<string | null>(null);
+
+  // Child Profiles State
+  const [profiles, setProfiles] = useState<ChildProfile[]>(DEFAULT_CHILD_PROFILES);
+  const [activeProfileId, setActiveProfileId] = useState<string>("child-1");
+  const [profileModalVisible, setProfileModalVisible] = useState<boolean>(false);
 
   // Parent settings toggles
   const [screenTimeLimit, setScreenTimeLimit] = useState<boolean>(false);
@@ -57,18 +67,10 @@ export default function ParentsDashboardScreen() {
     generateChallenge();
   }, []);
 
-  // Lock the gate when they leave/reset
-  useEffect(() => {
-    return () => {
-      setGateUnlocked(false);
-      setShowGate(false);
-    };
-  }, []);
-
   const handleVerifyGate = () => {
     const expected = num1 * num2;
     const answered = parseInt(parentAnswer, 10);
-    
+
     if (answered === expected) {
       setGateUnlocked(true);
       setGateError(null);
@@ -78,22 +80,35 @@ export default function ParentsDashboardScreen() {
     }
   };
 
+  const handleSelectProfile = (profileId: string) => {
+    setActiveProfileId(profileId);
+  };
+
+  const handleAddProfile = (newProfile: ChildProfile) => {
+    setProfiles((prev) => [...prev, newProfile]);
+    setActiveProfileId(newProfile.id);
+  };
+
   const parentDisplayName =
     user?.name ||
     user?.fullName ||
     (user?.email ? user.email.split("@")[0] : "Parent / Guardian");
+
+  // Total family stars and completed lessons across all kids
+  const totalFamilyStars = profiles.reduce((acc, p) => acc + (p.stars || 0), 0);
+  const totalCompletedLessons = profiles.reduce((acc, p) => acc + (p.completedLessons?.length || 0), 0);
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       {/* Welcome Banner */}
       <View style={styles.welcomeBanner}>
         <Text style={styles.bannerTitle}>
-          {user ? `Welcome, ${parentDisplayName}!` : "Parents & Kids Dashboard"}
+          {user ? `Welcome, ${parentDisplayName}!` : "Parents & Family Dashboard"}
         </Text>
         <Text style={styles.bannerSubtitle}>
           {user
             ? "Your parent account is connected. Track progress and manage controls."
-            : "Track your badges, stars, and adventure status."}
+            : "Manage multi-child profiles, language preferences, and learning progress."}
         </Text>
       </View>
 
@@ -159,25 +174,77 @@ export default function ParentsDashboardScreen() {
         )}
       </View>
 
+      {/* Multi-Child Profiles Progress Breakdown */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>My Achievements</Text>
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionTitle}>Child Profiles ({profiles.length})</Text>
+          <TouchableOpacity
+            style={styles.manageBtn}
+            onPress={() => setProfileModalVisible(true)}
+          >
+            <Users color={colors.kids.secondary} size={16} />
+            <Text style={styles.manageBtnText}>Manage Profiles</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.childCardsList}>
+          {profiles.map((child) => (
+            <View key={child.id} style={styles.childCard}>
+              <View style={styles.childCardTop}>
+                <View style={styles.childAvatarBadge}>
+                  <Smile color={colors.kids.secondary} size={22} />
+                </View>
+                <View style={styles.childInfoCol}>
+                  <Text style={styles.childName}>{child.name}</Text>
+                  <Text style={styles.childMeta}>
+                    Age Group {child.ageGroup} • {child.preferredLanguage.toUpperCase()} Track
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.childMetricsRow}>
+                <View style={styles.childMetricPill}>
+                  <Star color="#f59e0b" fill="#f59e0b" size={12} />
+                  <Text style={styles.childMetricText}>{child.stars || 0} Stars</Text>
+                </View>
+                <View style={styles.childMetricPill}>
+                  <Award color={colors.kids.orange} size={12} />
+                  <Text style={styles.childMetricText}>
+                    {child.unlockedBadges?.length || 0} Badges
+                  </Text>
+                </View>
+                <View style={styles.childMetricPill}>
+                  <Trophy color="#16a34a" size={12} />
+                  <Text style={styles.childMetricText}>
+                    {child.completedLessons?.length || 0} Lessons
+                  </Text>
+                </View>
+              </View>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      {/* Family Totals */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Family Achievements</Text>
         <View style={styles.statsGrid}>
           <View style={styles.statCard}>
             <Star color={colors.kids.accent} size={28} fill={colors.kids.accent} />
-            <Text style={styles.statVal}>12</Text>
-            <Text style={styles.statLabel}>Stars Earned</Text>
+            <Text style={styles.statVal}>{totalFamilyStars}</Text>
+            <Text style={styles.statLabel}>Total Stars Earned</Text>
           </View>
 
           <View style={styles.statCard}>
             <Trophy color={colors.kids.orange} size={28} />
-            <Text style={styles.statVal}>4</Text>
-            <Text style={styles.statLabel}>Badges Unlocked</Text>
+            <Text style={styles.statVal}>{totalCompletedLessons}</Text>
+            <Text style={styles.statLabel}>Lessons Finished</Text>
           </View>
 
           <View style={styles.statCard}>
             <Shield color={colors.kids.secondary} size={28} />
-            <Text style={styles.statVal}>5 Days</Text>
-            <Text style={styles.statLabel}>Learning Streak</Text>
+            <Text style={styles.statVal}>4</Text>
+            <Text style={styles.statLabel}>Languages Active</Text>
           </View>
         </View>
       </View>
@@ -265,7 +332,7 @@ export default function ParentsDashboardScreen() {
             <View style={styles.settingRow}>
               <View style={styles.settingInfo}>
                 <Text style={styles.settingLabel}>Sound Effects</Text>
-                <Text style={styles.settingDesc}>Play music and sound triggers in navigation.</Text>
+                <Text style={styles.settingDesc}>Play audio sound triggers in navigation.</Text>
               </View>
               <Switch
                 value={soundEnabled}
@@ -297,6 +364,16 @@ export default function ParentsDashboardScreen() {
           </View>
         )}
       </View>
+
+      {/* Child Profile Modal */}
+      <ChildProfileModal
+        visible={profileModalVisible}
+        profiles={profiles}
+        activeProfileId={activeProfileId}
+        onClose={() => setProfileModalVisible(false)}
+        onSelectProfile={handleSelectProfile}
+        onAddProfile={handleAddProfile}
+      />
     </ScrollView>
   );
 }
@@ -325,26 +402,221 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   section: {
-    paddingHorizontal: 24,
-    paddingTop: 24,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+  },
+  sectionHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "900",
     color: colors.neutral.gray900,
+  },
+  manageBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: colors.neutral.white,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.kids.pinkLight,
+  },
+  manageBtnText: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: colors.kids.secondary,
+  },
+  childCardsList: {
+    gap: 10,
+  },
+  childCard: {
+    backgroundColor: colors.neutral.white,
+    borderRadius: 18,
+    padding: 14,
+    borderWidth: 2,
+    borderColor: colors.kids.pinkLight,
+  },
+  childCardTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  childAvatarBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.kids.bg,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 10,
+  },
+  childInfoCol: {
+    flex: 1,
+  },
+  childName: {
+    fontSize: 15,
+    fontWeight: "900",
+    color: colors.neutral.gray900,
+  },
+  childMeta: {
+    fontSize: 11,
+    color: colors.neutral.gray500,
+    marginTop: 2,
+  },
+  childMetricsRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  childMetricPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: colors.kids.bg,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  childMetricText: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: colors.neutral.gray800,
+  },
+  parentAccountBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.neutral.white,
+    padding: 16,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: colors.kids.pinkLight,
+  },
+  parentAvatarCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.kids.pinkLight,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  parentAccountInfo: {
+    flex: 1,
+  },
+  parentBadgeRow: {
+    flexDirection: "row",
+    marginBottom: 2,
+  },
+  activeParentBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#dcfce7",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  activeParentBadgeText: {
+    fontSize: 10,
+    fontWeight: "bold",
+    color: "#15803d",
+  },
+  parentAccountName: {
+    fontSize: 15,
+    fontWeight: "900",
+    color: colors.neutral.gray900,
+  },
+  parentAccountEmail: {
+    fontSize: 12,
+    color: colors.neutral.gray500,
+  },
+  quickSignOutBtn: {
+    padding: 8,
+  },
+  parentLoginPromptCard: {
+    backgroundColor: colors.neutral.white,
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 2,
+    borderColor: colors.kids.pinkLight,
+  },
+  parentLoginHeader: {
+    flexDirection: "row",
+    marginBottom: 8,
+  },
+  parentLoginBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: colors.kids.pinkLight,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  parentLoginBadgeText: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: colors.kids.accent,
+  },
+  parentLoginTitle: {
+    fontSize: 16,
+    fontWeight: "900",
+    color: colors.neutral.gray900,
+    marginBottom: 4,
+  },
+  parentLoginSubtitle: {
+    fontSize: 12,
+    color: colors.neutral.gray600,
+    lineHeight: 16,
     marginBottom: 14,
+  },
+  parentLoginActions: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  parentSignInBtn: {
+    flex: 1,
+    backgroundColor: colors.kids.secondary,
+    paddingVertical: 10,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  parentSignInBtnText: {
+    color: colors.neutral.white,
+    fontSize: 12,
+    fontWeight: "bold",
+  },
+  parentSignUpBtn: {
+    flex: 1,
+    backgroundColor: colors.kids.bg,
+    paddingVertical: 10,
+    borderRadius: 12,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: colors.kids.pinkLight,
+  },
+  parentSignUpBtnText: {
+    color: colors.neutral.gray800,
+    fontSize: 12,
+    fontWeight: "bold",
   },
   statsGrid: {
     flexDirection: "row",
-    gap: 10,
+    gap: 8,
+    marginTop: 8,
   },
   statCard: {
     flex: 1,
     backgroundColor: colors.neutral.white,
-    borderRadius: 20,
-    padding: 14,
+    borderRadius: 18,
+    padding: 12,
     alignItems: "center",
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: colors.kids.pinkLight,
   },
   statVal: {
@@ -367,10 +639,9 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: colors.kids.accent,
     paddingVertical: 14,
-    borderRadius: 20,
-    borderBottomWidth: 4,
-    borderBottomColor: "#9d174d",
+    borderRadius: 18,
     marginBottom: 24,
+    marginTop: 10,
   },
   openGateBtnText: {
     color: colors.neutral.white,
@@ -379,29 +650,29 @@ const styles = StyleSheet.create({
   },
   gateCard: {
     backgroundColor: colors.neutral.white,
-    borderRadius: 24,
-    padding: 20,
-    borderWidth: 4,
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 3,
     borderColor: colors.kids.pinkLight,
     alignItems: "center",
-    marginBottom: 24,
+    marginVertical: 12,
   },
   gateTitle: {
     fontSize: 16,
     fontWeight: "900",
     color: colors.neutral.gray900,
     marginTop: 8,
-    marginBottom: 6,
+    marginBottom: 4,
   },
   gateSubtitle: {
     fontSize: 12,
     color: colors.neutral.gray500,
     textAlign: "center",
     lineHeight: 16,
-    marginBottom: 16,
+    marginBottom: 12,
   },
   mathEquation: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: "900",
     color: colors.kids.accent,
     marginBottom: 12,
@@ -413,20 +684,20 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   gateInput: {
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: colors.kids.pinkLight,
-    borderRadius: 16,
+    borderRadius: 12,
     paddingHorizontal: 16,
-    paddingVertical: 10,
-    fontSize: 18,
+    paddingVertical: 8,
+    fontSize: 16,
     fontWeight: "bold",
     width: "50%",
     textAlign: "center",
-    marginBottom: 16,
+    marginBottom: 14,
   },
   gateActions: {
     flexDirection: "row",
-    gap: 10,
+    gap: 8,
     width: "100%",
   },
   verifyGateBtn: {
@@ -436,10 +707,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     backgroundColor: colors.kids.primary,
-    paddingVertical: 12,
-    borderRadius: 16,
-    borderBottomWidth: 3,
-    borderBottomColor: "#15803d",
+    paddingVertical: 10,
+    borderRadius: 12,
   },
   verifyGateBtnText: {
     color: colors.neutral.white,
@@ -448,10 +717,11 @@ const styles = StyleSheet.create({
   },
   cancelGateBtn: {
     flex: 1,
-    backgroundColor: colors.neutral.gray100,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 16,
+    backgroundColor: colors.neutral.gray200,
+    paddingVertical: 10,
+    borderRadius: 12,
   },
   cancelGateBtnText: {
     color: colors.neutral.gray700,
@@ -460,11 +730,12 @@ const styles = StyleSheet.create({
   },
   parentControlsCard: {
     backgroundColor: colors.neutral.white,
-    borderRadius: 24,
-    padding: 20,
-    borderWidth: 4,
-    borderColor: colors.kids.pinkLight,
-    marginBottom: 24,
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 3,
+    borderColor: colors.kids.primary,
+    marginTop: 10,
+    marginBottom: 30,
   },
   parentControlsHeader: {
     flexDirection: "row",
@@ -479,19 +750,16 @@ const styles = StyleSheet.create({
   },
   parentControlsUser: {
     fontSize: 11,
-    fontWeight: "bold",
     color: colors.neutral.gray500,
-    marginBottom: 16,
+    marginBottom: 14,
   },
   settingRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.neutral.white,
-    padding: 12,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: colors.kids.pinkLight,
-    marginBottom: 12,
+    justifyContent: "space-between",
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.neutral.gray100,
   },
   settingInfo: {
     flex: 1,
@@ -499,177 +767,46 @@ const styles = StyleSheet.create({
   },
   settingLabel: {
     fontSize: 13,
-    fontWeight: "900",
+    fontWeight: "bold",
     color: colors.neutral.gray900,
-    marginBottom: 2,
   },
   settingDesc: {
     fontSize: 11,
     color: colors.neutral.gray500,
+    marginTop: 2,
   },
   actionButtons: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 8,
+    gap: 8,
+    marginTop: 16,
   },
   lockPanelBtn: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: colors.secondary.DEFAULT,
-    paddingVertical: 12,
-    borderRadius: 16,
+    backgroundColor: colors.kids.secondary,
+    paddingVertical: 10,
+    borderRadius: 12,
   },
   lockPanelBtnText: {
     color: colors.neutral.white,
-    fontWeight: "900",
+    fontWeight: "bold",
     fontSize: 12,
   },
   logoutBtn: {
-    flex: 1.5,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: colors.neutral.white,
-    borderWidth: 2,
-    borderColor: colors.kids.accent,
-    borderRadius: 16,
-    paddingVertical: 12,
+    backgroundColor: colors.kids.bg,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.kids.pinkLight,
   },
   logoutBtnText: {
     color: colors.kids.accent,
-    fontWeight: "900",
-    fontSize: 12,
-  },
-  parentAccountBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.neutral.white,
-    borderRadius: 24,
-    padding: 16,
-    borderWidth: 3,
-    borderColor: "#bbf7d0",
-    marginBottom: 8,
-  },
-  parentAvatarCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.kids.pinkLight,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 14,
-    borderWidth: 2,
-    borderColor: colors.kids.accent,
-  },
-  parentAccountInfo: {
-    flex: 1,
-  },
-  parentBadgeRow: {
-    flexDirection: "row",
-    marginBottom: 4,
-  },
-  activeParentBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: "#dcfce7",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-  },
-  activeParentBadgeText: {
-    fontSize: 10,
     fontWeight: "bold",
-    color: "#15803d",
-  },
-  parentAccountName: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: colors.neutral.gray900,
-  },
-  parentAccountEmail: {
-    fontSize: 12,
-    color: colors.neutral.gray500,
-    fontWeight: "500",
-  },
-  quickSignOutBtn: {
-    padding: 10,
-    borderRadius: 12,
-    backgroundColor: colors.kids.pinkLight,
-  },
-  parentLoginPromptCard: {
-    backgroundColor: colors.neutral.white,
-    borderRadius: 24,
-    padding: 20,
-    borderWidth: 4,
-    borderColor: colors.kids.pinkLight,
-    marginBottom: 8,
-  },
-  parentLoginHeader: {
-    flexDirection: "row",
-    marginBottom: 10,
-  },
-  parentLoginBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: colors.kids.pinkLight,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  parentLoginBadgeText: {
-    fontSize: 11,
-    fontWeight: "900",
-    color: colors.kids.accent,
-    textTransform: "uppercase",
-  },
-  parentLoginTitle: {
-    fontSize: 18,
-    fontWeight: "900",
-    color: colors.secondary.DEFAULT,
-    marginBottom: 6,
-  },
-  parentLoginSubtitle: {
-    fontSize: 13,
-    color: colors.neutral.gray500,
-    lineHeight: 18,
-    marginBottom: 16,
-  },
-  parentLoginActions: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  parentSignInBtn: {
-    flex: 1,
-    backgroundColor: colors.kids.accent,
-    paddingVertical: 14,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    borderBottomWidth: 3,
-    borderBottomColor: "#9d174d",
-  },
-  parentSignInBtnText: {
-    color: colors.neutral.white,
-    fontWeight: "900",
-    fontSize: 13,
-  },
-  parentSignUpBtn: {
-    flex: 1,
-    backgroundColor: colors.secondary.DEFAULT,
-    paddingVertical: 14,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  parentSignUpBtnText: {
-    color: colors.neutral.white,
-    fontWeight: "900",
     fontSize: 12,
   },
 });

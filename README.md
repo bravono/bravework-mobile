@@ -148,6 +148,17 @@ To start the applications locally:
 
 ---
 
+## Kids App Multilingual Learning, Multi-Child Profiles & Quiz Architecture
+
+### 1. Free & Un-Paywalled Multilingual Learning
+- **`KidsHomeScreen` & `KidsLearnScreen`** (`apps/kids-app/app/(tabs)/index.tsx`, `learn.tsx`, and web `app/kids/episodes/page.tsx`): Curated sequential video lessons streamed directly from YouTube without paywalls.
+- **4-Language Support**: Complete localized lesson titles, descriptions, and interactive quizzes across **English (`EN`), Hausa (`HA`), Igbo (`IG`), and Yoruba (`YO`)**.
+- **Interactive Post-Lesson Quizzes (`LessonQuizModal`)**: Multi-step multiple choice questions with instant validation feedback, explanations, and 1-to-3 star awards.
+- **Multi-Child Profile System (`ChildProfileModal`)**: Allows parents to create, switch, and monitor individual child profiles (avatars, age groups, language preference, progress stars, and unlocked badges) with parental math/PIN gate protection.
+- **Explorer Badges System**: Unlocks achievements including Alphabet Explorer, Number Navigator, Shape Master, and Nigerian Language Hero.
+
+---
+
 ## Hub Lounge Snack Ordering & Wi-Fi Booster Architecture
 
 ### 1. Physical Lounge Refreshments & Starlink Internet Tokens
