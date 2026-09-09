@@ -52,6 +52,7 @@ import { formatNaira, formatDateTime, getStatusStyle, getStatusLabel } from "../
 import { Booking } from "../../types/dashboard";
 import OfflineBanner from "../../components/common/OfflineBanner";
 import { offlineStorage, CACHE_KEYS } from "../../utils/offlineStorage";
+import HandoverModal from "../../components/dashboard/modals/HandoverModal";
 
 type RentalsTab = "inventory" | "hubs" | "bookings";
 
@@ -85,6 +86,11 @@ export default function RentalsScreen() {
   );
   const [bookingTime, setBookingTime] = useState<string>("10:00");
   const [isSubmittingBooking, setIsSubmittingBooking] = useState<boolean>(false);
+
+  // Handover Inspection Modal State
+  const [isHandoverModalOpen, setIsHandoverModalOpen] = useState<boolean>(false);
+  const [selectedBookingForHandover, setSelectedBookingForHandover] = useState<Booking | null>(null);
+  const [handoverMode, setHandoverMode] = useState<"pickup" | "return">("pickup");
 
   // Check student discount on mount / user change
   useEffect(() => {
@@ -330,6 +336,23 @@ export default function RentalsScreen() {
           "Dispute Booking",
           "To dispute this booking, please contact support with Booking ID #" + booking.id
         );
+  };
+
+  const handleOpenHandover = (booking: Booking, mode: "pickup" | "return") => {
+    setSelectedBookingForHandover(booking);
+    setHandoverMode(mode);
+    setIsHandoverModalOpen(true);
+  };
+
+  const handleConfirmHandover = async (bookingId: number, mode: "pickup" | "return", notes: string) => {
+    await apiClient.confirmBookingHandover(bookingId, { mode, notes });
+    Alert.alert(
+      mode === "pickup" ? "Equipment Picked Up" : "Equipment Returned",
+      mode === "pickup"
+        ? "Handover checklist confirmed. Rental is now officially active."
+        : "Return inspection logged. Security deposit release process initiated."
+    );
+    fetchUserBookings();
   };
 
   return (
@@ -725,6 +748,22 @@ export default function RentalsScreen() {
                         {isAccepted && isPaid && !isEscrowReleased && (
                           <>
                             <TouchableOpacity
+                              style={styles.handoverActionBtn}
+                              onPress={() => handleOpenHandover(booking, "pickup")}
+                            >
+                              <ShieldCheck color="#2563eb" size={13} />
+                              <Text style={styles.handoverActionBtnText}>Inspect & Pick Up</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                              style={styles.handoverActionBtnSecondary}
+                              onPress={() => handleOpenHandover(booking, "return")}
+                            >
+                              <CheckCircle2 color="#059669" size={13} />
+                              <Text style={styles.handoverActionBtnSecondaryText}>Verify Return</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
                               style={styles.releaseEscrowBtn}
                               onPress={() => handleReleaseFunds(booking.id)}
                             >
@@ -888,6 +927,18 @@ export default function RentalsScreen() {
           </View>
         </Modal>
       )}
+
+      {/* Handover Inspection Modal */}
+      <HandoverModal
+        visible={isHandoverModalOpen}
+        booking={selectedBookingForHandover}
+        mode={handoverMode}
+        onClose={() => {
+          setIsHandoverModalOpen(false);
+          setSelectedBookingForHandover(null);
+        }}
+        onConfirmHandover={handleConfirmHandover}
+      />
     </View>
   );
 }
@@ -1666,5 +1717,37 @@ const styles = StyleSheet.create({
     color: colors.neutral.white,
     fontWeight: "bold",
     fontSize: 14,
+  },
+  handoverActionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#eff6ff",
+    borderWidth: 1,
+    borderColor: "#bfdbfe",
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 6,
+  },
+  handoverActionBtnText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#2563eb",
+  },
+  handoverActionBtnSecondary: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#f0fdf4",
+    borderWidth: 1,
+    borderColor: "#bbf7d0",
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 6,
+  },
+  handoverActionBtnSecondaryText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#059669",
   },
 });

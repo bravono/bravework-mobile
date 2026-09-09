@@ -163,6 +163,30 @@ To start the applications locally:
 
 ---
 
+## Hardware Rental Handover Inspection & Escrow Protection Architecture
+
+### 1. Handover Checklist Templates & Validation
+- **`handoverData.ts`** (`apps/workspace-app/utils/handoverData.ts`):
+  - **Pickup Checklist**: Power On & OS Boot, Screen & Display Quality, Chassis & Cosmetic Condition, Charging Cable & Ports, and Specification Matching.
+  - **Return Checklist**: Personal Accounts Signed Out, Hardware Undamaged, All Accessories Returned, and Normal Operating State.
+  - **Checklist Validation (`validateHandoverChecklist`)**: Enforces 100% completion of mandatory verification items before handover confirmation.
+- **Escrow Security Deposit Calculation (`calculateEscrowBreakdown`)**:
+  - Dynamically breaks down rental amounts into Refundable Security Deposit (20% default, min ₦10,000, max 40% cap), Base Rental, 5% Platform Fee, and Owner Net Payout in kobo.
+
+### 2. Interactive Handover Inspection Modal
+- **`HandoverModal`** (`apps/workspace-app/components/dashboard/modals/HandoverModal.tsx`):
+  - Dual-mode inspection interface supporting both Pick-up Verification and Return & Deposit Release flows.
+  - Interactive item checklists with live completion progress indicator (`X of Y items verified`).
+  - Escrow Protection guarantee card detailing deposit safety rules.
+  - Handover notes input for optional cosmetic or return remarks.
+- **Rentals & Dashboard Bookings Integration**:
+  - Integrated directly into `RentalsScreen` (`apps/workspace-app/app/(tabs)/rentals.tsx`) and `BookingsSection` (`apps/workspace-app/components/dashboard/BookingsSection.tsx`).
+  - Trigger buttons "Inspect & Pick Up" and "Verify Return" for active paid bookings.
+- **Web Parity Backend Route** (`braveworkstudio/app/api/user/bookings/[id]/handover/route.ts`):
+  - Validates session user authorization (client or owner), transitions booking status between `accepted`, `in_progress`, and `completed`, and records inspection notes.
+
+---
+
 ## Digital Wallet Withdrawals & Nigerian Bank Settlement Architecture
 
 ### 1. Bank Account Registry & NUBAN Verification

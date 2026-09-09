@@ -26,6 +26,7 @@ interface BookingsSectionProps {
   onDisputeBooking: (booking: Booking) => void;
   onPayNow: (bookingId: number) => void;
   onRentAgain: (rentalId: number) => void;
+  onOpenHandover?: (booking: Booking, mode: "pickup" | "return") => void;
 }
 
 export default function BookingsSection({
@@ -40,6 +41,7 @@ export default function BookingsSection({
   onDisputeBooking,
   onPayNow,
   onRentAgain,
+  onOpenHandover,
 }: BookingsSectionProps) {
   const isOwnerMode = bookingRole === "owner";
 
@@ -206,6 +208,24 @@ export default function BookingsSection({
 
                         {isPaid ? (
                           <>
+                            {onOpenHandover && (
+                              <TouchableOpacity
+                                style={[styles.primaryActionBtn, { backgroundColor: "#0284c7" }]}
+                                onPress={() => onOpenHandover(booking, "pickup")}
+                              >
+                                <Text style={styles.primaryActionText}>Inspect & Pick Up</Text>
+                              </TouchableOpacity>
+                            )}
+                            {onOpenHandover && (
+                              <TouchableOpacity
+                                style={[styles.secondaryActionBtn, { borderColor: "#16a34a" }]}
+                                onPress={() => onOpenHandover(booking, "return")}
+                              >
+                                <Text style={[styles.secondaryActionText, { color: "#16a34a" }]}>
+                                  Verify Return
+                                </Text>
+                              </TouchableOpacity>
+                            )}
                             <TouchableOpacity
                               style={styles.primaryActionBtn}
                               onPress={() => onReleaseFunds(booking.id)}

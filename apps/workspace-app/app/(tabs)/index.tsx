@@ -53,6 +53,7 @@ import PayoutModal from "../../components/dashboard/modals/PayoutModal";
 import CourseClassroomModal from "../../components/academy/CourseClassroomModal";
 import PaymentCheckoutModal, { PaymentRequest } from "../../components/payment/PaymentCheckoutModal";
 import OrderDetailsModal from "../../components/dashboard/modals/OrderDetailsModal";
+import HandoverModal from "../../components/dashboard/modals/HandoverModal";
 import { resolveNotificationRoute } from "../../utils/notificationUtils";
 
 import { useRouter } from "expo-router";
@@ -107,6 +108,9 @@ export default function UserDashboardScreen() {
   const [selectedCourseForClassroom, setSelectedCourseForClassroom] = useState<Course | null>(null);
   const [activePaymentRequest, setActivePaymentRequest] = useState<PaymentRequest | null>(null);
   const [selectedOrderForDetails, setSelectedOrderForDetails] = useState<Order | null>(null);
+  const [isHandoverModalOpen, setIsHandoverModalOpen] = useState<boolean>(false);
+  const [selectedBookingForHandover, setSelectedBookingForHandover] = useState<Booking | null>(null);
+  const [handoverMode, setHandoverMode] = useState<"pickup" | "return">("pickup");
 
   // Generic Reason Modal State
   const [reasonModalState, setReasonModalState] = useState<{
@@ -393,6 +397,23 @@ export default function UserDashboardScreen() {
     setActiveModule("rentals");
   };
 
+  const handleOpenHandover = (booking: Booking, mode: "pickup" | "return") => {
+    setSelectedBookingForHandover(booking);
+    setHandoverMode(mode);
+    setIsHandoverModalOpen(true);
+  };
+
+  const handleConfirmHandover = async (bookingId: number, mode: "pickup" | "return", notes: string) => {
+    await apiClient.confirmBookingHandover(bookingId, { mode, notes });
+    Alert.alert(
+      mode === "pickup" ? "Equipment Picked Up" : "Equipment Returned",
+      mode === "pickup"
+        ? "Handover checklist confirmed. Rental is now officially active."
+        : "Return inspection logged. Security deposit release process initiated."
+    );
+    fetchDashboardData();
+  };
+
   // Wallet Actions
   const handleRequestPayout = async (payoutData: any) => {
     await apiClient.requestPayout(payoutData);
@@ -563,6 +584,7 @@ export default function UserDashboardScreen() {
             onDisputeBooking={handleDisputeClick}
             onPayNow={handlePayNow}
             onRentAgain={handleRentAgain}
+            onOpenHandover={handleOpenHandover}
           />
         );
 
@@ -804,6 +826,17 @@ export default function UserDashboardScreen() {
           await apiClient.uploadOrderFile(orderId, fileData);
           fetchDashboardData();
         }}
+      />
+
+      <HandoverModal
+        visible={isHandoverModalOpen}
+        booking={selectedBookingForHandover}
+        mode={handoverMode}
+        onClose={() => {
+          setIsHandoverModalOpen(false);
+          setSelectedBookingForHandover(null);
+        }}
+        onConfirmHandover={handleConfirmHandover}
       />
     </View>
   );

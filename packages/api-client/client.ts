@@ -663,6 +663,16 @@ export class ApiClient {
     });
   }
 
+  async confirmBookingHandover(
+    bookingId: number,
+    data: { mode: "pickup" | "return"; notes?: string }
+  ): Promise<any> {
+    return this.request<any>(`/api/user/bookings/${bookingId}/handover`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
   // User Dashboard Financial Hub / Wallet
   async getUserWallet(): Promise<{ balance: number; breakdown: { referral: number; rental: number; used: number } }> {
     return this.request<{ balance: number; breakdown: { referral: number; rental: number; used: number } }>("/api/user/wallet");
