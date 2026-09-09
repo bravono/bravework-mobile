@@ -32,6 +32,8 @@ export default function WorkspaceSignUpScreen() {
   const [email, setEmail] = useState<string>("");
   const [phone, setPhone] = useState<string>("");
   const [companyName, setCompanyName] = useState<string>("");
+  const [referralCode, setReferralCode] = useState<string>("");
+  const [hearAboutUs, setHearAboutUs] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [confirmPassword, setConfirmPassword] = useState<string>("");
   const [showPassword, setShowPassword] = useState<boolean>(false);
@@ -76,6 +78,8 @@ export default function WorkspaceSignUpScreen() {
         password,
         phone: phone.trim() || undefined,
         companyName: companyName.trim() || undefined,
+        referralCode: referralCode.trim() || undefined,
+        hearAboutUs: hearAboutUs.trim() || undefined,
         role: "client",
         isMobile: true,
       });
@@ -247,6 +251,30 @@ export default function WorkspaceSignUpScreen() {
                       <Eye size={20} color={colors.neutral.gray500} />
                     )}
                   </TouchableOpacity>
+                </View>
+              </View>
+
+              <View style={styles.row}>
+                <View style={[styles.inputContainer, styles.halfInput]}>
+                  <Text style={styles.label}>Referral Code (Optional)</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. BRAVE10"
+                    autoCapitalize="characters"
+                    value={referralCode}
+                    onChangeText={setReferralCode}
+                    editable={!loading}
+                  />
+                </View>
+                <View style={[styles.inputContainer, styles.halfInput]}>
+                  <Text style={styles.label}>Hear About Us (Optional)</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. Instagram, Friend"
+                    value={hearAboutUs}
+                    onChangeText={setHearAboutUs}
+                    editable={!loading}
+                  />
                 </View>
               </View>
 

@@ -32,6 +32,8 @@ export default function KidsSignUpScreen() {
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [confirmPassword, setConfirmPassword] = useState<string>("");
+  const [referralCode, setReferralCode] = useState<string>("");
+  const [hearAboutUs, setHearAboutUs] = useState<string>("");
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
   const [otp, setOtp] = useState<string>("");
@@ -72,6 +74,8 @@ export default function KidsSignUpScreen() {
         lastName: lastName.trim(),
         email: email.trim().toLowerCase(),
         password,
+        referralCode: referralCode.trim() || undefined,
+        hearAboutUs: hearAboutUs.trim() || undefined,
         role: "parent",
         isMobile: true,
       });
@@ -113,7 +117,6 @@ export default function KidsSignUpScreen() {
     >
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.card}>
-          <Text style={styles.emoji}>{step === "FORM" ? "🌟 🎨 🚀" : "📬 🔑 ✨"}</Text>
           <Text style={styles.logoText}>Bravework Kids</Text>
           <Text style={styles.title}>
             {step === "FORM" ? "Parent Registration" : "Enter Verification Code"}
@@ -126,13 +129,13 @@ export default function KidsSignUpScreen() {
 
           {infoMessage && step === "OTP" && (
             <View style={styles.infoBox}>
-              <Text style={styles.infoText}>✉️ {infoMessage}</Text>
+              <Text style={styles.infoText}>{infoMessage}</Text>
             </View>
           )}
 
           {error && (
             <View style={styles.errorBox}>
-              <Text style={styles.errorText}>💡 {error}</Text>
+              <Text style={styles.errorText}>{error}</Text>
             </View>
           )}
 
@@ -223,6 +226,30 @@ export default function KidsSignUpScreen() {
                 </View>
               </View>
 
+              <View style={styles.row}>
+                <View style={[styles.inputContainer, styles.halfInput]}>
+                  <Text style={styles.label}>Referral Code (Optional)</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. KIDS10"
+                    autoCapitalize="characters"
+                    value={referralCode}
+                    onChangeText={setReferralCode}
+                    editable={!loading}
+                  />
+                </View>
+                <View style={[styles.inputContainer, styles.halfInput]}>
+                  <Text style={styles.label}>Hear About Us (Optional)</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g. School, Friend"
+                    value={hearAboutUs}
+                    onChangeText={setHearAboutUs}
+                    editable={!loading}
+                  />
+                </View>
+              </View>
+
               <TouchableOpacity
                 style={styles.button}
                 onPress={handleRegister}
@@ -231,7 +258,7 @@ export default function KidsSignUpScreen() {
                 {loading ? (
                   <ActivityIndicator color={colors.neutral.white} />
                 ) : (
-                  <Text style={styles.buttonText}>🎉 CONTINUE TO VERIFY</Text>
+                  <Text style={styles.buttonText}>CONTINUE TO VERIFY</Text>
                 )}
               </TouchableOpacity>
             </>
@@ -259,7 +286,7 @@ export default function KidsSignUpScreen() {
                 {loading ? (
                   <ActivityIndicator color={colors.neutral.white} />
                 ) : (
-                  <Text style={styles.buttonText}>🔓 VERIFY & ENTER APP</Text>
+                  <Text style={styles.buttonText}>VERIFY & ENTER APP</Text>
                 )}
               </TouchableOpacity>
 
