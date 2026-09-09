@@ -96,7 +96,14 @@ export default function UserDashboardScreen() {
   const [selectedRentalForEdit, setSelectedRentalForEdit] = useState<Rental | null>(null);
   const [isCustomOfferModalOpen, setIsCustomOfferModalOpen] = useState<boolean>(false);
   const [selectedOfferForEdit, setSelectedOfferForEdit] = useState<CustomOffer | null>(null);
+  // Wallet Payout State
   const [isPayoutModalOpen, setIsPayoutModalOpen] = useState<boolean>(false);
+  const [savedBankDetails, setSavedBankDetails] = useState<any>({
+    bankCode: "058",
+    bankName: "Guaranty Trust Bank (GTBank)",
+    accountNumber: "0123456789",
+    accountName: "Adewale O. Johnson",
+  });
   const [selectedCourseForClassroom, setSelectedCourseForClassroom] = useState<Course | null>(null);
   const [activePaymentRequest, setActivePaymentRequest] = useState<PaymentRequest | null>(null);
   const [selectedOrderForDetails, setSelectedOrderForDetails] = useState<Order | null>(null);
@@ -387,8 +394,8 @@ export default function UserDashboardScreen() {
   };
 
   // Wallet Actions
-  const handleRequestPayout = async (amountKobo: number) => {
-    await apiClient.requestPayout({ amountKobo });
+  const handleRequestPayout = async (payoutData: any) => {
+    await apiClient.requestPayout(payoutData);
     fetchDashboardData();
   };
 
@@ -563,6 +570,7 @@ export default function UserDashboardScreen() {
         return (
           <WalletSection
             walletData={walletData}
+            savedBank={savedBankDetails}
             onRequestPayoutPress={() => setIsPayoutModalOpen(true)}
           />
         );
@@ -754,8 +762,10 @@ export default function UserDashboardScreen() {
       <PayoutModal
         visible={isPayoutModalOpen}
         availableBalanceKobo={walletData?.balance || 0}
+        initialBankDetails={savedBankDetails}
         onClose={() => setIsPayoutModalOpen(false)}
         onRequestPayout={handleRequestPayout}
+        onSaveBankDetails={(bank) => setSavedBankDetails(bank)}
       />
 
       <CourseClassroomModal

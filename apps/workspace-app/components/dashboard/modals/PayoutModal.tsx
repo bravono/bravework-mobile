@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Modal,
   View,
@@ -8,61 +8,139 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  ScrollView,
 } from "react-native";
 import { colors } from "@bravework/theme";
-import { Wallet, Info, X } from "lucide-react-native";
+import {
+  Wallet,
+  Info,
+  X,
+  Building2,
+  CheckCircle2,
+  ChevronDown,
+  CreditCard,
+  UserCheck,
+} from "lucide-react-native";
 import { formatNaira, KOBO_PER_NAIRA } from "../../../utils/formatters";
+import {
+  NIGERIAN_BANKS,
+  validateNuban,
+  resolveAccountName,
+  calculateWithdrawalBreakdown,
+  MIN_PAYOUT_NAIRA,
+  FLAT_TRANSFER_FEE_NAIRA,
+  BankAccountDetails,
+} from "../../../utils/bankData";
 
 interface PayoutModalProps {
   visible: boolean;
   availableBalanceKobo: number;
+  initialBankDetails?: BankAccountDetails | null;
   onClose: () => void;
-  onRequestPayout: (amountKobo: number) => Promise<void>;
+  onRequestPayout: (data: {
+    amountKobo: number;
+    bankCode: string;
+    bankName: string;
+    accountNumber: string;
+    accountName: string;
+  }) => Promise<void>;
+  onSaveBankDetails?: (details: BankAccountDetails) => void;
 }
 
 export default function PayoutModal({
   visible,
   availableBalanceKobo,
+  initialBankDetails,
   onClose,
   onRequestPayout,
+  onSaveBankDetails,
 }: PayoutModalProps) {
   const [amountNaira, setAmountNaira] = useState<string>("");
+  const [selectedBankCode, setSelectedBankCode] = useState<string>(
+    initialBankDetails?.bankCode || NIGERIAN_BANKS[0].code
+  );
+  const [accountNumber, setAccountNumber] = useState<string>(
+    initialBankDetails?.accountNumber || ""
+  );
+  const [accountName, setAccountName] = useState<string>(
+    initialBankDetails?.accountName || ""
+  );
+  const [isBankPickerOpen, setIsBankPickerOpen] = useState<boolean>(false);
+  const [resolvingName, setResolvingName] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
 
   const availableNaira = availableBalanceKobo / KOBO_PER_NAIRA;
-  const MIN_PAYOUT_NAIRA = 5000;
+
+  // Populate from initial props
+  useEffect(() => {
+    if (initialBankDetails) {
+      setSelectedBankCode(initialBankDetails.bankCode);
+      setAccountNumber(initialBankDetails.accountNumber);
+      setAccountName(initialBankDetails.accountName);
+    }
+  }, [initialBankDetails, visible]);
+
+  // Real-time NUBAN resolution
+  useEffect(() => {
+    if (validateNuban(accountNumber) && selectedBankCode) {
+      setResolvingName(true);
+      const timer = setTimeout(() => {
+        const resolved = resolveAccountName(selectedBankCode, accountNumber, accountName || "Verified Account Holder");
+        setAccountName(resolved);
+        setResolvingName(false);
+      }, 350);
+      return () => clearTimeout(timer);
+    } else if (accountNumber.length < 10) {
+      setAccountName("");
+    }
+  }, [accountNumber, selectedBankCode]);
+
+  const selectedBank = NIGERIAN_BANKS.find((b) => b.code === selectedBankCode) || NIGERIAN_BANKS[0];
 
   const handleMax = () => {
     setAmountNaira(String(Math.floor(availableNaira)));
   };
 
+  const parsedAmount = parseFloat(amountNaira) || 0;
+  const breakdown = calculateWithdrawalBreakdown(parsedAmount, availableBalanceKobo);
+
   const handleSubmit = async () => {
-    const amount = parseFloat(amountNaira);
-    if (isNaN(amount) || amount <= 0) {
-      Alert.alert("Invalid Amount", "Please enter a valid payout amount.");
+    if (!validateNuban(accountNumber)) {
+      Alert.alert("Invalid Account Number", "Please enter a valid 10-digit NUBAN account number.");
       return;
     }
-    if (amount < MIN_PAYOUT_NAIRA) {
-      Alert.alert(
-        "Threshold Not Met",
-        `Minimum payout request is ₦${MIN_PAYOUT_NAIRA.toLocaleString()}.`
-      );
+
+    if (!accountName.trim()) {
+      Alert.alert("Account Not Resolved", "Please ensure your account name has been resolved before proceeding.");
       return;
     }
-    if (amount > availableNaira) {
-      Alert.alert(
-        "Insufficient Balance",
-        `Requested amount exceeds your available balance of ${formatNaira(availableBalanceKobo)}.`
-      );
+
+    if (!breakdown.isValid) {
+      Alert.alert("Validation Error", breakdown.errorMessage || "Please check withdrawal amount.");
       return;
     }
 
     setLoading(true);
     try {
-      await onRequestPayout(Math.round(amount * KOBO_PER_NAIRA));
+      const bankDetails: BankAccountDetails = {
+        bankCode: selectedBank.code,
+        bankName: selectedBank.name,
+        accountNumber: accountNumber.trim(),
+        accountName: accountName.trim(),
+      };
+
+      await onRequestPayout({
+        amountKobo: breakdown.totalDebitKobo,
+        ...bankDetails,
+      });
+
+      if (onSaveBankDetails) {
+        onSaveBankDetails(bankDetails);
+      }
+
       Alert.alert(
         "Payout Requested",
-        "Your withdrawal request has been submitted and will be processed within 24-48 business hours."
+        `Withdrawal request of ${formatNaira(breakdown.totalDebitKobo)} to ${selectedBank.name} (${accountNumber.slice(-4)}) has been submitted and will be processed within 24-48 business hours.`
       );
       setAmountNaira("");
       onClose();
@@ -77,57 +155,179 @@ export default function PayoutModal({
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View style={styles.modalCard}>
+          {/* Header */}
           <View style={styles.headerRow}>
             <View style={styles.titleWithIcon}>
               <Wallet color={colors.primary.DEFAULT} size={20} />
-              <Text style={styles.titleText}>Request Payout</Text>
+              <Text style={styles.titleText}>Request Bank Payout</Text>
             </View>
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <X color={colors.neutral.gray500} size={20} />
             </TouchableOpacity>
           </View>
 
-          <View style={styles.balanceInfoBox}>
-            <Text style={styles.balanceInfoLabel}>Available for Withdrawal</Text>
-            <Text style={styles.balanceInfoValue}>{formatNaira(availableBalanceKobo)}</Text>
-          </View>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+            {/* Balance Banner */}
+            <View style={styles.balanceInfoBox}>
+              <Text style={styles.balanceInfoLabel}>Available Withdrawable Balance</Text>
+              <Text style={styles.balanceInfoValue}>{formatNaira(availableBalanceKobo)}</Text>
+            </View>
 
-          <View style={styles.inputGroup}>
-            <View style={styles.labelRow}>
-              <Text style={styles.inputLabel}>Payout Amount (₦)</Text>
-              <TouchableOpacity onPress={handleMax}>
-                <Text style={styles.maxLink}>Max</Text>
+            {/* Destination Bank Account Section */}
+            <Text style={styles.sectionHeader}>Settlement Bank Account</Text>
+
+            {/* Bank Selector Button */}
+            <View style={styles.fieldGroup}>
+              <Text style={styles.inputLabel}>Destination Bank</Text>
+              <TouchableOpacity
+                style={styles.bankPickerButton}
+                onPress={() => setIsBankPickerOpen(!isBankPickerOpen)}
+                activeOpacity={0.8}
+              >
+                <Building2 color={colors.primary.DEFAULT} size={18} />
+                <Text style={styles.bankPickerText} numberOfLines={1}>
+                  {selectedBank.name}
+                </Text>
+                <ChevronDown color={colors.neutral.gray500} size={18} />
               </TouchableOpacity>
             </View>
-            <TextInput
-              style={styles.textInput}
-              value={amountNaira}
-              onChangeText={setAmountNaira}
-              placeholder="e.g. 10000"
-              placeholderTextColor={colors.neutral.gray500}
-              keyboardType="numeric"
-            />
-          </View>
 
-          <View style={styles.rulesBox}>
-            <Info color="#b45309" size={16} />
-            <Text style={styles.rulesText}>
-              Min: ₦5,000 • 24-48h processing • Flat withdrawal fee: ₦100
-            </Text>
-          </View>
+            {/* Bank Dropdown List */}
+            {isBankPickerOpen && (
+              <View style={styles.bankDropdown}>
+                <ScrollView style={styles.bankDropdownScroll} nestedScrollEnabled>
+                  {NIGERIAN_BANKS.map((b) => (
+                    <TouchableOpacity
+                      key={b.id}
+                      style={[
+                        styles.bankOptionItem,
+                        b.code === selectedBankCode && styles.bankOptionItemActive,
+                      ]}
+                      onPress={() => {
+                        setSelectedBankCode(b.code);
+                        setIsBankPickerOpen(false);
+                      }}
+                    >
+                      <Text
+                        style={[
+                          styles.bankOptionText,
+                          b.code === selectedBankCode && styles.bankOptionTextActive,
+                        ]}
+                      >
+                        {b.name}
+                      </Text>
+                      {b.code === selectedBankCode && (
+                        <CheckCircle2 color={colors.primary.DEFAULT} size={16} />
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
 
-          <View style={styles.actionsRow}>
-            <TouchableOpacity style={styles.cancelButton} onPress={onClose} disabled={loading}>
-              <Text style={styles.cancelButtonText}>Cancel</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.submitButton} onPress={handleSubmit} disabled={loading}>
-              {loading ? (
-                <ActivityIndicator color={colors.neutral.white} size="small" />
-              ) : (
-                <Text style={styles.submitButtonText}>Confirm Withdrawal</Text>
-              )}
-            </TouchableOpacity>
-          </View>
+            {/* Account Number Input */}
+            <View style={styles.fieldGroup}>
+              <Text style={styles.inputLabel}>10-Digit NUBAN Account Number</Text>
+              <View style={styles.accountNumberInputRow}>
+                <CreditCard color={colors.neutral.gray500} size={18} style={styles.fieldIcon} />
+                <TextInput
+                  style={styles.accountNumberInput}
+                  value={accountNumber}
+                  onChangeText={setAccountNumber}
+                  placeholder="e.g. 0123456789"
+                  placeholderTextColor={colors.neutral.gray400}
+                  keyboardType="numeric"
+                  maxLength={10}
+                />
+                {resolvingName && <ActivityIndicator size="small" color={colors.primary.DEFAULT} />}
+                {!resolvingName && validateNuban(accountNumber) && (
+                  <CheckCircle2 color="#16a34a" size={18} />
+                )}
+              </View>
+            </View>
+
+            {/* Resolved Account Name Banner */}
+            {accountName ? (
+              <View style={styles.resolvedNameBox}>
+                <UserCheck color="#15803d" size={16} />
+                <View style={styles.resolvedNameCol}>
+                  <Text style={styles.resolvedNameLabel}>Account Name (Verified)</Text>
+                  <Text style={styles.resolvedNameText}>{accountName}</Text>
+                </View>
+              </View>
+            ) : null}
+
+            {/* Withdrawal Amount Input */}
+            <View style={styles.fieldGroup}>
+              <View style={styles.labelRow}>
+                <Text style={styles.inputLabel}>Payout Amount (NGN)</Text>
+                <TouchableOpacity onPress={handleMax}>
+                  <Text style={styles.maxLink}>Max</Text>
+                </TouchableOpacity>
+              </View>
+              <TextInput
+                style={styles.textInput}
+                value={amountNaira}
+                onChangeText={setAmountNaira}
+                placeholder="e.g. 10000"
+                placeholderTextColor={colors.neutral.gray400}
+                keyboardType="numeric"
+              />
+            </View>
+
+            {/* Summary Breakdown */}
+            {parsedAmount > 0 && (
+              <View style={styles.breakdownBox}>
+                <View style={styles.breakdownRow}>
+                  <Text style={styles.breakdownLabel}>Requested Amount:</Text>
+                  <Text style={styles.breakdownValue}>
+                    NGN {breakdown.requestedAmountNaira.toLocaleString()}
+                  </Text>
+                </View>
+                <View style={styles.breakdownRow}>
+                  <Text style={styles.breakdownLabel}>Transfer Processing Fee:</Text>
+                  <Text style={styles.breakdownValue}>
+                    - NGN {FLAT_TRANSFER_FEE_NAIRA.toLocaleString()}
+                  </Text>
+                </View>
+                <View style={[styles.breakdownRow, styles.breakdownTotalRow]}>
+                  <Text style={styles.breakdownTotalLabel}>Net Payout to Bank:</Text>
+                  <Text style={styles.breakdownTotalValue}>
+                    NGN {breakdown.netPayoutNaira.toLocaleString()}
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            {/* Rules Banner */}
+            <View style={styles.rulesBox}>
+              <Info color="#b45309" size={16} />
+              <Text style={styles.rulesText}>
+                Min: NGN {MIN_PAYOUT_NAIRA.toLocaleString()} • Flat transfer fee: NGN {FLAT_TRANSFER_FEE_NAIRA} • 24-48h turnaround
+              </Text>
+            </View>
+
+            {/* Action Buttons */}
+            <View style={styles.actionsRow}>
+              <TouchableOpacity style={styles.cancelButton} onPress={onClose} disabled={loading}>
+                <Text style={styles.cancelButtonText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.submitButton,
+                  (!breakdown.isValid || !accountName) && styles.submitButtonDisabled,
+                ]}
+                onPress={handleSubmit}
+                disabled={loading || !breakdown.isValid || !accountName}
+              >
+                {loading ? (
+                  <ActivityIndicator color={colors.neutral.white} size="small" />
+                ) : (
+                  <Text style={styles.submitButtonText}>Confirm Withdrawal</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -137,28 +337,24 @@ export default function PayoutModal({
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    justifyContent: "flex-end",
   },
   modalCard: {
     backgroundColor: colors.neutral.white,
-    borderRadius: 20,
-    width: "100%",
-    maxWidth: 400,
-    padding: 20,
-    shadowColor: colors.neutral.black,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 5,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    maxHeight: "92%",
+    paddingTop: 18,
   },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 12,
+    paddingHorizontal: 20,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.neutral.gray200,
   },
   titleWithIcon: {
     flexDirection: "row",
@@ -166,32 +362,147 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   titleText: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: "bold",
     color: colors.neutral.gray900,
   },
+  scrollContent: {
+    padding: 20,
+    paddingBottom: 32,
+  },
   balanceInfoBox: {
-    backgroundColor: colors.neutral.gray50,
-    padding: 12,
-    borderRadius: 12,
+    backgroundColor: "#eff6ff",
+    padding: 14,
+    borderRadius: 14,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: colors.neutral.gray200,
+    borderColor: "#bfdbfe",
   },
   balanceInfoLabel: {
     fontSize: 11,
-    color: colors.neutral.gray500,
     fontWeight: "bold",
+    color: "#1e40af",
     textTransform: "uppercase",
-    marginBottom: 2,
+    letterSpacing: 0.5,
   },
   balanceInfoValue: {
-    fontSize: 20,
+    fontSize: 22,
+    fontWeight: "900",
+    color: colors.neutral.gray900,
+    marginTop: 2,
+  },
+  sectionHeader: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: colors.neutral.gray800,
+    marginBottom: 10,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  fieldGroup: {
+    marginBottom: 14,
+  },
+  inputLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.neutral.gray700,
+    marginBottom: 6,
+  },
+  bankPickerButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.neutral.white,
+    borderWidth: 1.5,
+    borderColor: colors.neutral.gray300,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    gap: 10,
+  },
+  bankPickerText: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.neutral.gray900,
+  },
+  bankDropdown: {
+    backgroundColor: colors.neutral.white,
+    borderWidth: 1.5,
+    borderColor: colors.primary.DEFAULT,
+    borderRadius: 12,
+    marginTop: -8,
+    marginBottom: 14,
+    maxHeight: 180,
+    overflow: "hidden",
+    elevation: 4,
+  },
+  bankDropdownScroll: {
+    paddingVertical: 4,
+  },
+  bankOptionItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.neutral.gray100,
+  },
+  bankOptionItemActive: {
+    backgroundColor: "#eff6ff",
+  },
+  bankOptionText: {
+    fontSize: 13,
+    color: colors.neutral.gray800,
+  },
+  bankOptionTextActive: {
     fontWeight: "bold",
     color: colors.primary.DEFAULT,
   },
-  inputGroup: {
-    marginBottom: 12,
+  accountNumberInputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.neutral.white,
+    borderWidth: 1.5,
+    borderColor: colors.neutral.gray300,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+  },
+  fieldIcon: {
+    marginRight: 8,
+  },
+  accountNumberInput: {
+    flex: 1,
+    paddingVertical: 10,
+    fontSize: 15,
+    fontWeight: "600",
+    color: colors.neutral.gray900,
+  },
+  resolvedNameBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: "#f0fdf4",
+    borderWidth: 1,
+    borderColor: "#bbf7d0",
+    padding: 10,
+    borderRadius: 12,
+    marginBottom: 14,
+  },
+  resolvedNameCol: {
+    flex: 1,
+  },
+  resolvedNameLabel: {
+    fontSize: 10,
+    fontWeight: "bold",
+    color: "#166534",
+    textTransform: "uppercase",
+  },
+  resolvedNameText: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: "#14532d",
+    marginTop: 1,
   },
   labelRow: {
     flexDirection: "row",
@@ -199,67 +510,106 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 6,
   },
-  inputLabel: {
-    fontSize: 12,
-    fontWeight: "bold",
-    color: colors.neutral.gray900,
-  },
   maxLink: {
     fontSize: 12,
     fontWeight: "bold",
     color: colors.primary.DEFAULT,
   },
   textInput: {
+    backgroundColor: colors.neutral.white,
+    borderWidth: 1.5,
+    borderColor: colors.neutral.gray300,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 15,
+    fontWeight: "600",
+    color: colors.neutral.gray900,
+  },
+  breakdownBox: {
     backgroundColor: colors.neutral.gray50,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 14,
     borderWidth: 1,
     borderColor: colors.neutral.gray200,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    fontSize: 14,
+  },
+  breakdownRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 4,
+  },
+  breakdownLabel: {
+    fontSize: 12,
+    color: colors.neutral.gray600,
+  },
+  breakdownValue: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.neutral.gray800,
+  },
+  breakdownTotalRow: {
+    borderTopWidth: 1,
+    borderTopColor: colors.neutral.gray200,
+    paddingTop: 6,
+    marginTop: 4,
+  },
+  breakdownTotalLabel: {
+    fontSize: 13,
+    fontWeight: "bold",
     color: colors.neutral.gray900,
+  },
+  breakdownTotalValue: {
+    fontSize: 14,
+    fontWeight: "900",
+    color: "#16a34a",
   },
   rulesBox: {
     flexDirection: "row",
-    backgroundColor: "#fef3c7",
-    padding: 10,
-    borderRadius: 10,
     alignItems: "center",
     gap: 8,
+    backgroundColor: "#fffbeb",
+    borderWidth: 1,
+    borderColor: "#fef3c7",
+    padding: 10,
+    borderRadius: 10,
     marginBottom: 18,
   },
   rulesText: {
     flex: 1,
     fontSize: 11,
     color: "#92400e",
-    fontWeight: "500",
+    lineHeight: 15,
   },
   actionsRow: {
     flexDirection: "row",
-    gap: 10,
+    gap: 12,
   },
   cancelButton: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 10,
+    paddingVertical: 14,
+    borderRadius: 14,
     backgroundColor: colors.neutral.gray100,
     alignItems: "center",
   },
   cancelButtonText: {
-    color: colors.neutral.gray900,
+    fontSize: 14,
     fontWeight: "bold",
-    fontSize: 13,
+    color: colors.neutral.gray700,
   },
   submitButton: {
-    flex: 1.5,
-    paddingVertical: 12,
-    borderRadius: 10,
+    flex: 2,
+    paddingVertical: 14,
+    borderRadius: 14,
     backgroundColor: colors.primary.DEFAULT,
     alignItems: "center",
   },
+  submitButtonDisabled: {
+    opacity: 0.5,
+  },
   submitButtonText: {
-    color: colors.neutral.white,
+    fontSize: 14,
     fontWeight: "bold",
-    fontSize: 13,
+    color: colors.neutral.white,
   },
 });

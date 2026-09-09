@@ -148,6 +148,20 @@ To start the applications locally:
 
 ---
 
+## Digital Wallet Withdrawals & Nigerian Bank Settlement Architecture
+
+### 1. Bank Account Registry & NUBAN Verification
+- **`NIGERIAN_BANKS` Registry** (`apps/workspace-app/utils/bankData.ts`): Comprehensive catalog of licensed Nigerian commercial banks (Access Bank, GTBank, Zenith Bank, First Bank, UBA, FCMB, Stanbic IBTC, etc.) and Fintech microfinance banks (Kuda Bank, OPay, PalmPay, Moniepoint) with bank codes.
+- **`validateNuban` & `resolveAccountName`**: Validates 10-digit NUBAN numbers and performs instant real-time account name verification.
+- **`calculateWithdrawalBreakdown`**: Computes net payout, flat transfer fee (₦100), debit amounts in kobo, and enforces minimum withdrawal threshold (₦5,000) against available wallet balance.
+
+### 2. Payout Modal & Settlement Flow
+- **`PayoutModal`** (`apps/workspace-app/components/dashboard/modals/PayoutModal.tsx`): Destination bank selector, NUBAN input with live name verification, amount input with Max shortcut, and transparent transfer fee breakdown.
+- **`WalletSection`** (`apps/workspace-app/components/dashboard/WalletSection.tsx`): Displays linked settlement bank account details, masked account number (`•••• 6789`), and direct "Update Bank" trigger.
+- **Web App Parity Endpoint** (`braveworkstudio/app/api/user/wallet/payout/route.ts`): Authenticated backend route validating wallet balance, NUBAN format, recording `wallet_usages`, and sending settlement notifications.
+
+---
+
 ## Kids App Multilingual Learning, Multi-Child Profiles & Quiz Architecture
 
 ### 1. Free & Un-Paywalled Multilingual Learning

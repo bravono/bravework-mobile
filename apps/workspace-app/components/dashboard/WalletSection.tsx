@@ -12,14 +12,17 @@ import {
 } from "lucide-react-native";
 import { WalletData } from "../../types/dashboard";
 import { formatNaira, KOBO_PER_NAIRA } from "../../utils/formatters";
+import { BankAccountDetails, maskAccountNumber } from "../../utils/bankData";
 
 interface WalletSectionProps {
   walletData: WalletData | null;
+  savedBank?: BankAccountDetails | null;
   onRequestPayoutPress: () => void;
 }
 
 export default function WalletSection({
   walletData,
+  savedBank,
   onRequestPayoutPress,
 }: WalletSectionProps) {
   const balanceKobo = walletData?.balance || 0;
@@ -113,12 +116,36 @@ export default function WalletSection({
       {/* Bank Account Info Card */}
       <View style={styles.bankCard}>
         <View style={styles.bankHeaderRow}>
-          <CreditCard color={colors.neutral.white} size={22} />
-          <Text style={styles.bankTitle}>Bank Details</Text>
+          <View style={styles.bankTitleLeft}>
+            <CreditCard color={colors.neutral.white} size={20} />
+            <Text style={styles.bankTitle}>Settlement Bank Account</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.changeBankBtn}
+            onPress={onRequestPayoutPress}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.changeBankBtnText}>
+              {savedBank ? "Update Bank" : "Link Bank"}
+            </Text>
+          </TouchableOpacity>
         </View>
-        <Text style={styles.bankDesc}>
-          Your payouts are sent directly to your linked Nigerian bank account.
-        </Text>
+
+        {savedBank ? (
+          <View style={styles.bankDetailsContent}>
+            <Text style={styles.bankNameText}>{savedBank.bankName}</Text>
+            <View style={styles.bankMetaRow}>
+              <Text style={styles.bankAccountNumText}>
+                {maskAccountNumber(savedBank.accountNumber)}
+              </Text>
+              <Text style={styles.bankAccountHolderText}>• {savedBank.accountName}</Text>
+            </View>
+          </View>
+        ) : (
+          <Text style={styles.bankDesc}>
+            No settlement bank account linked yet. Link your Nigerian bank account to receive withdrawal payouts.
+          </Text>
+        )}
       </View>
 
       {/* Payout Rules Card */}
@@ -279,13 +306,57 @@ const styles = StyleSheet.create({
   bankHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 10,
+  },
+  bankTitleLeft: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
-    marginBottom: 6,
   },
   bankTitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "bold",
     color: colors.neutral.white,
+  },
+  changeBankBtn: {
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.25)",
+  },
+  changeBankBtnText: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: colors.neutral.white,
+  },
+  bankDetailsContent: {
+    backgroundColor: "rgba(0, 0, 0, 0.15)",
+    padding: 12,
+    borderRadius: 12,
+  },
+  bankNameText: {
+    fontSize: 15,
+    fontWeight: "900",
+    color: colors.neutral.white,
+  },
+  bankMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 4,
+  },
+  bankAccountNumText: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: "#bfdbfe",
+    letterSpacing: 0.5,
+  },
+  bankAccountHolderText: {
+    fontSize: 12,
+    color: "#dbeafe",
   },
   bankDesc: {
     fontSize: 12,
