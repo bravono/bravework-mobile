@@ -10,7 +10,25 @@ import {
   Alert,
 } from "react-native";
 import { colors } from "@bravework/theme";
-import { ShieldCheck, FileText, Camera, CheckCircle, X, AlertCircle } from "lucide-react-native";
+import {
+  ShieldCheck,
+  FileText,
+  Camera,
+  CheckCircle,
+  X,
+  AlertCircle,
+  Trash2,
+  Image as ImageIcon,
+  Check,
+} from "lucide-react-native";
+import {
+  ID_TYPES,
+  VerificationDocument,
+  validateVerificationPayload,
+  createVerificationFormData,
+  generateSimulatedDocument,
+  formatDocumentSize,
+} from "../../../utils/verificationData";
 
 interface VerificationModalProps {
   visible: boolean;
@@ -18,64 +36,58 @@ interface VerificationModalProps {
   onSubmit: (formData: any) => Promise<void>;
 }
 
-const ID_TYPES = [
-  { id: "nin", name: "National ID (NIN)" },
-  { id: "voters_card", name: "Voter's Card" },
-  { id: "drivers_license", name: "Driver's License" },
-  { id: "intl_passport", name: "International Passport" },
-];
-
 export default function VerificationModal({
   visible,
   onClose,
   onSubmit,
 }: VerificationModalProps) {
   const [selectedIdType, setSelectedIdType] = useState<string>("nin");
-  const [idFrontUploaded, setIdFrontUploaded] = useState<boolean>(false);
-  const [idBackUploaded, setIdBackUploaded] = useState<boolean>(false);
-  const [selfieUploaded, setSelfieUploaded] = useState<boolean>(false);
+  const [idFrontDoc, setIdFrontDoc] = useState<VerificationDocument | null>(null);
+  const [idBackDoc, setIdBackDoc] = useState<VerificationDocument | null>(null);
+  const [selfieDoc, setSelfieDoc] = useState<VerificationDocument | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
 
-  const handleSimulatedUpload = (type: "front" | "back" | "selfie") => {
-    if (type === "front") setIdFrontUploaded(true);
-    if (type === "back") setIdBackUploaded(true);
-    if (type === "selfie") setSelfieUploaded(true);
+  const selectedTypeObj = ID_TYPES.find((t) => t.id === selectedIdType) || ID_TYPES[0];
+
+  const handleAttachDocument = (category: "front" | "back" | "selfie") => {
+    const doc = generateSimulatedDocument(category, selectedIdType);
+    if (category === "front") setIdFrontDoc(doc);
+    if (category === "back") setIdBackDoc(doc);
+    if (category === "selfie") setSelfieDoc(doc);
+  };
+
+  const handleRemoveDocument = (category: "front" | "back" | "selfie") => {
+    if (category === "front") setIdFrontDoc(null);
+    if (category === "back") setIdBackDoc(null);
+    if (category === "selfie") setSelfieDoc(null);
   };
 
   const handleSubmit = async () => {
-    if (!idFrontUploaded || !selfieUploaded) {
-      Alert.alert("Missing Documents", "Please provide your ID Front photo and Selfie holding ID.");
+    const payload = {
+      idType: selectedIdType,
+      idCardFront: idFrontDoc,
+      idCardBack: idBackDoc,
+      selfieWithId: selfieDoc,
+    };
+
+    const validation = validateVerificationPayload(payload);
+    if (!validation.isValid) {
+      Alert.alert("Validation Error", validation.errorMessage || "Please provide all required documents.");
       return;
     }
 
     setLoading(true);
     try {
-      const formData = new FormData();
-      formData.append("idType", selectedIdType);
-      // Append placeholder file payload suitable for React Native FormData
-      formData.append("idCardFront", {
-        uri: "file://simulated_id_front.jpg",
-        type: "image/jpeg",
-        name: "id_front.jpg",
-      } as any);
-      formData.append("selfieWithId", {
-        uri: "file://simulated_selfie.jpg",
-        type: "image/jpeg",
-        name: "selfie.jpg",
-      } as any);
-      if (idBackUploaded) {
-        formData.append("idCardBack", {
-          uri: "file://simulated_id_back.jpg",
-          type: "image/jpeg",
-          name: "id_back.jpg",
-        } as any);
-      }
-
+      const formData = createVerificationFormData(payload);
       await onSubmit(formData);
       Alert.alert(
         "Verification Submitted",
         "Your identification documents have been received and are pending review (24-48 hours)."
       );
+      // Reset state on successful submission
+      setIdFrontDoc(null);
+      setIdBackDoc(null);
+      setSelfieDoc(null);
       onClose();
     } catch (error: any) {
       Alert.alert("Submission Error", error.message || "Failed to submit verification.");
@@ -84,10 +96,72 @@ export default function VerificationModal({
     }
   };
 
+  const renderDocumentUploadCard = (
+    label: string,
+    category: "front" | "back" | "selfie",
+    document: VerificationDocument | null,
+    isRequired: boolean = true
+  ) => {
+    const isAttached = Boolean(document);
+
+    return (
+      <View style={styles.uploadCardContainer}>
+        <View style={styles.uploadCardHeader}>
+          <Text style={styles.uploadCardTitle}>
+            {label} {isRequired && <Text style={styles.requiredStar}>*</Text>}
+          </Text>
+          {isAttached && (
+            <TouchableOpacity
+              onPress={() => handleRemoveDocument(category)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Trash2 color="#dc2626" size={16} />
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {isAttached ? (
+          <View style={styles.attachedCard}>
+            <View style={styles.attachedIconBox}>
+              <CheckCircle color="#16a34a" size={20} />
+            </View>
+            <View style={styles.attachedInfoCol}>
+              <Text style={styles.attachedFileName} numberOfLines={1}>
+                {document?.name}
+              </Text>
+              <Text style={styles.attachedFileSize}>
+                {formatDocumentSize(document?.sizeBytes)} • {document?.type?.split("/")[1]?.toUpperCase() || "JPG"}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.replaceButton}
+              onPress={() => handleAttachDocument(category)}
+            >
+              <Text style={styles.replaceButtonText}>Replace</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <TouchableOpacity
+            style={styles.dropzoneButton}
+            onPress={() => handleAttachDocument(category)}
+            activeOpacity={0.8}
+          >
+            <Camera color={colors.primary.DEFAULT} size={24} />
+            <Text style={styles.dropzoneTitle}>Attach or Capture {label}</Text>
+            <Text style={styles.dropzoneSubtitle}>
+              JPG, PNG, or PDF up to 5MB
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    );
+  };
+
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View style={styles.modalContent}>
+          {/* Header */}
           <View style={styles.modalHeader}>
             <View style={styles.headerTitleRow}>
               <ShieldCheck color={colors.primary.DEFAULT} size={24} />
@@ -99,13 +173,15 @@ export default function VerificationModal({
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollBody}>
+            {/* Info Banner */}
             <View style={styles.infoBanner}>
               <AlertCircle color={colors.secondary.DEFAULT} size={20} />
               <Text style={styles.infoText}>
-                We require identity verification to protect our community and enable high-value rental bookings.
+                We require government-issued ID verification to ensure community trust and enable higher rental allowances.
               </Text>
             </View>
 
+            {/* Step 1: Select ID Type */}
             <Text style={styles.sectionLabel}>1. Select ID Type</Text>
             <View style={styles.idTypesGrid}>
               {ID_TYPES.map((type) => {
@@ -114,74 +190,68 @@ export default function VerificationModal({
                   <TouchableOpacity
                     key={type.id}
                     style={[styles.idTypeButton, isSelected && styles.idTypeButtonActive]}
-                    onPress={() => setSelectedIdType(type.id)}
+                    onPress={() => {
+                      setSelectedIdType(type.id);
+                      // Clear documents if switching between single and dual-sided
+                      if (type.id !== selectedIdType) {
+                        setIdFrontDoc(null);
+                        setIdBackDoc(null);
+                      }
+                    }}
                   >
                     <FileText color={isSelected ? colors.primary.DEFAULT : colors.neutral.gray500} size={16} />
-                    <Text style={[styles.idTypeText, isSelected && styles.idTypeTextActive]}>{type.name}</Text>
+                    <View style={styles.idTypeCol}>
+                      <Text style={[styles.idTypeText, isSelected && styles.idTypeTextActive]}>
+                        {type.name}
+                      </Text>
+                      <Text style={styles.idTypeDesc} numberOfLines={1}>
+                        {type.description}
+                      </Text>
+                    </View>
                   </TouchableOpacity>
                 );
               })}
             </View>
 
-            <Text style={styles.sectionLabel}>2. Upload ID Front</Text>
-            <TouchableOpacity
-              style={[styles.uploadBox, idFrontUploaded && styles.uploadBoxDone]}
-              onPress={() => handleSimulatedUpload("front")}
-            >
-              {idFrontUploaded ? (
-                <View style={styles.uploadedRow}>
-                  <CheckCircle color={colors.status.success} size={20} />
-                  <Text style={styles.uploadedText}>ID Front Photo Attached</Text>
-                </View>
-              ) : (
-                <View style={styles.uploadPlaceholder}>
-                  <Camera color={colors.neutral.gray500} size={22} />
-                  <Text style={styles.uploadText}>Tap to select or capture ID Front</Text>
-                </View>
-              )}
-            </TouchableOpacity>
+            {/* Step 2: Upload Documents */}
+            <Text style={styles.sectionLabel}>2. Document Attachments</Text>
 
-            <Text style={styles.sectionLabel}>3. Upload ID Back (Optional)</Text>
-            <TouchableOpacity
-              style={[styles.uploadBox, idBackUploaded && styles.uploadBoxDone]}
-              onPress={() => handleSimulatedUpload("back")}
-            >
-              {idBackUploaded ? (
-                <View style={styles.uploadedRow}>
-                  <CheckCircle color={colors.status.success} size={20} />
-                  <Text style={styles.uploadedText}>ID Back Photo Attached</Text>
-                </View>
-              ) : (
-                <View style={styles.uploadPlaceholder}>
-                  <Camera color={colors.neutral.gray500} size={22} />
-                  <Text style={styles.uploadText}>Tap to select or capture ID Back</Text>
-                </View>
-              )}
-            </TouchableOpacity>
+            {/* ID Front */}
+            {renderDocumentUploadCard("ID Front Photo", "front", idFrontDoc, true)}
 
-            <Text style={styles.sectionLabel}>4. Selfie Holding ID</Text>
-            <TouchableOpacity
-              style={[styles.uploadBox, selfieUploaded && styles.uploadBoxDone]}
-              onPress={() => handleSimulatedUpload("selfie")}
-            >
-              {selfieUploaded ? (
-                <View style={styles.uploadedRow}>
-                  <CheckCircle color={colors.status.success} size={20} />
-                  <Text style={styles.uploadedText}>Selfie Attached</Text>
-                </View>
-              ) : (
-                <View style={styles.uploadPlaceholder}>
-                  <Camera color={colors.neutral.gray500} size={22} />
-                  <Text style={styles.uploadText}>Ensure face and document details are clear</Text>
-                </View>
-              )}
-            </TouchableOpacity>
+            {/* ID Back */}
+            {renderDocumentUploadCard(
+              "ID Back Photo",
+              "back",
+              idBackDoc,
+              selectedTypeObj.requiresBack
+            )}
 
+            {/* Selfie Holding ID */}
+            {renderDocumentUploadCard("Selfie Holding ID", "selfie", selfieDoc, true)}
+
+            {/* Verification Checklist Guidelines */}
+            <View style={styles.guidelinesBox}>
+              <Text style={styles.guidelinesTitle}>Document Checklist:</Text>
+              <Text style={styles.guidelineItem}>• Document is valid, unexpired, and text is clearly readable.</Text>
+              <Text style={styles.guidelineItem}>• All 4 edges and corners are fully visible with no flash glare.</Text>
+              <Text style={styles.guidelineItem}>• Your face and ID details are both in focus for the selfie.</Text>
+            </View>
+
+            {/* Action Buttons */}
             <View style={styles.actionsRow}>
               <TouchableOpacity style={styles.cancelButton} onPress={onClose} disabled={loading}>
                 <Text style={styles.cancelButtonText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.submitButton} onPress={handleSubmit} disabled={loading}>
+              <TouchableOpacity
+                style={[
+                  styles.submitButton,
+                  (!idFrontDoc || !selfieDoc || (selectedTypeObj.requiresBack && !idBackDoc)) &&
+                    styles.submitButtonDisabled,
+                ]}
+                onPress={handleSubmit}
+                disabled={loading || !idFrontDoc || !selfieDoc || (selectedTypeObj.requiresBack && !idBackDoc)}
+              >
                 {loading ? (
                   <ActivityIndicator color={colors.neutral.white} size="small" />
                 ) : (
@@ -199,22 +269,22 @@ export default function VerificationModal({
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
     justifyContent: "flex-end",
   },
   modalContent: {
     backgroundColor: colors.neutral.white,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    maxHeight: "90%",
-    padding: 20,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    maxHeight: "92%",
+    paddingTop: 18,
   },
   modalHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 16,
-    paddingBottom: 12,
+    paddingHorizontal: 20,
+    paddingBottom: 14,
     borderBottomWidth: 1,
     borderBottomColor: colors.neutral.gray200,
   },
@@ -229,7 +299,8 @@ const styles = StyleSheet.create({
     color: colors.secondary.DEFAULT,
   },
   scrollBody: {
-    paddingBottom: 24,
+    padding: 20,
+    paddingBottom: 32,
   },
   infoBanner: {
     flexDirection: "row",
@@ -240,112 +311,188 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#dbeafe",
+    borderColor: "#bfdbfe",
   },
   infoText: {
     flex: 1,
     fontSize: 12,
-    color: colors.secondary.DEFAULT,
-    lineHeight: 18,
+    color: "#1e40af",
+    lineHeight: 17,
   },
   sectionLabel: {
     fontSize: 13,
     fontWeight: "bold",
-    color: colors.neutral.gray900,
-    marginTop: 12,
-    marginBottom: 8,
+    color: colors.neutral.gray800,
+    marginBottom: 10,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
   idTypesGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
     gap: 8,
-    marginBottom: 8,
+    marginBottom: 18,
   },
   idTypeButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: colors.neutral.gray100,
-    borderWidth: 1,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1.5,
     borderColor: colors.neutral.gray200,
+    backgroundColor: colors.neutral.white,
+    gap: 12,
   },
   idTypeButtonActive: {
-    backgroundColor: "#ecfdf5",
     borderColor: colors.primary.DEFAULT,
+    backgroundColor: "#f0fdf4",
+  },
+  idTypeCol: {
+    flex: 1,
   },
   idTypeText: {
-    fontSize: 12,
-    color: colors.neutral.gray900,
-    fontWeight: "500",
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.neutral.gray800,
   },
   idTypeTextActive: {
     color: colors.primary.DEFAULT,
     fontWeight: "bold",
   },
-  uploadBox: {
-    borderWidth: 1.5,
+  idTypeDesc: {
+    fontSize: 11,
+    color: colors.neutral.gray500,
+    marginTop: 2,
+  },
+  uploadCardContainer: {
+    marginBottom: 14,
+  },
+  uploadCardHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 6,
+  },
+  uploadCardTitle: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.neutral.gray800,
+  },
+  requiredStar: {
+    color: "#dc2626",
+  },
+  dropzoneButton: {
+    borderWidth: 2,
     borderStyle: "dashed",
-    borderColor: colors.neutral.gray200,
-    borderRadius: 12,
+    borderColor: colors.neutral.gray300,
+    borderRadius: 14,
     padding: 16,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.neutral.gray50,
   },
-  uploadBoxDone: {
-    borderColor: colors.primary.DEFAULT,
-    backgroundColor: "#ecfdf5",
-    borderStyle: "solid",
+  dropzoneTitle: {
+    fontSize: 13,
+    fontWeight: "bold",
+    color: colors.primary.DEFAULT,
+    marginTop: 6,
   },
-  uploadPlaceholder: {
-    alignItems: "center",
-    gap: 6,
-  },
-  uploadText: {
-    fontSize: 12,
+  dropzoneSubtitle: {
+    fontSize: 11,
     color: colors.neutral.gray500,
-    textAlign: "center",
+    marginTop: 2,
   },
-  uploadedRow: {
+  attachedCard: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: "#f0fdf4",
+    borderWidth: 1.5,
+    borderColor: "#bbf7d0",
+    gap: 10,
   },
-  uploadedText: {
+  attachedIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#dcfce7",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  attachedInfoCol: {
+    flex: 1,
+  },
+  attachedFileName: {
     fontSize: 13,
-    color: colors.primary.DEFAULT,
     fontWeight: "bold",
+    color: "#166534",
+  },
+  attachedFileSize: {
+    fontSize: 11,
+    color: "#15803d",
+    marginTop: 2,
+  },
+  replaceButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    backgroundColor: colors.neutral.white,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#bbf7d0",
+  },
+  replaceButtonText: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: "#166534",
+  },
+  guidelinesBox: {
+    backgroundColor: colors.neutral.gray50,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 18,
+    borderWidth: 1,
+    borderColor: colors.neutral.gray200,
+  },
+  guidelinesTitle: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: colors.neutral.gray800,
+    marginBottom: 6,
+  },
+  guidelineItem: {
+    fontSize: 11,
+    color: colors.neutral.gray600,
+    marginBottom: 3,
+    lineHeight: 15,
   },
   actionsRow: {
     flexDirection: "row",
     gap: 12,
-    marginTop: 24,
   },
   cancelButton: {
     flex: 1,
     paddingVertical: 14,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: colors.neutral.gray100,
     alignItems: "center",
   },
   cancelButtonText: {
-    color: colors.neutral.gray900,
-    fontWeight: "bold",
     fontSize: 14,
+    fontWeight: "bold",
+    color: colors.neutral.gray700,
   },
   submitButton: {
     flex: 2,
     paddingVertical: 14,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: colors.primary.DEFAULT,
     alignItems: "center",
   },
+  submitButtonDisabled: {
+    opacity: 0.5,
+  },
   submitButtonText: {
-    color: colors.neutral.white,
-    fontWeight: "bold",
     fontSize: 14,
+    fontWeight: "bold",
+    color: colors.neutral.white,
   },
 });

@@ -148,6 +148,21 @@ To start the applications locally:
 
 ---
 
+## Identity Verification & KYC Document Architecture
+
+### 1. Document Registry & Attachment Validation
+- **`verificationData.ts`** (`apps/workspace-app/utils/verificationData.ts`):
+  - Catalog of accepted government identification cards (`NIN`, `Voter's Card`, `Driver's License`, `International Passport`).
+  - Strict document validation (`validateVerificationPayload` & `validateSingleDocument`) enforcing mandatory ID front, selfie holding ID, and back side rules for dual-sided credentials.
+  - File size capping (5MB maximum) and extension validation (`.jpg`, `.jpeg`, `.png`, `.webp`, `.pdf`).
+  - Multipart `FormData` generator (`createVerificationFormData`) for direct submission to `/api/user/verify`.
+- **Enhanced Verification Modal** (`apps/workspace-app/components/dashboard/modals/VerificationModal.tsx`):
+  - Interactive document attachment cards for ID Front, ID Back, and Selfie with ID.
+  - Document metadata display with file name, size formatting (`formatDocumentSize`), replace, and deletion controls.
+  - Verification checklist guidelines explaining requirements to the user.
+
+---
+
 ## Digital Wallet Withdrawals & Nigerian Bank Settlement Architecture
 
 ### 1. Bank Account Registry & NUBAN Verification
