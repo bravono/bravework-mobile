@@ -783,5 +783,52 @@ export class ApiClient {
       body: JSON.stringify(transaction),
     });
   }
+
+  // AI Customer Service & Recommendations
+  async sendChatMessage(payload: ChatPayload): Promise<ChatResponse> {
+    return this.request<ChatResponse>("/api/chat", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getChatHistory(sessionId: string): Promise<{ messages: ChatMessage[] }> {
+    return this.request<{ messages: ChatMessage[] }>(
+      `/api/chat/history?sessionId=${encodeURIComponent(sessionId)}`
+    );
+  }
+}
+
+export interface ServiceRecommendation {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  actionUrl: string;
+  actionLabel: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  sender: "user" | "assistant";
+  content: string;
+  suggested_services?: ServiceRecommendation[];
+  is_escalated?: boolean;
+  created_at?: string;
+}
+
+export interface ChatResponse {
+  sessionId: string;
+  reply: string;
+  recommendations: ServiceRecommendation[];
+  isEscalated: boolean;
+  businessGapDetected?: boolean;
+}
+
+export interface ChatPayload {
+  sessionId?: string;
+  message: string;
+  userEmail?: string;
+  userName?: string;
 }
 

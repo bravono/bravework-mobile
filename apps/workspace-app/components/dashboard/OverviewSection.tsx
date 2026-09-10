@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -21,7 +21,9 @@ import {
   Mail,
   Calendar,
   Zap,
+  Sparkles,
 } from "lucide-react-native";
+import AICustomerServiceModal from "../common/AICustomerServiceModal";
 import { UserProfile, DashboardModule } from "../../types/dashboard";
 import { formatNaira, formatDate } from "../../utils/formatters";
 
@@ -51,6 +53,8 @@ export default function OverviewSection({
   const hasHardwareDiscount =
     profile?.hardwareDiscountExpiry &&
     new Date(profile.hardwareDiscountExpiry) > new Date();
+
+  const [isAIChatOpen, setIsAIChatOpen] = useState(false);
 
   return (
     <View style={styles.container}>
@@ -224,6 +228,33 @@ export default function OverviewSection({
           </View>
         </View>
       </View>
+
+      {/* AI Assistant Support Card */}
+      <View style={styles.aiSupportCard}>
+        <View style={styles.aiSupportHeader}>
+          <View style={styles.aiSupportIconBox}>
+            <Sparkles color={colors.tertiary.DEFAULT} size={22} />
+          </View>
+          <View style={styles.aiSupportTitleCol}>
+            <Text style={styles.aiSupportTitle}>Bravework AI Assistant</Text>
+            <Text style={styles.aiSupportSubtitle}>
+              Get instant project advice, Academy course guidance, and service recommendations.
+            </Text>
+          </View>
+        </View>
+        <TouchableOpacity
+          style={styles.aiSupportButton}
+          onPress={() => setIsAIChatOpen(true)}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.aiSupportButtonText}>Chat with AI Support</Text>
+        </TouchableOpacity>
+      </View>
+
+      <AICustomerServiceModal
+        visible={isAIChatOpen}
+        onClose={() => setIsAIChatOpen(false)}
+      />
     </View>
   );
 }
@@ -452,5 +483,58 @@ const styles = StyleSheet.create({
     color: colors.neutral.gray900,
     fontWeight: "bold",
     flex: 1,
+  },
+  aiSupportCard: {
+    backgroundColor: colors.neutral.white,
+    borderRadius: 16,
+    padding: 16,
+    marginTop: 16,
+    borderWidth: 1,
+    borderColor: colors.neutral.gray200,
+    shadowColor: colors.neutral.black,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  aiSupportHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 12,
+  },
+  aiSupportIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: "rgba(249, 115, 22, 0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  aiSupportTitleCol: {
+    flex: 1,
+  },
+  aiSupportTitle: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: colors.secondary.DEFAULT,
+  },
+  aiSupportSubtitle: {
+    fontSize: 12,
+    color: colors.neutral.gray600,
+    marginTop: 2,
+    lineHeight: 16,
+  },
+  aiSupportButton: {
+    backgroundColor: colors.secondary.DEFAULT,
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  aiSupportButtonText: {
+    color: colors.neutral.white,
+    fontSize: 13,
+    fontWeight: "bold",
   },
 });

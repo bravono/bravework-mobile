@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
 import React from "react";
+import { View } from "react-native";
 import { colors } from "@bravework/theme";
 import {
   LayoutDashboard,
@@ -8,10 +9,12 @@ import {
   Laptop,
   Wifi,
 } from "lucide-react-native";
+import FloatingAIAssistantButton from "../../components/common/FloatingAIAssistantButton";
 
 export default function TabLayout() {
   return (
-    <Tabs
+    <View style={{ flex: 1 }}>
+      <Tabs
       initialRouteName="studio"
       screenOptions={{
         tabBarActiveTintColor: colors.primary.DEFAULT,
@@ -89,5 +92,7 @@ export default function TabLayout() {
         }}
       />
     </Tabs>
+    <FloatingAIAssistantButton />
+  </View>
   );
 }

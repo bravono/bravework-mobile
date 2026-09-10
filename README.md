@@ -233,6 +233,24 @@ To start the applications locally:
 
 ---
 
+## AI Customer Service & Intelligent Recommendations Architecture
+
+### 1. Interactive Mobile Support & Service Advisor
+- **`AICustomerServiceModal`** (`apps/workspace-app/components/common/AICustomerServiceModal.tsx`): Full mobile chat interface connecting with the Next.js backend (`/api/chat` and `/api/chat/history`).
+- **Context-Aware Recommendations**: Recommends Bravework Studio capabilities (3D animation, custom software, UI/UX, Academy courses, hardware rentals, Kids Hub).
+- **In-App Deep Linking**: Tapping recommendation cards resolves directly to native mobile tabs via `resolveRecommendationRoute` (`/(tabs)/studio`, `/(tabs)/learn`, `/(tabs)/rentals`, `/(tabs)/hub`).
+- **Escalation & Trainable Memory**: Unknown inquiries trigger in-app escalation notices with email capture. When resolved by administrators on the web admin dashboard, the AI memory is updated across both web and mobile instantly.
+
+### 2. Global Floating Access & Dashboard Integration
+- **`FloatingAIAssistantButton`** (`apps/workspace-app/components/common/FloatingAIAssistantButton.tsx`): Persistent floating launcher rendered across all tab views.
+- **Dashboard Support Card** (`apps/workspace-app/components/dashboard/OverviewSection.tsx`): Prominent AI assistant support card embedded within the user dashboard overview.
+
+### 3. API Client Integration
+- **`ApiClient.sendChatMessage`** (`packages/api-client/client.ts`): Dispatches user queries and receives structured recommendations and escalation flags.
+- **`ApiClient.getChatHistory`** (`packages/api-client/client.ts`): Loads past conversation transcripts for session continuity.
+
+---
+
 ## Test Suite Execution
 
 Run automated unit and integration tests across all packages and mobile applications:
