@@ -9,6 +9,7 @@ import {
   RefreshControl,
   ActivityIndicator,
   Alert,
+  Share,
 } from "react-native";
 import { colors } from "@bravework/theme";
 import { useAuth } from "../../context/auth";
@@ -28,9 +29,19 @@ import {
 import { AcademyWizardModal } from "../../components/academy/AcademyWizardModal";
 import CourseClassroomModal from "../../components/academy/CourseClassroomModal";
 import PaymentCheckoutModal, { PaymentRequest } from "../../components/payment/PaymentCheckoutModal";
+import BundleDetailsModal from "../../components/academy/BundleDetailsModal";
 import UserStatusBar from "../../components/common/UserStatusBar";
 import OfflineBanner from "../../components/common/OfflineBanner";
 import { offlineStorage, CACHE_KEYS } from "../../utils/offlineStorage";
+import {
+  shareCourse,
+  shareBundle,
+  paginateItems,
+  setNativeShareHandler,
+} from "../../utils/shareUtils";
+
+// Register React Native native share sheet handler
+setNativeShareHandler(Share.share);
 import {
   GraduationCap,
   Sparkles,
@@ -47,6 +58,7 @@ import {
   Zap,
   Tag,
   ChevronRight,
+  ChevronLeft,
   ChevronDown,
   Award,
   Star,
@@ -56,7 +68,11 @@ import {
   RotateCcw,
   SlidersHorizontal,
   ArrowUp,
+  Share2,
 } from "lucide-react-native";
+
+const BUNDLES_PER_PAGE = 4;
+const COURSES_PER_BUNDLE_PREVIEW = 3;
 
 type AcademyTab = "courses" | "bundles" | "enrolled";
 
@@ -93,9 +109,13 @@ export default function LearnScreen() {
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [selectedLevel, setSelectedLevel] = useState<string>("All");
 
-  // Bundles search and filter state
+  // Bundles search, filter, and pagination state
   const [bundleSearchQuery, setBundleSearchQuery] = useState<string>("");
   const [bundleSelectedCategory, setBundleSelectedCategory] = useState<string>("All");
+  const [bundleCurrentPage, setBundleCurrentPage] = useState<number>(1);
+  const [expandedBundleCourses, setExpandedBundleCourses] = useState<Record<string, boolean>>({});
+  const [selectedDetailsBundle, setSelectedDetailsBundle] = useState<AcademyBundleDefinition | null>(null);
+  const [bundleDetailsVisible, setBundleDetailsVisible] = useState<boolean>(false);
 
   // Dynamic Course Catalog & Composed Bundles from Backend
   const [coursesCatalog, setCoursesCatalog] = useState<AcademyCourseDefinition[]>(ACADEMY_COURSES_CATALOG);
@@ -236,6 +256,20 @@ export default function LearnScreen() {
     bundleSelectedCategory
   );
 
+  const bundlePagination = paginateItems(
+    filteredBundles,
+    bundleCurrentPage,
+    BUNDLES_PER_PAGE
+  );
+  const paginatedBundles = bundlePagination.paginatedItems;
+
+  const toggleBundleCoursesExpanded = (bundleId: string) => {
+    setExpandedBundleCourses((prev) => ({
+      ...prev,
+      [bundleId]: !prev[bundleId],
+    }));
+  };
+
   const hasActiveCourseFilters =
     courseSearchQuery.trim().length > 0 ||
     selectedCategory !== "All" ||
@@ -253,6 +287,7 @@ export default function LearnScreen() {
   const handleResetBundleFilters = () => {
     setBundleSearchQuery("");
     setBundleSelectedCategory("All");
+    setBundleCurrentPage(1);
   };
 
   const scrollViewRef = useRef<ScrollView>(null);
@@ -550,11 +585,17 @@ export default function LearnScreen() {
                   placeholder="Search 8 bundles, tracks, career outcomes..."
                   placeholderTextColor={colors.neutral.gray500}
                   value={bundleSearchQuery}
-                  onChangeText={setBundleSearchQuery}
+                  onChangeText={(text) => {
+                    setBundleSearchQuery(text);
+                    setBundleCurrentPage(1);
+                  }}
                 />
                 {bundleSearchQuery.length > 0 && (
                   <TouchableOpacity
-                    onPress={() => setBundleSearchQuery("")}
+                    onPress={() => {
+                      setBundleSearchQuery("");
+                      setBundleCurrentPage(1);
+                    }}
                     style={styles.searchClearBtn}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
@@ -575,7 +616,10 @@ export default function LearnScreen() {
                     <TouchableOpacity
                       key={cat}
                       style={[styles.catPill, isSelected && styles.catPillActive]}
-                      onPress={() => setBundleSelectedCategory(cat)}
+                      onPress={() => {
+                        setBundleSelectedCategory(cat);
+                        setBundleCurrentPage(1);
+                      }}
                     >
                       <Text style={[styles.catPillText, isSelected && styles.catPillTextActive]}>
                         {cat}
@@ -644,10 +688,20 @@ export default function LearnScreen() {
                           </View>
                         </View>
 
-                        <View style={styles.ratingBadge}>
-                          <Star color="#eab308" size={12} fill="#eab308" />
-                          <Text style={styles.ratingText}>{course.rating}</Text>
-                          <Text style={styles.studentCountText}>({course.enrolledCount} students)</Text>
+                        <View style={styles.courseHeaderRightActions}>
+                          <TouchableOpacity
+                            style={styles.courseTopShareBtn}
+                            onPress={() => shareCourse(course)}
+                            accessibilityLabel={`Share ${course.title}`}
+                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          >
+                            <Share2 color={colors.neutral.gray600} size={15} />
+                          </TouchableOpacity>
+                          <View style={styles.ratingBadge}>
+                            <Star color="#eab308" size={12} fill="#eab308" />
+                            <Text style={styles.ratingText}>{course.rating}</Text>
+                            <Text style={styles.studentCountText}>({course.enrolledCount} students)</Text>
+                          </View>
                         </View>
                       </View>
 
@@ -751,14 +805,25 @@ export default function LearnScreen() {
                           <Text style={styles.priceLabel}>Tuition Fee</Text>
                           <Text style={styles.priceValue}>{course.price}</Text>
                         </View>
-                        <TouchableOpacity
-                          style={styles.enrollButton}
-                          onPress={() => handleOpenWizard(course.id)}
-                          activeOpacity={0.85}
-                        >
-                          <Text style={styles.enrollButtonText}>Enroll Now</Text>
-                          <ChevronRight color={colors.neutral.white} size={16} />
-                        </TouchableOpacity>
+                        <View style={styles.courseFooterActions}>
+                          <TouchableOpacity
+                            style={styles.courseShareBtn}
+                            onPress={() => shareCourse(course)}
+                            accessibilityLabel={`Share ${course.title}`}
+                            activeOpacity={0.8}
+                          >
+                            <Share2 color={colors.secondary.DEFAULT} size={15} />
+                            <Text style={styles.courseShareBtnText}>Share</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={styles.enrollButton}
+                            onPress={() => handleOpenWizard(course.id)}
+                            activeOpacity={0.85}
+                          >
+                            <Text style={styles.enrollButtonText}>Enroll Now</Text>
+                            <ChevronRight color={colors.neutral.white} size={16} />
+                          </TouchableOpacity>
+                        </View>
                       </View>
                     </View>
                   );
@@ -796,54 +861,213 @@ export default function LearnScreen() {
                   </TouchableOpacity>
                 </View>
               ) : (
-                filteredBundles.map((track) => (
-                  <View key={track.id} style={styles.bundleCard}>
-                    <View style={styles.bundleDiscountBadge}>
-                      <Text style={styles.bundleDiscountText}>Save {track.discountPercentage}%</Text>
-                    </View>
+                <>
+                  {paginatedBundles.map((track) => {
+                    const isExpanded = !!expandedBundleCourses[track.id];
+                    const totalCourses = track.coursesIncluded.length;
+                    const displayedCourses = isExpanded
+                      ? track.coursesIncluded
+                      : track.coursesIncluded.slice(0, COURSES_PER_BUNDLE_PREVIEW);
+                    const remainingCount = totalCourses - COURSES_PER_BUNDLE_PREVIEW;
 
-                    <Text style={styles.bundleTitle}>{track.title}</Text>
-                    <Text style={styles.bundleTagline}>{track.tagline}</Text>
-                    <Text style={styles.bundleDescText}>{track.description}</Text>
-
-                    {/* Included Courses */}
-                    <View style={styles.includedCoursesBox}>
-                      <Text style={styles.includedLabel}>Courses Included in Bundle:</Text>
-                      {track.coursesIncluded.map((cName, i) => (
-                        <View key={i} style={styles.includedCourseRow}>
-                          <CheckCircle2 color={colors.primary.DEFAULT} size={14} />
-                          <Text style={styles.includedCourseText}>{cName}</Text>
+                    return (
+                      <View key={track.id} style={styles.bundleCard}>
+                        {/* Top Header Row with Discount and Share */}
+                        <View style={styles.bundleHeaderRow}>
+                          <View style={styles.bundleDiscountBadge}>
+                            <Text style={styles.bundleDiscountText}>Save {track.discountPercentage}%</Text>
+                          </View>
+                          <TouchableOpacity
+                            style={styles.bundleShareBtn}
+                            onPress={() => shareBundle(track)}
+                            accessibilityLabel={`Share ${track.title} Bundle`}
+                            activeOpacity={0.8}
+                          >
+                            <Share2 color={colors.secondary.DEFAULT} size={14} />
+                            <Text style={styles.bundleShareBtnText}>Share</Text>
+                          </TouchableOpacity>
                         </View>
-                      ))}
-                    </View>
 
-                    {/* Career Outcomes */}
-                    <View style={styles.careerOutcomesBox}>
-                      <Text style={styles.careerOutcomesLabel}>Career Preparation & Outcomes:</Text>
-                      {track.careerOutcomes.map((outcome, oIdx) => (
-                        <View key={oIdx} style={styles.outcomeRow}>
-                          <Award color={colors.secondary.DEFAULT} size={14} />
-                          <Text style={styles.outcomeText}>{outcome}</Text>
+                        <Text style={styles.bundleTitle}>{track.title}</Text>
+                        <Text style={styles.bundleTagline}>{track.tagline}</Text>
+                        <Text style={styles.bundleDescText}>{track.description}</Text>
+
+                        {/* Included Courses with Preview Limit & Toggle */}
+                        <View style={styles.includedCoursesBox}>
+                          <View style={styles.includedHeaderRow}>
+                            <Text style={styles.includedLabel}>
+                              Courses Included in Bundle ({totalCourses}):
+                            </Text>
+                          </View>
+                          {displayedCourses.map((cName, i) => (
+                            <View key={i} style={styles.includedCourseRow}>
+                              <CheckCircle2 color={colors.primary.DEFAULT} size={14} />
+                              <Text style={styles.includedCourseText}>{cName}</Text>
+                            </View>
+                          ))}
+                          {totalCourses > COURSES_PER_BUNDLE_PREVIEW && (
+                            <TouchableOpacity
+                              style={styles.toggleBundlePreviewBtn}
+                              onPress={() => toggleBundleCoursesExpanded(track.id)}
+                              activeOpacity={0.7}
+                            >
+                              <Text style={styles.toggleBundlePreviewText}>
+                                {isExpanded
+                                  ? "Show Fewer Courses"
+                                  : `+${remainingCount} more courses (Show all)`}
+                              </Text>
+                              <ChevronDown
+                                color={colors.secondary.DEFAULT}
+                                size={14}
+                                style={isExpanded ? { transform: [{ rotate: "180deg" }] } : undefined}
+                              />
+                            </TouchableOpacity>
+                          )}
                         </View>
-                      ))}
-                    </View>
 
-                    <View style={styles.bundleFooter}>
-                      <View>
-                        <Text style={styles.originalPriceText}>{track.originalPrice}</Text>
-                        <Text style={styles.bundlePriceText}>{track.bundlePrice}</Text>
+                        {/* Career Outcomes */}
+                        <View style={styles.careerOutcomesBox}>
+                          <Text style={styles.careerOutcomesLabel}>Career Preparation & Outcomes:</Text>
+                          {track.careerOutcomes.map((outcome, oIdx) => (
+                            <View key={oIdx} style={styles.outcomeRow}>
+                              <Award color={colors.secondary.DEFAULT} size={14} />
+                              <Text style={styles.outcomeText}>{outcome}</Text>
+                            </View>
+                          ))}
+                        </View>
+
+                        {/* Bundle Footer with Details and Enroll buttons */}
+                        <View style={styles.bundleFooter}>
+                          <View>
+                            <Text style={styles.originalPriceText}>{track.originalPrice}</Text>
+                            <Text style={styles.bundlePriceText}>{track.bundlePrice}</Text>
+                          </View>
+                          <View style={styles.bundleFooterActions}>
+                            <TouchableOpacity
+                              style={styles.bundleDetailsBtn}
+                              onPress={() => {
+                                setSelectedDetailsBundle(track);
+                                setBundleDetailsVisible(true);
+                              }}
+                              activeOpacity={0.85}
+                            >
+                              <Text style={styles.bundleDetailsBtnText}>Details</Text>
+                              <ChevronRight color={colors.secondary.DEFAULT} size={14} />
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              style={styles.enrollBundleBtn}
+                              onPress={() => handleOpenWizard(undefined, track.id)}
+                              activeOpacity={0.85}
+                            >
+                              <Text style={styles.enrollBundleBtnText}>Enroll</Text>
+                              <ChevronRight color={colors.neutral.white} size={16} />
+                            </TouchableOpacity>
+                          </View>
+                        </View>
                       </View>
-                      <TouchableOpacity
-                        style={styles.enrollBundleBtn}
-                        onPress={() => handleOpenWizard(undefined, track.id)}
-                        activeOpacity={0.85}
-                      >
-                        <Text style={styles.enrollBundleBtnText}>Enroll in Bundle</Text>
-                        <ChevronRight color={colors.neutral.white} size={16} />
-                      </TouchableOpacity>
-                    </View>
+                    );
+                  })}
+
+                  {/* Bundle Pagination Controls */}
+                  <View style={styles.paginationContainer}>
+                    <Text style={styles.paginationSummaryText}>
+                      Showing {(bundlePagination.currentPage - 1) * BUNDLES_PER_PAGE + 1} -{" "}
+                      {Math.min(bundlePagination.currentPage * BUNDLES_PER_PAGE, filteredBundles.length)} of{" "}
+                      {filteredBundles.length} bundles
+                    </Text>
+
+                    {bundlePagination.totalPages > 1 && (
+                      <View style={styles.paginationNavRow}>
+                        <TouchableOpacity
+                          style={[
+                            styles.pageNavBtn,
+                            bundlePagination.currentPage <= 1 && styles.pageNavBtnDisabled,
+                          ]}
+                          onPress={() => {
+                            if (bundlePagination.currentPage > 1) {
+                              setBundleCurrentPage((p) => p - 1);
+                              scrollToTop();
+                            }
+                          }}
+                          disabled={bundlePagination.currentPage <= 1}
+                        >
+                          <ChevronLeft
+                            color={
+                              bundlePagination.currentPage <= 1
+                                ? colors.neutral.gray400
+                                : colors.secondary.DEFAULT
+                            }
+                            size={16}
+                          />
+                          <Text
+                            style={[
+                              styles.pageNavBtnText,
+                              bundlePagination.currentPage <= 1 && styles.pageNavBtnTextDisabled,
+                            ]}
+                          >
+                            Prev
+                          </Text>
+                        </TouchableOpacity>
+
+                        <View style={styles.pagePillsRow}>
+                          {Array.from({ length: bundlePagination.totalPages }, (_, i) => i + 1).map((pageNum) => (
+                            <TouchableOpacity
+                              key={pageNum}
+                              style={[
+                                styles.pageNumberPill,
+                                pageNum === bundlePagination.currentPage && styles.pageNumberPillActive,
+                              ]}
+                              onPress={() => {
+                                setBundleCurrentPage(pageNum);
+                                scrollToTop();
+                              }}
+                            >
+                              <Text
+                                style={[
+                                  styles.pageNumberText,
+                                  pageNum === bundlePagination.currentPage && styles.pageNumberTextActive,
+                                ]}
+                              >
+                                {pageNum}
+                              </Text>
+                            </TouchableOpacity>
+                          ))}
+                        </View>
+
+                        <TouchableOpacity
+                          style={[
+                            styles.pageNavBtn,
+                            bundlePagination.currentPage >= bundlePagination.totalPages && styles.pageNavBtnDisabled,
+                          ]}
+                          onPress={() => {
+                            if (bundlePagination.currentPage < bundlePagination.totalPages) {
+                              setBundleCurrentPage((p) => p + 1);
+                              scrollToTop();
+                            }
+                          }}
+                          disabled={bundlePagination.currentPage >= bundlePagination.totalPages}
+                        >
+                          <Text
+                            style={[
+                              styles.pageNavBtnText,
+                              bundlePagination.currentPage >= bundlePagination.totalPages && styles.pageNavBtnTextDisabled,
+                            ]}
+                          >
+                            Next
+                          </Text>
+                          <ChevronRight
+                            color={
+                              bundlePagination.currentPage >= bundlePagination.totalPages
+                                ? colors.neutral.gray400
+                                : colors.secondary.DEFAULT
+                            }
+                            size={16}
+                          />
+                        </TouchableOpacity>
+                      </View>
+                    )}
                   </View>
-                ))
+                </>
               )}
             </>
           )}
@@ -973,6 +1197,21 @@ export default function LearnScreen() {
         onSuccess={() => {
           setActivePaymentRequest(null);
           fetchUserCourses();
+        }}
+      />
+
+      {/* Dedicated Course Bundle Details & Career Pathway Modal */}
+      <BundleDetailsModal
+        visible={bundleDetailsVisible}
+        bundle={selectedDetailsBundle}
+        onClose={() => {
+          setBundleDetailsVisible(false);
+          setSelectedDetailsBundle(null);
+        }}
+        onEnroll={(bundleId, trackId) => {
+          setBundleDetailsVisible(false);
+          setSelectedDetailsBundle(null);
+          handleOpenWizard(undefined, trackId || bundleId);
         }}
       />
     </View>
@@ -1446,6 +1685,18 @@ const styles = StyleSheet.create({
     color: colors.tertiary.DEFAULT,
     fontWeight: "bold",
   },
+  courseHeaderRightActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  courseTopShareBtn: {
+    padding: 6,
+    borderRadius: 8,
+    backgroundColor: colors.neutral.gray100,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   ratingBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -1659,6 +1910,27 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     fontSize: 12,
   },
+  courseFooterActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  courseShareBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.neutral.gray300,
+    backgroundColor: colors.neutral.white,
+  },
+  courseShareBtnText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.secondary.DEFAULT,
+  },
   bundleBanner: {
     flexDirection: "row",
     alignItems: "center",
@@ -1689,13 +1961,34 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.neutral.gray200,
   },
+  bundleHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  bundleShareBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 6,
+    backgroundColor: "#eff6ff",
+    borderWidth: 1,
+    borderColor: "#bfdbfe",
+  },
+  bundleShareBtnText: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: colors.secondary.DEFAULT,
+  },
   bundleDiscountBadge: {
     backgroundColor: colors.tertiary.DEFAULT,
     paddingVertical: 3,
     paddingHorizontal: 8,
     borderRadius: 6,
     alignSelf: "flex-start",
-    marginBottom: 8,
   },
   bundleDiscountText: {
     color: colors.neutral.white,
@@ -1727,6 +2020,24 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     gap: 6,
     marginBottom: 10,
+  },
+  includedHeaderRow: {
+    marginBottom: 2,
+  },
+  toggleBundlePreviewBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    paddingVertical: 6,
+    marginTop: 4,
+    borderTopWidth: 1,
+    borderTopColor: colors.neutral.gray200,
+  },
+  toggleBundlePreviewText: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: colors.secondary.DEFAULT,
   },
   includedLabel: {
     fontSize: 11,
@@ -1796,6 +2107,97 @@ const styles = StyleSheet.create({
     color: colors.neutral.white,
     fontWeight: "bold",
     fontSize: 12,
+  },
+  bundleFooterActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  bundleDetailsBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.secondary.DEFAULT,
+    backgroundColor: colors.neutral.white,
+  },
+  bundleDetailsBtnText: {
+    color: colors.secondary.DEFAULT,
+    fontWeight: "bold",
+    fontSize: 12,
+  },
+  paginationContainer: {
+    backgroundColor: colors.neutral.white,
+    borderRadius: 14,
+    padding: 14,
+    marginTop: 4,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: colors.neutral.gray200,
+    alignItems: "center",
+    gap: 12,
+  },
+  paginationSummaryText: {
+    fontSize: 12,
+    color: colors.neutral.gray500,
+    fontWeight: "500",
+  },
+  paginationNavRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    width: "100%",
+  },
+  pageNavBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.neutral.gray300,
+    backgroundColor: colors.neutral.white,
+  },
+  pageNavBtnDisabled: {
+    borderColor: colors.neutral.gray200,
+    backgroundColor: colors.neutral.gray50,
+  },
+  pageNavBtnText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.secondary.DEFAULT,
+  },
+  pageNavBtnTextDisabled: {
+    color: colors.neutral.gray400,
+  },
+  pagePillsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  pageNumberPill: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.neutral.gray100,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pageNumberPillActive: {
+    backgroundColor: colors.secondary.DEFAULT,
+  },
+  pageNumberText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.neutral.gray700,
+  },
+  pageNumberTextActive: {
+    color: colors.neutral.white,
+    fontWeight: "bold",
   },
   emptyLmsCard: {
     backgroundColor: colors.neutral.white,

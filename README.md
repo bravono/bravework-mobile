@@ -251,10 +251,47 @@ To start the applications locally:
 
 ---
 
+## Course & Bundle Sharing, Dedicated Details Modal & Bundle Pagination
+
+### 1. Native Course and Bundle Sharing
+- **`shareUtils.ts`** (`apps/workspace-app/utils/shareUtils.ts`):
+  - **`getCourseSharePayload`**: Constructs clean social share payloads directing students to dedicated web course endpoints (`https://braveworkstudio.com/academy/courses/[courseId]`).
+  - **`getBundleSharePayload`**: Constructs rich share messages including course count, value proposition, and dedicated bundle detail URLs (`https://braveworkstudio.com/academy/bundles/[bundleId]`).
+  - **`shareCourse` & `shareBundle`**: Invokes native OS share sheets on iOS and Android via pluggable `NativeShareExecutor`.
+- **Course Card Integration** (`apps/workspace-app/app/(tabs)/learn.tsx`):
+  - Direct share trigger icon button in course card top right header.
+  - Secondary share button in course card footer alongside tuition and enrollment actions.
+
+### 2. Dedicated Bundle Details Modal
+- **`BundleDetailsModal`** (`apps/workspace-app/components/academy/BundleDetailsModal.tsx`):
+  - Dedicated full-sheet modal presenting complete pathway information.
+  - Discount badges, comprehensive multi-currency pricing (NGN, USD), and bundle savings calculation.
+  - Interactive hardware rental add-on option offering 10% off high-end PC workstations during the cohort.
+  - Full curriculum step-by-step course breakdown with durations, software tools, and module outlines.
+  - Career outcomes checklist and direct native share action.
+  - Direct enrollment initiation triggering the multi-stage cohort application wizard.
+
+### 3. Bundle Page Pagination & Course Preview Limits
+- **Pagination Engine (`paginateItems`)**:
+  - Paginates composed career bundles with `BUNDLES_PER_PAGE = 4`.
+  - Accessible pagination controls: Previous, page number pills, Next, and summary status.
+  - Automatic page reset to 1 upon search query input or category filter selection.
+- **Bundle Card Course Preview Limits**:
+  - Limits initial course list to `COURSES_PER_BUNDLE_PREVIEW = 3` courses per bundle card.
+  - Expandable toggle button displaying remaining course count (`+X more courses (Show all)` / `Show Fewer Courses`).
+
+---
+
 ## Test Suite Execution
 
+### 1. Automated Tests
 Run automated unit and integration tests across all packages and mobile applications:
 ```bash
 npm test
 ```
+
+### 2. Manual Testing Plan
+For comprehensive end-to-end manual verification across all modules, screens, payment flows, and edge cases, consult the dedicated guide:
+- **[Manual Testing Plan](file:///c:/Users/USER/bravework-mobile/MANUAL_TESTING_PLAN.md)**: Exhaustive step-by-step procedures covering authentication, intent-driven routing, Studio orders and deliverables, Academy LMS classroom and certificates, hardware rentals and escrow inspections, digital wallet payouts, Starlink Wi-Fi passes, offline caching, and the Kids multilingual learning adventure.
+
 
