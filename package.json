@@ -17,15 +17,19 @@
     "build": "turbo run build"
   },
   "overrides": {
-    "react": "19.1.0",
-    "react-dom": "19.1.0",
-    "@types/react": "~19.1.0"
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "@types/react": "~19.2.0"
   },
   "devDependencies": {
-    "turbo": "^1.10.0"
+    "turbo": "^1.10.0",
+    "@types/react": "~19.2.0",
+    "typescript": "~6.0.3"
   },
   "dependencies": {
-    "expo": "^54.0.37",
-    "expo-constants": "^18.0.14"
+    "expo": "^57.0.33",
+    "expo-constants": "~57.0.24",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
   }
 }

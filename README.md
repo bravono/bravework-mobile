@@ -50,7 +50,7 @@ Used for the **Bravework Kids** animated lessons and roadmaps.
 
 ## 🚀 Quick Start Guide
 
-This project is configured for **Expo SDK 54** (React Native 0.81, React 19).
+This project is configured for **Expo SDK 57** (React Native 0.86.3, React 19.2.3).
 
 ### 1. Installation
 Install workspace dependencies at the root of the project (uses React 19 overrides):
