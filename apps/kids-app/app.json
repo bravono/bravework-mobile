@@ -2,7 +2,6 @@
   "expo": {
     "name": "Bravework Kids",
     "slug": "bravework-kids",
-    "newArchEnabled": false,
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
