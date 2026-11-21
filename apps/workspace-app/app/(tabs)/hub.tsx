@@ -900,7 +900,7 @@ const styles = StyleSheet.create({
   snackPrice: {
     fontSize: 13,
     fontWeight: "bold",
-    color: colors.neutral.900 || colors.neutral.gray900,
+    color: colors.neutral.gray900,
     marginTop: 4,
   },
   snackOrderButton: {
