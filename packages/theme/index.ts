@@ -2,6 +2,9 @@
  * Shared Design System Theme Tokens for Bravework Mobile Apps
  */
 
+export { BraveworkLogo } from "./Logo";
+export type { LogoVariant } from "./Logo";
+
 export const colors = {
   // Professional Brand Theme (Workspace App)
   primary: {

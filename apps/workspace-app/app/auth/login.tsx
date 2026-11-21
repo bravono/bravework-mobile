@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { Eye, EyeOff } from "lucide-react-native";
 import { useAuth } from "../../context/auth";
-import { colors } from "@bravework/theme";
+import { colors, BraveworkLogo } from "@bravework/theme";
 import { useRouter } from "expo-router";
 
 export default function LoginScreen() {
@@ -74,7 +74,9 @@ export default function LoginScreen() {
     >
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.card}>
-          <Text style={styles.logoText}>Bravework Studio</Text>
+          <View style={styles.logoContainer}>
+            <BraveworkLogo variant="green" size={72} />
+          </View>
           <Text style={styles.title}>Welcome Back</Text>
           <Text style={styles.subtitle}>
             {pendingAction
@@ -194,13 +196,9 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 4,
   },
-  logoText: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: colors.primary.DEFAULT,
-    textTransform: "uppercase",
+  logoContainer: {
+    alignItems: "center",
     marginBottom: 8,
-    textAlign: "center",
   },
   title: {
     fontSize: 24,

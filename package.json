@@ -23,5 +23,9 @@
   },
   "devDependencies": {
     "turbo": "^1.10.0"
+  },
+  "dependencies": {
+    "expo": "^54.0.37",
+    "expo-constants": "^18.0.14"
   }
 }

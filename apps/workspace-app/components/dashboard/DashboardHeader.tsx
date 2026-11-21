@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Image } from "react-native";
-import { colors } from "@bravework/theme";
+import { colors, BraveworkLogo } from "@bravework/theme";
 import { Bell, ShieldCheck, User } from "lucide-react-native";
 import { UserProfile } from "../../types/dashboard";
 
@@ -46,6 +46,8 @@ export default function DashboardHeader({
           </Text>
         </View>
       </TouchableOpacity>
+
+      <BraveworkLogo variant="white" size={36} style={styles.headerLogo} />
 
       <TouchableOpacity
         style={styles.bellButton}
@@ -135,6 +137,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
+  },
+  headerLogo: {
+    opacity: 0.9,
   },
   unreadBadge: {
     position: "absolute",

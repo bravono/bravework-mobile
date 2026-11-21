@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { Eye, EyeOff } from "lucide-react-native";
 import { useAuth } from "../../context/auth";
-import { colors } from "@bravework/theme";
+import { colors, BraveworkLogo } from "@bravework/theme";
 import { useRouter } from "expo-router";
 
 export default function KidsLoginScreen() {
@@ -74,7 +74,9 @@ export default function KidsLoginScreen() {
     >
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.card}>
-          <Text style={styles.logoText}>Bravework Kids</Text>
+          <View style={styles.logoContainer}>
+            <BraveworkLogo variant="green" size={72} />
+          </View>
           <Text style={styles.title}>Parent Login Zone</Text>
           <Text style={styles.subtitle}>
             {pendingAction
@@ -199,13 +201,9 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginBottom: 8,
   },
-  logoText: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: colors.kids.accent,
-    textTransform: "uppercase",
+  logoContainer: {
+    alignItems: "center",
     marginBottom: 8,
-    textAlign: "center",
   },
   title: {
     fontSize: 24,
