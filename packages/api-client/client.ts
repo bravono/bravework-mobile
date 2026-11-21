@@ -358,10 +358,6 @@ export class ApiClient {
     return this.request<any[]>("/api/orders");
   }
 
-  async getOrderDetails(orderId: number) {
-    return this.request<any>(`/api/orders/${orderId}`);
-  }
-
   // Rentals Marketplace requests
   async getRentals(filters?: Record<string, string>) {
     const query = filters ? `?${new URLSearchParams(filters).toString()}` : "";
