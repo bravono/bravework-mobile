@@ -75,7 +75,7 @@ export default function KidsLoginScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.card}>
           <View style={styles.logoContainer}>
-            <BraveworkLogo variant="green" size={72} />
+            <BraveworkLogo variant="green" size={96} />
           </View>
           <Text style={styles.title}>Parent Login Zone</Text>
           <Text style={styles.subtitle}>

@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router";
 import React from "react";
-import { colors } from "@bravework/theme";
+import { Platform } from "react-native";
+import { colors, BraveworkLogo } from "@bravework/theme";
 import { Home, BookOpen, Laptop, Users, Lock } from "lucide-react-native";
 
 export default function TabLayout() {
@@ -20,12 +21,10 @@ export default function TabLayout() {
           backgroundColor: colors.kids.bg,
           borderBottomWidth: 4,
           borderBottomColor: colors.kids.pinkLight,
+          height: Platform.OS === "ios" ? 104 : 76,
         },
+        headerTitleAlign: "center",
         headerTintColor: colors.neutral.black,
-        headerTitleStyle: {
-          fontWeight: "900",
-          fontSize: 22,
-        },
       }}
     >
       <Tabs.Screen
@@ -33,7 +32,7 @@ export default function TabLayout() {
         options={{
           title: "Home",
           tabBarIcon: ({ color, size }) => <Home color={color} size={size + 4} />,
-          headerTitle: "Bravework Kids",
+          headerTitle: () => <BraveworkLogo variant="green" size={56} />,
         }}
       />
       <Tabs.Screen
@@ -41,7 +40,7 @@ export default function TabLayout() {
         options={{
           title: "Learn",
           tabBarIcon: ({ color, size }) => <BookOpen color={color} size={size + 4} />,
-          headerTitle: "Learning Adventure",
+          headerTitle: () => <BraveworkLogo variant="green" size={56} />,
         }}
       />
       <Tabs.Screen
@@ -49,7 +48,7 @@ export default function TabLayout() {
         options={{
           title: "Rentals",
           tabBarIcon: ({ color, size }) => <Laptop color={color} size={size + 4} />,
-          headerTitle: "Creative Rentals",
+          headerTitle: () => <BraveworkLogo variant="green" size={56} />,
         }}
       />
       <Tabs.Screen
@@ -57,7 +56,7 @@ export default function TabLayout() {
         options={{
           title: "Hub",
           tabBarIcon: ({ color, size }) => <Users color={color} size={size + 4} />,
-          headerTitle: "Kids Creative Hub",
+          headerTitle: () => <BraveworkLogo variant="green" size={56} />,
         }}
       />
       <Tabs.Screen
@@ -65,7 +64,7 @@ export default function TabLayout() {
         options={{
           title: "Parents",
           tabBarIcon: ({ color, size }) => <Lock color={color} size={size + 4} />,
-          headerTitle: "Parents Dashboard",
+          headerTitle: () => <BraveworkLogo variant="green" size={56} />,
         }}
       />
     </Tabs>

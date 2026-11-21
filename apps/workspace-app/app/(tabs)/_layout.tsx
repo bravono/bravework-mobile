@@ -1,7 +1,7 @@
 import { Tabs } from "expo-router";
 import React from "react";
-import { View } from "react-native";
-import { colors } from "@bravework/theme";
+import { View, Platform } from "react-native";
+import { colors, BraveworkLogo } from "@bravework/theme";
 import {
   LayoutDashboard,
   Briefcase,
@@ -25,11 +25,10 @@ export default function TabLayout() {
         },
         headerStyle: {
           backgroundColor: colors.secondary.DEFAULT,
+          height: Platform.OS === "ios" ? 104 : 76,
         },
+        headerTitleAlign: "center",
         headerTintColor: colors.neutral.white,
-        headerTitleStyle: {
-          fontWeight: "bold",
-        },
       }}
     >
       {/* 1. Studio */}
@@ -37,7 +36,7 @@ export default function TabLayout() {
         name="studio"
         options={{
           title: "Studio",
-          headerTitle: "Bravework Studio",
+          headerTitle: () => <BraveworkLogo variant="white" size={56} />,
           tabBarIcon: ({ color, size }) => (
             <Briefcase color={color} size={size} />
           ),
@@ -49,7 +48,7 @@ export default function TabLayout() {
         name="learn"
         options={{
           title: "Academy",
-          headerTitle: "Bravework Academy",
+          headerTitle: () => <BraveworkLogo variant="white" size={56} />,
           tabBarIcon: ({ color, size }) => (
             <GraduationCap color={color} size={size} />
           ),
@@ -61,7 +60,7 @@ export default function TabLayout() {
         name="rentals"
         options={{
           title: "Rentals",
-          headerTitle: "Rentals Marketplace",
+          headerTitle: () => <BraveworkLogo variant="white" size={56} />,
           tabBarIcon: ({ color, size }) => (
             <Laptop color={color} size={size} />
           ),
@@ -73,7 +72,7 @@ export default function TabLayout() {
         name="hub"
         options={{
           title: "Hub & Wi-Fi",
-          headerTitle: "Bravework Hub & Lounge",
+          headerTitle: () => <BraveworkLogo variant="white" size={56} />,
           tabBarIcon: ({ color, size }) => (
             <Wifi color={color} size={size} />
           ),

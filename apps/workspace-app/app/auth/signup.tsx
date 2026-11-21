@@ -122,7 +122,7 @@ export default function WorkspaceSignUpScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.card}>
           <View style={styles.logoContainer}>
-            <BraveworkLogo variant="green" size={72} />
+            <BraveworkLogo variant="green" size={96} />
           </View>
           <Text style={styles.title}>
             {step === "FORM" ? "Create Account" : "Verify Your Account"}

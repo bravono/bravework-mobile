@@ -18,7 +18,10 @@ const LOGO_SOURCES: Record<LogoVariant, ReturnType<typeof require>> = {
   white: require("./assets/logo-white.png"),
 };
 
-interface BraveworkLogoProps {
+// Exact aspect ratio of the official 130x150 logo asset
+const LOGO_ASPECT_RATIO = 130 / 150;
+
+export interface BraveworkLogoProps {
   variant?: LogoVariant;
   size?: number;
   style?: StyleProp<ImageStyle>;
@@ -29,10 +32,19 @@ export function BraveworkLogo({
   size = 80,
   style,
 }: BraveworkLogoProps) {
+  const calculatedWidth = Math.round(size * LOGO_ASPECT_RATIO);
+
   return (
     <Image
       source={LOGO_SOURCES[variant]}
-      style={[{ width: size, height: size, resizeMode: "contain" }, style]}
+      style={[
+        {
+          width: calculatedWidth,
+          height: size,
+          resizeMode: "contain",
+        },
+        style,
+      ]}
       accessibilityLabel="Bravework Studio logo"
     />
   );

@@ -3,7 +3,7 @@
  */
 
 export { BraveworkLogo } from "./Logo";
-export type { LogoVariant } from "./Logo";
+export type { LogoVariant, BraveworkLogoProps } from "./Logo";
 
 export const colors = {
   // Professional Brand Theme (Workspace App)

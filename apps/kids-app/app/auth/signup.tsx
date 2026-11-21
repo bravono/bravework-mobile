@@ -118,7 +118,7 @@ export default function KidsSignUpScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.card}>
           <View style={styles.logoContainer}>
-            <BraveworkLogo variant="green" size={72} />
+            <BraveworkLogo variant="green" size={96} />
           </View>
           <Text style={styles.title}>
             {step === "FORM" ? "Parent Registration" : "Enter Verification Code"}

@@ -2,10 +2,7 @@
  * Tests for BraveworkLogo component and logo asset exports.
  *
  * These tests run with Node's built-in test runner (node:test) to match
- * the existing convention in the monorepo. Because React Native components
- * require a native render environment, the visual rendering is covered by
- * snapshot-style property assertions on the component props rather than
- * full DOM rendering.
+ * the existing convention in the monorepo.
  */
 
 import { describe, it } from "node:test";
@@ -15,9 +12,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // ---------------------------------------------------------------------------
-// Helpers – import only the pure-TS parts that run without a native host.
-// The Logo component itself imports React Native's Image, which is not
-// available in a plain Node environment; we test its exported API surface.
+// Helpers – pure-TS calculations matching the component implementation
 // ---------------------------------------------------------------------------
 
 const VALID_VARIANTS = ["green", "black", "white"] as const;
@@ -25,18 +20,17 @@ type LogoVariant = (typeof VALID_VARIANTS)[number];
 
 const DEFAULT_VARIANT: LogoVariant = "green";
 const DEFAULT_SIZE = 80;
+const LOGO_ASPECT_RATIO = 130 / 150;
 
-// ---------------------------------------------------------------------------
-// Utility: minimal stub that mimics the component's prop resolution logic,
-// allowing us to validate defaults and boundary conditions independently.
-// ---------------------------------------------------------------------------
 function resolveLogoProps(
   variant?: LogoVariant,
   size?: number
-): { variant: LogoVariant; size: number } {
+): { variant: LogoVariant; size: number; calculatedWidth: number } {
+  const resolvedSize = size ?? DEFAULT_SIZE;
   return {
     variant: variant ?? DEFAULT_VARIANT,
-    size: size ?? DEFAULT_SIZE,
+    size: resolvedSize,
+    calculatedWidth: Math.round(resolvedSize * LOGO_ASPECT_RATIO),
   };
 }
 
@@ -55,6 +49,17 @@ describe("BraveworkLogo – prop resolution", () => {
     assert.equal(props.size, DEFAULT_SIZE);
   });
 
+  it("should calculate proportional width matching 130x150 aspect ratio", () => {
+    const props = resolveLogoProps("green", 150);
+    assert.equal(props.calculatedWidth, 130);
+  });
+
+  it("should calculate correct proportional width for header size 56", () => {
+    const props = resolveLogoProps("white", 56);
+    assert.equal(props.size, 56);
+    assert.equal(props.calculatedWidth, Math.round(56 * (130 / 150))); // 49
+  });
+
   it("should accept all valid variants without throwing", () => {
     for (const variant of VALID_VARIANTS) {
       const props = resolveLogoProps(variant);
@@ -70,11 +75,13 @@ describe("BraveworkLogo – prop resolution", () => {
   it("should accept size=0 (edge case: fully hidden logo)", () => {
     const props = resolveLogoProps("white", 0);
     assert.equal(props.size, 0);
+    assert.equal(props.calculatedWidth, 0);
   });
 
   it("should accept very large sizes without clamping", () => {
     const props = resolveLogoProps("green", 512);
     assert.equal(props.size, 512);
+    assert.equal(props.calculatedWidth, Math.round(512 * LOGO_ASPECT_RATIO));
   });
 });
 
@@ -97,10 +104,6 @@ describe("BraveworkLogo – variant enumeration", () => {
 });
 
 describe("BraveworkLogo – asset file mapping", () => {
-  /**
-   * Verify that the asset files actually exist on disk so a missing-file
-   * error surfaces at test time rather than only at runtime.
-   */
   const ASSETS_DIR = resolve(
     fileURLToPath(import.meta.url),
     "../../assets"

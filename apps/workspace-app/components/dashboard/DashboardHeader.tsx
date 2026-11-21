@@ -47,7 +47,7 @@ export default function DashboardHeader({
         </View>
       </TouchableOpacity>
 
-      <BraveworkLogo variant="white" size={36} style={styles.headerLogo} />
+      <BraveworkLogo variant="white" size={52} style={styles.headerLogo} />
 
       <TouchableOpacity
         style={styles.bellButton}

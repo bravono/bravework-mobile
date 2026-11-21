@@ -37,9 +37,22 @@ Used for the **Bravework Kids** animated lessons and roadmaps.
 | **Kids Orange** | `colors.kids.orange` | `#F97316` | 🟧 `[#F97316]` | Timeline nodes and badges |
 | **Kids Pink Light** | `colors.kids.pinkLight`| `#FCE7F3` | 🟪 `[#FCE7F3]` | Playful borders and highlights |
 
+### 3. Official Brand Logo System
+The official Bravework Studio shield logo (with embedded "Bravework Studio" typography) is exported as a reusable component from `packages/theme`:
+- Component: `BraveworkLogo`
+- Available variants:
+  - `green`: Primary green logo on transparent background (for light surfaces, cards, and auth screens)
+  - `black`: Monochrome black logo on transparent background
+  - `white`: White logo on transparent background (for navy/dark header bars)
+- Header Integration across all tabs:
+  - `apps/workspace-app/app/(tabs)/_layout.tsx`: Every tab (Studio, Academy, Rentals, Hub & Lounge) centers `<BraveworkLogo variant="white" size={56} />` with expanded header height (76dp Android / 104pt iOS) ensuring the embedded brand text is crisp and clear.
+  - `apps/workspace-app/components/dashboard/DashboardHeader.tsx`: Renders `<BraveworkLogo variant="white" size={52} />` in the top user status bar.
+  - `apps/kids-app/app/(tabs)/_layout.tsx`: Every tab (Kids, Learn, Rentals, Kids Hub, Parents) centers `<BraveworkLogo variant="green" size={56} />`.
+  - Auth screens: Auth cards render `<BraveworkLogo variant="green" size={96} />` for prominent legibility.
+
 ---
 
-## 📂 Repository Workspaces
+## Repository Workspaces
 
 *   **`apps/workspace-app`**: The main Expo App containing the Creative orders module, LMS Academy view, and rentals page.
 *   **`apps/kids-app`**: The Expo App containing kids video player resources.
