@@ -63,7 +63,7 @@ The official Bravework Studio shield logo (with embedded "Bravework Studio" typo
 
 ## 🚀 Quick Start Guide
 
-This project is configured for **Expo SDK 57** (React Native 0.86.3, React 19.2.3).
+This project is configured for **Expo SDK 58** (React Native 0.88.1, React 19.3.0).
 
 ### 1. Installation
 Install workspace dependencies at the root of the project (uses React 19 overrides):
