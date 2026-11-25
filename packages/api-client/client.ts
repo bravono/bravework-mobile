@@ -12,6 +12,9 @@ export interface ApiClientConfig {
   getToken?: () => Promise<string | null>;
 }
 
+// Data contracts and normalizers for the database-backed screens.
+export * from "./contracts";
+
 export interface ProductCategory {
   category_id: number;
   category_name: string;
@@ -405,6 +408,45 @@ export class ApiClient {
     return this.request<any[]>("/api/kids/episodes");
   }
 
+  // Kids child profiles (multi-child family account) — persisted in the database
+  async getKidsProfiles(): Promise<any[]> {
+    return this.request<any[]>("/api/user/kids/profiles");
+  }
+
+  async createKidsProfile(data: {
+    name: string;
+    ageGroup?: string;
+    avatar?: string;
+    preferredLanguage?: string;
+  }): Promise<any> {
+    return this.request<any>("/api/user/kids/profiles", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateKidsProfile(profileId: string, data: Record<string, any>): Promise<any> {
+    return this.request<any>(`/api/user/kids/profiles/${profileId}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+
+  // Kids community showcase (projects published by young creators)
+  async getKidsProjects(): Promise<any[]> {
+    return this.request<any[]>("/api/kids/projects");
+  }
+
+  // Academy alumni & featured student work (published from the admin dashboard)
+  async getAcademyAlumni(): Promise<any[]> {
+    return this.request<any[]>("/api/academy/alumni");
+  }
+
+  // Featured studio portfolio work
+  async getStudioFeaturedWork(): Promise<any[]> {
+    return this.request<any[]>("/api/studio/portfolio");
+  }
+
   // Hub Wi-Fi & Physical Lounge requests
   async getWifiStatus(macAddress?: string) {
     const query = macAddress ? `?mac=${encodeURIComponent(macAddress)}` : "";
@@ -463,6 +505,53 @@ export class ApiClient {
 
   async getHubSnacks() {
     return this.request<{ success: boolean; items: any[] }>("/api/hub/snacks");
+  }
+
+  // Standalone Starlink Wi-Fi passes (admin-managed in the Hub)
+  async getHubWifiPasses() {
+    return this.request<{ success: boolean; passes: any[] }>("/api/hub/wifi-passes");
+  }
+
+  async createHubWifiPass(data: Record<string, any>): Promise<any> {
+    return this.request<any>("/api/hub/wifi-passes", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateHubWifiPass(passId: number | string, data: Record<string, any>): Promise<any> {
+    return this.request<any>(`/api/hub/wifi-passes/${passId}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  // Lounge refreshments (admin-managed in the Hub)
+  async createHubSnack(data: Record<string, any>): Promise<any> {
+    return this.request<any>("/api/hub/snacks", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateHubSnack(itemId: number | string, data: Record<string, any>): Promise<any> {
+    return this.request<any>(`/api/hub/snacks/${itemId}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  }
+
+  // Buy a standalone Wi-Fi pass (after Paystack / wallet checkout)
+  async purchaseWifiPass(data: { passId: number | string; macAddress?: string; userId?: number }) {
+    return this.request<{
+      success: boolean;
+      voucherCode?: string;
+      durationMinutes?: number;
+      message: string;
+    }>("/api/hub/wifi/purchase-pass", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   }
 
   async createHubOrder(data: {
