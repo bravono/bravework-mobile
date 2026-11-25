@@ -7,7 +7,6 @@ import {
   ACADEMY_SCHEDULE_OPTIONS,
   ACADEMY_PAYMENT_OPTIONS,
   TUITION_PRESETS_BY_CURRENCY,
-  ACADEMY_ALUMNI_SHOWCASE,
   normalizeBackendCourse,
   composeBundlesFromCourses,
   filterAcademyCourses,
@@ -112,19 +111,6 @@ describe("Academy Data Catalog and Configuration", () => {
       assert.ok(TUITION_PRESETS_BY_CURRENCY.USD.length > 0);
       assert.ok(TUITION_PRESETS_BY_CURRENCY.GBP.length > 0);
       assert.ok(TUITION_PRESETS_BY_CURRENCY.EUR.length > 0);
-    });
-  });
-
-  describe("ACADEMY_ALUMNI_SHOWCASE", () => {
-    it("should provide student showcase projects", () => {
-      assert.ok(ACADEMY_ALUMNI_SHOWCASE.length >= 3);
-      for (const alum of ACADEMY_ALUMNI_SHOWCASE) {
-        assert.ok(alum.studentName.length > 0);
-        assert.ok(alum.projectTitle.length > 0);
-        assert.ok(alum.courseName.length > 0);
-        assert.ok(alum.tools.length > 0);
-        assert.ok(alum.achievement.length > 0);
-      }
     });
   });
 

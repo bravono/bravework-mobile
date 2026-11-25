@@ -60,6 +60,8 @@ export interface AcademyCourseDefinition {
   childCourseIds?: (string | number)[];
   thumbnailUrl?: string;
   isForKids?: boolean;
+  /** Web course page, when the database row carries one. */
+  detailsUrl?: string;
 }
 
 export interface AcademyBundleDefinition {
@@ -3603,42 +3605,6 @@ export const ACADEMY_CAREER_TRACKS: AcademyCareerTrack[] = [
       "Tryotek & Bravework Portfolio Award"
     ]
   }
-];
-
-export const ACADEMY_ALUMNI_SHOWCASE: AcademyAlumniProject[] = [
-  {
-    id: "alum-1",
-    studentName: "Kelechi Eze",
-    projectTitle: "Neo-Lagos 2085 Cyberpunk Cinematic",
-    courseName: "Unreal Engine + AI Professional Production",
-    year: "2025",
-    description:
-      "Created an award-winning real-time futuristic Lagos cityscape featuring custom modular architecture, Lumen neon lighting, and rainy atmosphere.",
-    tools: ["Unreal Engine 5", "Blender", "DaVinci Resolve"],
-    achievement: "Hired as Technical Environment Artist at Global CGI Studio",
-  },
-  {
-    id: "alum-2",
-    studentName: "Fatima Aliyu",
-    projectTitle: "African Ankara 3D Garment Collection",
-    courseName: "3D Fashion Visualization for Designers",
-    year: "2025",
-    description:
-      "Built production-ready 3D Ankara fashion lookbooks, featuring custom cloth dynamics, dramatic runway lighting, and client 360-degree animations.",
-    tools: ["Blender", "Cloth Simulation", "EEVEE Next"],
-    achievement: "Featured at Digital Fashion Innovation Showcase",
-  },
-  {
-    id: "alum-3",
-    studentName: "Samuel Adeleke",
-    projectTitle: "Logistics SaaS & AI Agent System",
-    courseName: "AI-Augmented Full-Stack Mastery",
-    year: "2026",
-    description:
-      "Engineered an offline-first fleet tracking mobile app and responsive web dashboard with automated Paystack invoicing and route optimization.",
-    tools: ["React Native", "Next.js", "TypeScript", "PostgreSQL", "Ollama"],
-    achievement: "Raised seed funding for local logistics platform",
-  },
 ];
 
 export function cleanSanitizedString(val: any): string {
