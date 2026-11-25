@@ -22,6 +22,13 @@ export interface OfflineAction {
 
 export const CACHE_KEYS = {
   ACADEMY_COURSES: "bws_cache_academy_courses",
+  ACADEMY_ALUMNI: "bws_cache_academy_alumni",
+  STUDIO_FEATURED_WORK: "bws_cache_studio_featured_work",
+  HUB_WIFI_PASSES: "bws_cache_hub_wifi_passes",
+  KIDS_COURSES: "bws_cache_kids_courses",
+  KIDS_PROJECTS: "bws_cache_kids_projects",
+  KIDS_PROFILES: "bws_cache_kids_profiles",
+  KIDS_RENTALS: "bws_cache_kids_rentals",
   USER_COURSES: "bws_cache_user_courses",
   COURSE_PROGRESS_PREFIX: "bws_cache_course_progress_",
   RENTALS_CATALOG: "bws_cache_rentals_catalog",
