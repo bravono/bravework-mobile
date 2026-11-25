@@ -278,49 +278,6 @@ export const STUDIO_SERVICES_CATALOG: StudioServiceDefinition[] = [
   },
 ];
 
-export const STUDIO_PORTFOLIO_ITEMS: StudioPortfolioItem[] = [
-  {
-    id: "port-1",
-    title: "Vidlify On-Demand Streaming",
-    category: "Software Development",
-    client: "Bravework Studio",
-    year: "2025",
-    description:
-      "Full-stack video rental and streaming platform built with Next.js, Node.js, and MongoDB, featuring dynamic sorting and secure checkout.",
-    tools: ["Next.js", "TypeScript", "Tailwind CSS", "MongoDB"],
-  },
-  {
-    id: "port-2",
-    title: "Die Franken Historical 3D World",
-    category: "3D Modeling & Animation",
-    client: "Visual Storytelling GmbH",
-    year: "2024",
-    description:
-      "Historical architectural reconstruction of the Eschenheimer Tor and Irminsul battle map rendered in Unreal Engine 5.",
-    tools: ["Blender", "Unreal Engine 5", "DaVinci Resolve"],
-  },
-  {
-    id: "port-3",
-    title: "Passport Legend Global Residency",
-    category: "Software Development",
-    client: "Passport Legend",
-    year: "2026",
-    description:
-      "Multilingual web application simplifying citizenship and residency pathways with dynamic legal resource calculators.",
-    tools: ["React", "Next.js", "TypeScript", "Tailwind CSS"],
-  },
-  {
-    id: "port-4",
-    title: "Medihoppr Rapid Delivery CGI",
-    category: "VFX & Commercial CGI",
-    client: "Medihoppr",
-    year: "2023",
-    description:
-      "Hyper-local commercial animation showcasing rapid neighborhood delivery with dynamic 3D motion design and character animation.",
-    tools: ["Blender", "DaVinci Resolve", "SheepIt"],
-  },
-];
-
 export const BUDGET_PRESETS_BY_CURRENCY: Record<string, string[]> = {
   NGN: ["₦250k - ₦500k", "₦500k - ₦1.5M", "₦1.5M - ₦3M", "₦3M - ₦6M", "₦6M+"],
   USD: ["$250 - $500", "$500 - $1,500", "$1,500 - $3,000", "$3,000 - $6,000", "$6,000+"],

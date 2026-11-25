@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   STUDIO_SERVICES_CATALOG,
   STUDIO_TIMELINE_OPTIONS,
-  STUDIO_PORTFOLIO_ITEMS,
   BUDGET_PRESETS_BY_CURRENCY,
 } from "../utils/studioData";
 
@@ -83,22 +82,4 @@ describe("Studio Data Catalog and Configuration", () => {
     });
   });
 
-  describe("STUDIO_PORTFOLIO_ITEMS", () => {
-    it("should include key production case studies", () => {
-      assert.ok(STUDIO_PORTFOLIO_ITEMS.length >= 3);
-      const titles = STUDIO_PORTFOLIO_ITEMS.map((p) => p.title);
-      assert.ok(titles.some((t) => t.includes("Vidlify")));
-      assert.ok(titles.some((t) => t.includes("Die Franken")));
-      assert.ok(titles.some((t) => t.includes("Passport Legend")));
-    });
-
-    it("should list tools and client info for every portfolio piece", () => {
-      for (const item of STUDIO_PORTFOLIO_ITEMS) {
-        assert.ok(item.client.length > 0);
-        assert.ok(item.year.length > 0);
-        assert.ok(item.tools.length > 0);
-        assert.ok(item.description.length > 0);
-      }
-    });
-  });
 });
