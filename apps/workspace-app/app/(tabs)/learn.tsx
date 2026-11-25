@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   StyleSheet,
   Text,
@@ -10,6 +10,8 @@ import {
   ActivityIndicator,
   Alert,
   Share,
+  Linking,
+  type ScrollViewInstance,
 } from "react-native";
 import { colors } from "@bravework/theme";
 import { useAuth } from "../../context/auth";
@@ -117,8 +119,10 @@ export default function LearnScreen() {
   const [selectedDetailsBundle, setSelectedDetailsBundle] = useState<AcademyBundleDefinition | null>(null);
   const [bundleDetailsVisible, setBundleDetailsVisible] = useState<boolean>(false);
 
-  // Dynamic Course Catalog & Composed Bundles from Backend
-  const [coursesCatalog, setCoursesCatalog] = useState<AcademyCourseDefinition[]>(ACADEMY_COURSES_CATALOG);
+  // Dynamic Course Catalog & Composed Bundles from Backend (Segregated to adult courses only)
+  const [coursesCatalog, setCoursesCatalog] = useState<AcademyCourseDefinition[]>(() =>
+    ACADEMY_COURSES_CATALOG.filter((c) => !c.isForKids)
+  );
   const [composedBundles, setComposedBundles] = useState<AcademyBundleDefinition[]>(ACADEMY_CAREER_TRACKS);
   const [isLoadingCatalog, setIsLoadingCatalog] = useState<boolean>(false);
 
@@ -152,14 +156,16 @@ export default function LearnScreen() {
 
   const [isOffline, setIsOffline] = useState(false);
 
-  // Fetch live course catalog and compose backend bundles (/api/courses)
+  // Fetch live course catalog and compose backend bundles (/api/courses?audience=adult)
   const fetchCatalogCourses = useCallback(async () => {
     setIsLoadingCatalog(true);
     try {
-      const backendCourses = await apiClient.getCourses();
+      const backendCourses = await apiClient.getCourses("adult");
       if (Array.isArray(backendCourses) && backendCourses.length > 0) {
         offlineStorage.setCachedData(CACHE_KEYS.ACADEMY_COURSES, backendCourses);
-        const normalized = backendCourses.map((raw: any) => normalizeBackendCourse(raw));
+        const normalized = backendCourses
+          .map((raw: any) => normalizeBackendCourse(raw))
+          .filter((c) => !c.isForKids);
         setCoursesCatalog(normalized);
         const bundles = composeBundlesFromCourses(normalized, backendCourses);
         setComposedBundles(bundles);
@@ -169,7 +175,9 @@ export default function LearnScreen() {
       console.warn("[LearnScreen] Could not fetch live courses from backend:", err.message);
       const cached = offlineStorage.getCachedData<any[]>(CACHE_KEYS.ACADEMY_COURSES, true);
       if (cached && Array.isArray(cached) && cached.length > 0) {
-        const normalized = cached.map((raw: any) => normalizeBackendCourse(raw));
+        const normalized = cached
+          .map((raw: any) => normalizeBackendCourse(raw))
+          .filter((c) => !c.isForKids);
         setCoursesCatalog(normalized);
         const bundles = composeBundlesFromCourses(normalized, cached);
         setComposedBundles(bundles);
@@ -247,13 +255,21 @@ export default function LearnScreen() {
     coursesCatalog,
     courseSearchQuery,
     selectedCategory,
-    selectedLevel === "All Levels" ? "All" : selectedLevel
+    selectedLevel === "All Levels" ? "All" : selectedLevel,
+    "adult"
   );
 
   const filteredBundles = filterAcademyBundles(
     composedBundles,
     bundleSearchQuery,
     bundleSelectedCategory
+  );
+
+  const isKidsSearch = Boolean(
+    courseSearchQuery &&
+      ["kid", "kids", "child", "children", "teen", "teens"].some((k) =>
+        courseSearchQuery.toLowerCase().includes(k)
+      )
   );
 
   const bundlePagination = paginateItems(
@@ -290,7 +306,7 @@ export default function LearnScreen() {
     setBundleCurrentPage(1);
   };
 
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const [showScrollTop, setShowScrollTop] = useState<boolean>(false);
 
   const handleScroll = (event: any) => {
@@ -490,6 +506,28 @@ export default function LearnScreen() {
           {/* Sticky Filters for Courses Tab */}
           {activeTab === "courses" && (
             <View style={styles.stickyFilterSection}>
+              {/* Kids Section Cross-Promotion Banner */}
+              <View style={styles.kidsPromoBanner}>
+                <View style={styles.kidsPromoHeaderRow}>
+                  <View style={styles.kidsPromoBadge}>
+                    <Text style={styles.kidsPromoBadgeText}>Ages 7–16</Text>
+                  </View>
+                  <Text style={styles.kidsPromoTagline}>Bravework Kids Hub</Text>
+                </View>
+                <Text style={styles.kidsPromoTitle}>Looking for courses for kids &amp; teens?</Text>
+                <Text style={styles.kidsPromoSubtitle}>
+                  Explore 3D animation, game making, and creative STEAM edutainment crafted specifically for young learners in the Kids App.
+                </Text>
+                <TouchableOpacity
+                  style={styles.kidsPromoBtn}
+                  onPress={() => Linking.openURL("https://braveworkstudio.com/kids/courses").catch(() => {})}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.kidsPromoBtnText}>Explore Kids Courses</Text>
+                  <ChevronRight color={colors.neutral.white} size={14} />
+                </TouchableOpacity>
+              </View>
+
               {/* Search Bar with Clear Button */}
               <View style={styles.searchBox}>
                 <Search color={colors.neutral.gray500} size={16} />
@@ -511,6 +549,20 @@ export default function LearnScreen() {
                 )}
               </View>
 
+              {isKidsSearch && (
+                <View style={styles.kidsSearchNotice}>
+                  <Text style={styles.kidsSearchNoticeText}>
+                    Looking for youth programs? All courses for young learners are curated in the Kids Hub.
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.kidsSearchNoticeBtn}
+                    onPress={() => Linking.openURL("https://braveworkstudio.com/kids/courses").catch(() => {})}
+                  >
+                    <Text style={styles.kidsSearchNoticeBtnText}>View Kids Courses &rarr;</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
               {/* Category Filter Pills */}
               <ScrollView
                 horizontal
@@ -531,6 +583,14 @@ export default function LearnScreen() {
                     </TouchableOpacity>
                   );
                 })}
+                <TouchableOpacity
+                  style={[styles.catPill, styles.catPillKids]}
+                  onPress={() => Linking.openURL("https://braveworkstudio.com/kids/courses").catch(() => {})}
+                >
+                  <Text style={[styles.catPillText, styles.catPillKidsText]}>
+                    Kids Hub ↗
+                  </Text>
+                </TouchableOpacity>
               </ScrollView>
 
               {/* Level Filter Pills */}
@@ -2336,5 +2396,101 @@ const styles = StyleSheet.create({
     color: colors.neutral.white,
     fontWeight: "bold",
     fontSize: 13,
+  },
+  kidsPromoBanner: {
+    backgroundColor: "#FDF2F8",
+    borderWidth: 1.5,
+    borderColor: "#FBCFE8",
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 12,
+  },
+  kidsPromoHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 6,
+  },
+  kidsPromoBadge: {
+    backgroundColor: "#FCE7F3",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+    alignSelf: "flex-start",
+  },
+  kidsPromoBadgeText: {
+    color: "#DB2777",
+    fontWeight: "bold",
+    fontSize: 10,
+    textTransform: "uppercase",
+  },
+  kidsPromoTagline: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#BE185D",
+  },
+  kidsPromoTitle: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: colors.neutral.black,
+    marginBottom: 4,
+  },
+  kidsPromoSubtitle: {
+    fontSize: 12,
+    color: colors.neutral.gray700,
+    lineHeight: 16,
+    marginBottom: 10,
+  },
+  kidsPromoBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    backgroundColor: "#DB2777",
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    alignSelf: "flex-start",
+  },
+  kidsPromoBtnText: {
+    color: colors.neutral.white,
+    fontWeight: "bold",
+    fontSize: 12,
+  },
+  kidsSearchNotice: {
+    marginTop: 8,
+    backgroundColor: "#FDF2F8",
+    borderWidth: 1,
+    borderColor: "#FBCFE8",
+    borderRadius: 10,
+    padding: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  kidsSearchNoticeText: {
+    flex: 1,
+    fontSize: 11,
+    color: "#9D174D",
+  },
+  kidsSearchNoticeBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    backgroundColor: "#FCE7F3",
+    borderRadius: 6,
+  },
+  kidsSearchNoticeBtnText: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: "#DB2777",
+  },
+  catPillKids: {
+    backgroundColor: "#FDF2F8",
+    borderColor: "#FBCFE8",
+    borderWidth: 1,
+  },
+  catPillKidsText: {
+    color: "#DB2777",
   },
 });

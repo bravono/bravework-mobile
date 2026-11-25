@@ -114,6 +114,18 @@ To start the applications locally:
 - **Official Certificate Generation**: When 100% of sessions are completed, unlocks direct PDF certificate generation via `GET /api/user/courses/[id]/certificate`.
 - **Career Pathway Recommendations**: Suggests sequential skill tiers (Beginner to Intermediate to Advance) to guide learner development.
 
+### 2. Kids Courses & Academy Catalog Segregation Architecture
+- **Audience API Filtering**: `@bravework/api-client` supports targeted audience parameters (`getCourses("adult")` vs `getCourses("kids")`), delegating to the backend's audience segregation logic.
+- **Workspace App (Adult Focus)**:
+  - Course catalog strictly filters out `isForKids` courses, maintaining focus on professional certifications and career pathways.
+  - Visible cross-promotion callout banner directs parents and young creators to the Kids Hub.
+  - Contextual search keyword detection intercepts queries for "kids", "children", or "teen" with immediate navigation hints.
+  - Category bar features a persistent `Kids Hub ↗` pill for fast redirection.
+- **Kids App (Youth Focus)**:
+  - `KidsLearnScreen` features a segmented control switching between interactive multilingual **Animated Lessons** and dedicated **Kids Courses (Ages 7–16)**.
+  - Youth courses showcase beginner-friendly 3D, game development, and digital art training with age badges and curriculum previews.
+  - Top bridge bar enables seamless return navigation to Bravework Academy for adult tracks.
+
 ---
 
 ## Payment Gateway & In-App Checkout Architecture

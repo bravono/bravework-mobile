@@ -59,6 +59,7 @@ export interface AcademyCourseDefinition {
   iconName: AcademyIconName;
   childCourseIds?: (string | number)[];
   thumbnailUrl?: string;
+  isForKids?: boolean;
 }
 
 export interface AcademyBundleDefinition {
@@ -238,7 +239,8 @@ export const ACADEMY_COURSES_CATALOG: AcademyCourseDefinition[] = [
       }
     ],
     "iconName": "Sparkles",
-    "thumbnailUrl": "https://live.staticflickr.com/65535/54854647075_a0993fef95.jpg"
+    "thumbnailUrl": "https://live.staticflickr.com/65535/54854647075_a0993fef95.jpg",
+    "isForKids": true
   },
   {
     "id": "medical-3d-visualization-in-just-2-hours",
@@ -3796,6 +3798,7 @@ export function normalizeBackendCourse(raw: any): AcademyCourseDefinition {
     iconName,
     childCourseIds,
     thumbnailUrl: cleanSanitizedUrl(raw.thumbnailUrl || raw.thumbnail_url),
+    isForKids: Boolean(raw.isForKids || raw.is_for_kids || false),
   };
 }
 
@@ -3911,10 +3914,14 @@ export function filterAcademyCourses(
   courses: AcademyCourseDefinition[],
   searchQuery: string = "",
   category: string = "All",
-  level: string = "All"
+  level: string = "All",
+  audience: "adult" | "kids" | "all" = "all"
 ): AcademyCourseDefinition[] {
   const query = searchQuery.trim().toLowerCase();
   return courses.filter((c) => {
+    if (audience === "adult" && c.isForKids) return false;
+    if (audience === "kids" && !c.isForKids) return false;
+
     const matchesCategory =
       category === "All" || c.category.toLowerCase() === category.toLowerCase();
     const matchesLevel =

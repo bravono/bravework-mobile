@@ -11,11 +11,12 @@ import {
 } from "lucide-react-native";
 import FloatingAIAssistantButton from "../../components/common/FloatingAIAssistantButton";
 
+// Expo Router picks the initial tab from the URL (the route group's index), not a prop.
+// SDK 58's tab navigator no longer accepts an initialRouteName prop.
 export default function TabLayout() {
   return (
     <View style={{ flex: 1 }}>
       <Tabs
-      initialRouteName="studio"
       screenOptions={{
         tabBarActiveTintColor: colors.primary.DEFAULT,
         tabBarInactiveTintColor: colors.neutral.gray500,

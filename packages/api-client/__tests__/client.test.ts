@@ -444,6 +444,12 @@ describe("ApiClient Dashboard Methods", () => {
       if (url.endsWith("/api/courses")) {
         return { ok: true, headers: new Headers(), json: async () => mockCourses } as any;
       }
+      if (url.endsWith("/api/courses?audience=adult")) {
+        return { ok: true, headers: new Headers(), json: async () => [mockCourses[0]] } as any;
+      }
+      if (url.endsWith("/api/courses?audience=kids")) {
+        return { ok: true, headers: new Headers(), json: async () => [mockCourses[1]] } as any;
+      }
       if (url.endsWith("/api/courses/c1")) {
         return { ok: true, headers: new Headers(), json: async () => mockDetail } as any;
       }
@@ -452,6 +458,12 @@ describe("ApiClient Dashboard Methods", () => {
 
     const courses = await client.getAcademyCourses();
     assert.deepEqual(courses, mockCourses);
+
+    const adultCourses = await client.getAcademyCourses("adult");
+    assert.deepEqual(adultCourses, [mockCourses[0]]);
+
+    const kidsCourses = await client.getAcademyCourses("kids");
+    assert.deepEqual(kidsCourses, [mockCourses[1]]);
 
     const detail = await client.getAcademyCourseDetails("c1");
     assert.deepEqual(detail, mockDetail);

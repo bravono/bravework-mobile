@@ -255,6 +255,18 @@ describe("Academy Data Catalog and Configuration", () => {
       );
       assert.equal(noResults.length, 0);
     });
+
+    it("should filter out kids courses when audience is adult", () => {
+      const adultResults = filterAcademyCourses(ACADEMY_COURSES_CATALOG, "", "All", "All", "adult");
+      assert.ok(adultResults.every((c) => !c.isForKids));
+      assert.equal(adultResults.some((c) => c.isForKids), false);
+    });
+
+    it("should filter only kids courses when audience is kids", () => {
+      const kidsResults = filterAcademyCourses(ACADEMY_COURSES_CATALOG, "", "All", "All", "kids");
+      assert.ok(kidsResults.length > 0);
+      assert.ok(kidsResults.every((c) => c.isForKids));
+    });
   });
 
   describe("filterAcademyBundles", () => {

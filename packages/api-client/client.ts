@@ -372,12 +372,14 @@ export class ApiClient {
   }
 
   // LMS Academy requests
-  async getCourses(): Promise<any[]> {
-    return this.request<any[]>("/api/courses");
+  async getCourses(audience?: "adult" | "kids" | "all" | string): Promise<any[]> {
+    const query = audience && audience !== "all" ? `?audience=${encodeURIComponent(audience)}` : "";
+    return this.request<any[]>(`/api/courses${query}`);
   }
 
-  async getAcademyCourses(): Promise<any[]> {
-    return this.request<any[]>("/api/courses");
+  async getAcademyCourses(audience?: "adult" | "kids" | "all" | string): Promise<any[]> {
+    const query = audience && audience !== "all" ? `?audience=${encodeURIComponent(audience)}` : "";
+    return this.request<any[]>(`/api/courses${query}`);
   }
 
   async getAcademyCourseDetails(courseId: string | number): Promise<any> {

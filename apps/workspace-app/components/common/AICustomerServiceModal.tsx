@@ -6,6 +6,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
+  type ScrollViewInstance,
   TextInput,
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -57,7 +58,7 @@ export default function AICustomerServiceModal({
   const [emailSubmitted, setEmailSubmitted] = useState<boolean>(false);
   const [submittingEmail, setSubmittingEmail] = useState<boolean>(false);
 
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
     if (visible && messages.length === 0) {

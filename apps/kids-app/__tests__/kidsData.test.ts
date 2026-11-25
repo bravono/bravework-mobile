@@ -8,6 +8,8 @@ import {
   createInitialChildProfile,
   DEFAULT_EPISODES,
   DEFAULT_CHILD_PROFILES,
+  DEFAULT_KIDS_COURSES,
+  normalizeKidCourse,
   KidEpisode,
   ChildProfile,
 } from "../utils/kidsData";
@@ -143,6 +145,51 @@ describe("Kids App Multilingual & Quiz Engine Suite", () => {
       assert.equal(profile.stars, 0);
       assert.equal(profile.completedLessons.length, 0);
       assert.ok(profile.id.startsWith("child_"));
+    });
+  });
+
+  describe("Kids Courses Catalog & Normalizer", () => {
+    it("should contain default kids courses configured with isForKids true", () => {
+      assert.ok(DEFAULT_KIDS_COURSES.length >= 3);
+      assert.ok(DEFAULT_KIDS_COURSES.every((c) => c.isForKids === true));
+      assert.ok(DEFAULT_KIDS_COURSES.some((c) => c.title.includes("3D Animation")));
+    });
+
+    it("should normalize raw backend course into KidCourse format", () => {
+      const raw = {
+        id: 101,
+        title: "3D Animation Training for Kids",
+        description: "Fun 3D modeling for children",
+        category: "3D Animation",
+        price_in_kobo: 250000,
+        duration: "2-4 Weeks",
+        software: ["Blender 4.3"],
+        tags: ["3D Modeling", "Animation"],
+        is_for_kids: true,
+      };
+
+      const normalized = normalizeKidCourse(raw);
+      assert.equal(normalized.id, "101");
+      assert.equal(normalized.title, "3D Animation Training for Kids");
+      assert.equal(normalized.price, "₦2,500");
+      assert.equal(normalized.ageGroup, "Ages 7–16");
+      assert.equal(normalized.isForKids, true);
+      assert.deepEqual(normalized.tools, ["Blender 4.3"]);
+      assert.deepEqual(normalized.skills, ["3D Modeling", "Animation"]);
+    });
+
+    it("should handle free course pricing and fallback fields gracefully", () => {
+      const raw = {
+        id: 102,
+        title: "Kids Game Creator with Godot",
+        price_in_kobo: 0,
+      };
+
+      const normalized = normalizeKidCourse(raw);
+      assert.equal(normalized.price, "Free");
+      assert.equal(normalized.isForKids, true);
+      assert.ok(normalized.tools.length > 0);
+      assert.ok(normalized.skills.length > 0);
     });
   });
 });
