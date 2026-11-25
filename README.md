@@ -85,6 +85,14 @@ To start the applications locally:
 
 *Note: If you run into cached bundles issues on Expo Go, append `-- --clear` to your npm command to purge the Metro bundler cache.*
 
+Both apps also run in the browser (`npm --workspace=apps/workspace-app run web`, or the same with `apps/kids-app`) — `react-dom` and `react-native-web` are installed for that target.
+
+### 3. Checks
+```bash
+npm test        # node:test suites across the monorepo
+npm run typecheck   # tsc --noEmit for both apps (app source + tests)
+```
+
 ---
 
 ## Authentication and User Presence Architecture

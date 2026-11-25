@@ -88,20 +88,28 @@ cd apps/workspace-app && npx expo install --check    # Dependencies are up to da
 cd apps/kids-app      && npx expo install --check    # Dependencies are up to date
 cd apps/workspace-app && npx expo-doctor@latest      # 20/20 checks passed
 cd apps/kids-app      && npx expo-doctor@latest      # 20/20 checks passed
-tsc --noEmit -p tsconfig.json (both apps)            # 0 errors in app source
+npm run typecheck                                    # tsc --noEmit, both apps: 0 errors, tests included
 npm test                                             # 253 tests, 96 suites, 0 failures
 expo export --platform android (both apps)           # bundles built on RN 0.88.1
+expo export --platform web (both apps)               # bundles built for web
 ```
 
-`expo-doctor` runs 20 checks on SDK 58 (21 on SDK 57). The `__tests__/*.test.ts` files still
-report type errors under the app tsconfig (union-typed fixtures used without guards); they are
-run by `node --test` through `tsx`, and `npm test` passes. Untouched here.
+`expo-doctor` runs 20 checks on SDK 58 (21 on SDK 57).
 
-## Still not done (same as after the 57 upgrade)
+## Follow-up work done straight after this upgrade
 
-- Web target: `react-dom` / `react-native-web` are still not installed, so
-  `expo export --platform web` fails. Install `react-dom@19.3.0` and `react-native-web@^0.21.2`
-  if you need web.
+1. **Web target re-enabled.** Added `react-dom@19.3.0` and `react-native-web@~0.21.4` to both
+   apps and the root. `expo export --platform web` now builds for both: workspace-app emits
+   index / learn / studio / rentals / hub / login / signup bundles, kids-app emits its own routes.
+2. **Type check fully green.** `tsconfig.json` in both apps now sets `"types": ["node"]`, so the
+   `node:test` / `node:assert` imports in `__tests__` resolve. SDK 58's `expo/tsconfig.base`
+   otherwise limits ambient types to React, which caused every `node:test` error — and those
+   files also lost the `assert.ok()` narrowing that keeps the "possibly undefined" errors quiet
+   (@types/node declares `asserts value`). No test code was edited.
+3. **`npm run typecheck`** added (root fans out to both workspaces) alongside `npm test`.
+
+## Still not done
+
 - `turbo.json` still uses Turbo 1's `pipeline` key (Turbo 2 expects `tasks`).
 - Development builds (`expo-dev-client`) must be rebuilt after this upgrade; Expo Go from the
   stores will only support SDK 58 once the new client ships.
