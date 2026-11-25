@@ -3,10 +3,17 @@ import assert from "node:assert/strict";
 import {
   filterSnackMenu,
   calculateSnackOrderRewardMinutes,
-  WIFI_BOOSTER_PASSES,
-  FALLBACK_SNACK_ITEMS,
   HubSnackItem,
 } from "../utils/hubData";
+
+// Test fixtures only — the app itself reads the menu from the database.
+const FALLBACK_SNACK_ITEMS: HubSnackItem[] = [
+  { item_id: 1, name: "Peanuts", description: "d", category: "SNACKS", price_kobo: 50000, wifi_minutes_reward: 30, is_available: true },
+  { item_id: 2, name: "Water", description: "d", category: "BEVERAGES", price_kobo: 30000, wifi_minutes_reward: 30, is_available: true },
+  { item_id: 3, name: "Chops", description: "d", category: "SNACKS", price_kobo: 200000, wifi_minutes_reward: 60, is_available: true },
+  { item_id: 4, name: "Malt", description: "d", category: "BEVERAGES", price_kobo: 80000, wifi_minutes_reward: 30, is_available: true },
+  { item_id: 5, name: "Pepper Soup", description: "d", category: "MEALS", price_kobo: 350000, wifi_minutes_reward: 120, is_available: true },
+];
 
 describe("Hub Lounge Snack & Wi-Fi Booster Suite", () => {
   describe("filterSnackMenu", () => {
@@ -56,27 +63,6 @@ describe("Hub Lounge Snack & Wi-Fi Booster Suite", () => {
 
       // Super order: ₦5,000+ (500,000 kobo) -> min 180 mins
       assert.equal(calculateSnackOrderRewardMinutes([], 500000), 180);
-    });
-  });
-
-  describe("WIFI_BOOSTER_PASSES", () => {
-    it("should define standard 1hr, 3hr, and Full Day booster passes", () => {
-      assert.equal(WIFI_BOOSTER_PASSES.length, 3);
-
-      const oneHr = WIFI_BOOSTER_PASSES.find((p) => p.id === "wifi-1hr");
-      assert.ok(oneHr);
-      assert.equal(oneHr.durationMinutes, 60);
-      assert.equal(oneHr.priceKobo, 50000);
-
-      const threeHr = WIFI_BOOSTER_PASSES.find((p) => p.id === "wifi-3hr");
-      assert.ok(threeHr);
-      assert.equal(threeHr.durationMinutes, 180);
-      assert.equal(threeHr.priceKobo, 120000);
-
-      const dayPass = WIFI_BOOSTER_PASSES.find((p) => p.id === "wifi-day");
-      assert.ok(dayPass);
-      assert.equal(dayPass.durationMinutes, 480);
-      assert.equal(dayPass.priceKobo, 250000);
     });
   });
 });

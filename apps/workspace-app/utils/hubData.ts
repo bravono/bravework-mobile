@@ -19,95 +19,11 @@ export interface WifiBoosterPass {
   badge: string;
 }
 
-export const WIFI_BOOSTER_PASSES: WifiBoosterPass[] = [
-  {
-    id: "wifi-1hr",
-    name: "1 Hour High-Speed Pass",
-    description: "Starlink 150+ Mbps access for quick downloads, emails, and syncs.",
-    durationMinutes: 60,
-    priceKobo: 50000, // ₦500
-    badge: "Quick Access",
-  },
-  {
-    id: "wifi-3hr",
-    name: "3 Hours Creative Session",
-    description: "Extended high-speed internet for rendering, modeling, and deep work.",
-    durationMinutes: 180,
-    priceKobo: 120000, // ₦1,200
-    badge: "Most Popular",
-  },
-  {
-    id: "wifi-day",
-    name: "Full Day Unlimited Pass",
-    description: "All-day high-throughput connection (8 Hours) with priority bandwidth.",
-    durationMinutes: 480,
-    priceKobo: 250000, // ₦2,500
-    badge: "Best Value",
-  },
-];
-
-export const FALLBACK_SNACK_ITEMS: HubSnackItem[] = [
-  {
-    item_id: 1,
-    name: "Gourmet Roasted Peanuts",
-    description: "Crunchy salted peanuts in a sealed pouch. Perfect coding snack.",
-    category: "SNACKS",
-    price_kobo: 50000,
-    wifi_minutes_reward: 30,
-    is_available: true,
-  },
-  {
-    item_id: 2,
-    name: "Pure Natural Bottled Water",
-    description: "Chilled 75cl spring water to keep you refreshed.",
-    category: "BEVERAGES",
-    price_kobo: 30000,
-    wifi_minutes_reward: 30,
-    is_available: true,
-  },
-  {
-    item_id: 3,
-    name: "Crispy Small Chops Platter",
-    description: "Hot spring rolls, samosas, puff puff & gizzard.",
-    category: "SNACKS",
-    price_kobo: 200000,
-    wifi_minutes_reward: 60,
-    is_available: true,
-  },
-  {
-    item_id: 4,
-    name: "Chilled Soft Drinks & Malt",
-    description: "Choice of Coke, Sprite, Malt, or Energy drinks.",
-    category: "BEVERAGES",
-    price_kobo: 80000,
-    wifi_minutes_reward: 30,
-    is_available: true,
-  },
-  {
-    item_id: 5,
-    name: "Spicy Catfish / Goat Pepper Soup",
-    description: "Aromatic, steaming hot local pepper soup.",
-    category: "MEALS",
-    price_kobo: 350000,
-    wifi_minutes_reward: 120,
-    is_available: true,
-  },
-  {
-    item_id: 6,
-    name: "Bravework Special Jollof Rice Combo",
-    description: "Smoky party Jollof rice with grilled chicken & plantain.",
-    category: "MEALS",
-    price_kobo: 500000,
-    wifi_minutes_reward: 180,
-    is_available: true,
-  },
-];
-
 /**
  * Filters lounge snack menu by category tab.
  */
 export function filterSnackMenu(
-  items: HubSnackItem[] = FALLBACK_SNACK_ITEMS,
+  items: HubSnackItem[] = [],
   category: HubCategoryFilter = "ALL"
 ): HubSnackItem[] {
   if (category === "ALL" || category === "BOOSTERS") {
