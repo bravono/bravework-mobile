@@ -14,7 +14,8 @@
     "start:kids": "npm run start --workspace=apps/kids-app",
     "test": "npx tsx --test packages/api-client/__tests__/*.test.ts apps/kids-app/__tests__/*.test.ts apps/workspace-app/__tests__/*.test.ts",
     "lint": "turbo run lint",
-    "build": "turbo run build"
+    "build": "turbo run build",
+    "typecheck": "npm run typecheck --workspace=apps/workspace-app && npm run typecheck --workspace=apps/kids-app"
   },
   "overrides": {
     "react": "19.3.0",
@@ -30,6 +31,8 @@
     "expo": "~58.0.26",
     "expo-constants": "~58.0.16",
     "react": "19.3.0",
-    "react-native": "0.88.1"
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-web": "~0.21.4"
   }
 }
