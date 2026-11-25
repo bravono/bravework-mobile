@@ -543,49 +543,6 @@ export interface KidCourse {
   isForKids: boolean;
 }
 
-export const DEFAULT_KIDS_COURSES: KidCourse[] = [
-  {
-    id: "kids-3d-1",
-    title: "3D Animation Training for Kids",
-    description: "Beginner-friendly 3D animation introducing young creators to Blender through fun hands-on projects, characters, and flying cars.",
-    category: "3D Animation",
-    level: "Beginner",
-    ageGroup: "Ages 7–16",
-    duration: "2-4 Weeks",
-    price: "₦2,500",
-    skills: ["3D Modeling", "Keyframe Animation", "Lighting & Colors", "Storyboarding"],
-    tools: ["Blender", "EEVEE Next"],
-    thumbnailUrl: "https://live.staticflickr.com/65535/54854647075_a0993fef95.jpg",
-    isForKids: true,
-  },
-  {
-    id: "kids-game-1",
-    title: "Kids Game Creator with Godot",
-    description: "Learn how to build 2D and 3D arcade games with easy visual scripts and fun game mechanics.",
-    category: "Game Design",
-    level: "Beginner",
-    ageGroup: "Ages 8–16",
-    duration: "4 Weeks",
-    price: "Free",
-    skills: ["Game Physics", "Character Controls", "Level Design", "Sound FX"],
-    tools: ["Godot Engine", "Pixelorama"],
-    isForKids: true,
-  },
-  {
-    id: "kids-digital-art-1",
-    title: "Digital Character Art & Storytelling",
-    description: "Draw expressive characters, design comics, and turn African folklore into digital storybooks.",
-    category: "Digital Arts",
-    level: "Beginner",
-    ageGroup: "Ages 7–14",
-    duration: "2 Weeks",
-    price: "Free",
-    skills: ["Digital Sketching", "Color Harmony", "Character Turnarounds"],
-    tools: ["Krita", "Inkscape"],
-    isForKids: true,
-  },
-];
-
 export function normalizeKidCourse(raw: any): KidCourse {
   const koboPrice = Number(raw.price_in_kobo || raw.price || 0);
   const nairaPrice = koboPrice >= 1000 ? Math.round(koboPrice / 100) : koboPrice;
@@ -597,26 +554,20 @@ export function normalizeKidCourse(raw: any): KidCourse {
   } else if (Array.isArray(raw.tools)) {
     tools = raw.tools.map((t: any) => (typeof t === "string" ? t : t.name || String(t)));
   }
-  if (tools.length === 0) {
-    tools = ["Blender", "Krita"];
-  }
 
   let skills: string[] = [];
   if (Array.isArray(raw.tags)) {
     skills = raw.tags.map((t: any) => (typeof t === "string" ? t : t.tag_name || String(t)));
   }
-  if (skills.length === 0) {
-    skills = ["Creative Thinking", "Digital Design"];
-  }
 
   return {
     id: String(raw.id || raw.course_id || "kid-course"),
-    title: String(raw.title || "Kids Learning Adventure"),
-    description: String(raw.description || "Exciting digital training designed for young creators."),
-    category: String(raw.category || "Creative Arts"),
-    level: String(raw.level || "Beginner"),
-    ageGroup: "Ages 7–16",
-    duration: String(raw.duration || "2-4 Weeks"),
+    title: String(raw.title || ""),
+    description: String(raw.description || ""),
+    category: String(raw.category || ""),
+    level: String(raw.level || ""),
+    ageGroup: String(raw.age_group || raw.ageGroup || ""),
+    duration: String(raw.duration || ""),
     price: formattedPrice,
     skills,
     tools,

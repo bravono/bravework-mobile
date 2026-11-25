@@ -25,15 +25,13 @@ import {
   Award,
   Plus,
 } from "lucide-react-native";
-import {
-  ChildProfile,
-  DEFAULT_CHILD_PROFILES,
-} from "../../utils/kidsData";
+import { ChildProfile } from "../../utils/kidsData";
+import { useKidsProfiles } from "../../hooks/useKidsProfiles";
 import ChildProfileModal from "../../components/ChildProfileModal";
 
 export default function ParentsDashboardScreen() {
   const router = useRouter();
-  const { user, signOut, promptAuthWithIntent } = useAuth();
+  const { user, apiClient, signOut, promptAuthWithIntent } = useAuth();
 
   const [showGate, setShowGate] = useState<boolean>(false);
   const [gateUnlocked, setGateUnlocked] = useState<boolean>(false);
@@ -44,10 +42,20 @@ export default function ParentsDashboardScreen() {
   const [parentAnswer, setParentAnswer] = useState<string>("");
   const [gateError, setGateError] = useState<string | null>(null);
 
-  // Child Profiles State
-  const [profiles, setProfiles] = useState<ChildProfile[]>(DEFAULT_CHILD_PROFILES);
-  const [activeProfileId, setActiveProfileId] = useState<string>("child-1");
+  // Child Profiles — loaded from the database
+  const { profiles, isLoading: isLoadingProfiles, refresh: refreshProfiles } = useKidsProfiles();
+  const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
   const [profileModalVisible, setProfileModalVisible] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (profiles.length === 0) {
+      setActiveProfileId(null);
+      return;
+    }
+    if (!activeProfileId || !profiles.some((p) => p.id === activeProfileId)) {
+      setActiveProfileId(profiles[0].id);
+    }
+  }, [profiles, activeProfileId]);
 
   // Parent settings toggles
   const [screenTimeLimit, setScreenTimeLimit] = useState<boolean>(false);
@@ -84,9 +92,18 @@ export default function ParentsDashboardScreen() {
     setActiveProfileId(profileId);
   };
 
-  const handleAddProfile = (newProfile: ChildProfile) => {
-    setProfiles((prev) => [...prev, newProfile]);
-    setActiveProfileId(newProfile.id);
+  const handleAddProfile = async (newProfile: ChildProfile) => {
+    try {
+      await apiClient.createKidsProfile({
+        name: newProfile.name,
+        ageGroup: newProfile.ageGroup,
+        avatar: newProfile.avatar,
+        preferredLanguage: newProfile.preferredLanguage,
+      });
+      await refreshProfiles();
+    } catch (err: any) {
+      console.warn("[ParentsDashboard] Could not save child profile:", err?.message);
+    }
   };
 
   const parentDisplayName =
@@ -188,7 +205,20 @@ export default function ParentsDashboardScreen() {
         </View>
 
         <View style={styles.childCardsList}>
-          {profiles.map((child) => (
+          {profiles.length === 0 ? (
+            <View style={styles.emptyChildCard}>
+              <Smile color={colors.kids.secondary} size={26} />
+              <Text style={styles.emptyChildTitle}>
+                {isLoadingProfiles ? "Loading child profiles…" : "No child profiles yet"}
+              </Text>
+              <Text style={styles.emptyChildText}>
+                {isLoadingProfiles
+                  ? "Fetching the children linked to your account."
+                  : "Add a child to see their stars, lessons and badges here."}
+              </Text>
+            </View>
+          ) : (
+            profiles.map((child) => (
             <View key={child.id} style={styles.childCard}>
               <View style={styles.childCardTop}>
                 <View style={styles.childAvatarBadge}>
@@ -220,8 +250,9 @@ export default function ParentsDashboardScreen() {
                   </Text>
                 </View>
               </View>
-            </View>
-          ))}
+              </View>
+            ))
+          )}
         </View>
       </View>
 
@@ -369,7 +400,7 @@ export default function ParentsDashboardScreen() {
       <ChildProfileModal
         visible={profileModalVisible}
         profiles={profiles}
-        activeProfileId={activeProfileId}
+        activeProfileId={activeProfileId || ""}
         onClose={() => setProfileModalVisible(false)}
         onSelectProfile={handleSelectProfile}
         onAddProfile={handleAddProfile}
@@ -379,6 +410,26 @@ export default function ParentsDashboardScreen() {
 }
 
 const styles = StyleSheet.create({
+  emptyChildCard: {
+    alignItems: "center",
+    gap: 6,
+    padding: 22,
+    borderRadius: 16,
+    backgroundColor: colors.neutral.white,
+    borderWidth: 1,
+    borderColor: colors.neutral.gray200,
+  },
+  emptyChildTitle: {
+    fontSize: 14,
+    fontWeight: "900",
+    color: colors.neutral.gray900,
+  },
+  emptyChildText: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.neutral.gray500,
+    textAlign: "center",
+  },
   container: {
     flex: 1,
     backgroundColor: colors.kids.bg,

@@ -32,14 +32,14 @@ import {
   KidLanguage,
   SUPPORTED_LANGUAGES,
   DEFAULT_EPISODES,
-  DEFAULT_CHILD_PROFILES,
   resolveEpisodeMetadata,
   evaluateUnlockedBadges,
   ChildProfile,
   KidCourse,
-  DEFAULT_KIDS_COURSES,
   normalizeKidCourse,
 } from "../../utils/kidsData";
+import KidCourseDetailsModal from "../../components/KidCourseDetailsModal";
+import { offlineStorage, CACHE_KEYS } from "../../utils/offlineStorage";
 import LessonQuizModal from "../../components/LessonQuizModal";
 import { useAuth } from "../../context/auth";
 
@@ -53,9 +53,12 @@ export default function KidsLearnScreen() {
   const [episodeScores, setEpisodeScores] = useState<Record<string, number>>({ "ep-1": 100 });
   const [unlockedBadges, setUnlockedBadges] = useState<string[]>(["badge-alphabet"]);
 
-  // Courses state
-  const [kidsCourses, setKidsCourses] = useState<KidCourse[]>(DEFAULT_KIDS_COURSES);
-  const [isLoadingCourses, setIsLoadingCourses] = useState<boolean>(false);
+  // Courses state — straight from the database, no catalog fallback
+  const [kidsCourses, setKidsCourses] = useState<KidCourse[]>([]);
+  const [isLoadingCourses, setIsLoadingCourses] = useState<boolean>(true);
+  const [coursesError, setCoursesError] = useState<string | null>(null);
+  const [selectedCourse, setSelectedCourse] = useState<KidCourse | null>(null);
+  const [courseModalVisible, setCourseModalVisible] = useState<boolean>(false);
 
   // Modal State
   const [selectedEpisode, setSelectedEpisode] = useState<KidEpisode | null>(null);
@@ -63,18 +66,23 @@ export default function KidsLearnScreen() {
 
   const fetchLiveKidsCourses = useCallback(async () => {
     setIsLoadingCourses(true);
+    setCoursesError(null);
     try {
       const backendData = await apiClient.getCourses("kids");
-      if (Array.isArray(backendData) && backendData.length > 0) {
-        const filtered = backendData
-          .filter((c: any) => c.isForKids || c.is_for_kids)
-          .map((c: any) => normalizeKidCourse(c));
-        if (filtered.length > 0) {
-          setKidsCourses(filtered);
-        }
+      const rows = Array.isArray(backendData) ? backendData : [];
+      const filtered = rows
+        .filter((c: any) => c.isForKids ?? c.is_for_kids ?? true)
+        .map((c: any) => normalizeKidCourse(c));
+      offlineStorage.setCachedData(CACHE_KEYS.KIDS_COURSES, filtered);
+      setKidsCourses(filtered);
+    } catch (err: any) {
+      const cached = offlineStorage.getCachedData<KidCourse[]>(CACHE_KEYS.KIDS_COURSES, true);
+      if (cached && Array.isArray(cached)) {
+        setKidsCourses(cached);
+      } else {
+        setKidsCourses([]);
+        setCoursesError(err?.message || "Could not load kids courses.");
       }
-    } catch {
-      // Fallback to default catalog on offline/error
     } finally {
       setIsLoadingCourses(false);
     }
@@ -275,6 +283,19 @@ export default function KidsLearnScreen() {
             <View style={styles.loadingContainer}>
               <ActivityIndicator size="large" color="#DB2777" />
             </View>
+          ) : kidsCourses.length === 0 ? (
+            <View style={styles.coursesEmpty}>
+              <BookOpen color="#DB2777" size={32} />
+              <Text style={styles.coursesEmptyTitle}>No kids courses published yet</Text>
+              <Text style={styles.coursesEmptyText}>
+                {coursesError
+                  ? "We could not reach the academy right now."
+                  : "Courses appear here as soon as they are published to the database for the kids audience."}
+              </Text>
+              <TouchableOpacity style={styles.coursesEmptyBtn} onPress={fetchLiveKidsCourses} activeOpacity={0.85}>
+                <Text style={styles.coursesEmptyBtnText}>Reload</Text>
+              </TouchableOpacity>
+            </View>
           ) : (
             <View style={styles.coursesGrid}>
               {kidsCourses.map((course) => (
@@ -311,11 +332,14 @@ export default function KidsLearnScreen() {
 
                     <TouchableOpacity
                       style={styles.courseCtaBtn}
-                      onPress={() => Linking.openURL(`https://braveworkstudio.com/academy/courses/${course.id}`).catch(() => {})}
+                      onPress={() => {
+                        setSelectedCourse(course);
+                        setCourseModalVisible(true);
+                      }}
                       activeOpacity={0.85}
                     >
                       <Text style={styles.courseCtaBtnText}>View Details</Text>
-                      <ExternalLink size={12} color={colors.neutral.white} />
+                      <ChevronRight size={12} color={colors.neutral.white} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -336,6 +360,16 @@ export default function KidsLearnScreen() {
         </View>
       )}
 
+      {/* In-app course details (database-driven) */}
+      <KidCourseDetailsModal
+        visible={courseModalVisible}
+        course={selectedCourse}
+        onClose={() => {
+          setCourseModalVisible(false);
+          setSelectedCourse(null);
+        }}
+      />
+
       {/* Lesson & Quiz Modal */}
       <LessonQuizModal
         visible={quizModalVisible}
@@ -352,6 +386,37 @@ export default function KidsLearnScreen() {
 }
 
 const styles = StyleSheet.create({
+  coursesEmpty: {
+    alignItems: "center",
+    gap: 8,
+    padding: 24,
+    backgroundColor: colors.neutral.white,
+    borderRadius: 16,
+  },
+  coursesEmptyTitle: {
+    fontSize: 15,
+    fontWeight: "900",
+    color: colors.neutral.gray900,
+    textAlign: "center",
+  },
+  coursesEmptyText: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.neutral.gray500,
+    textAlign: "center",
+  },
+  coursesEmptyBtn: {
+    marginTop: 4,
+    backgroundColor: "#DB2777",
+    borderRadius: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+  },
+  coursesEmptyBtnText: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: colors.neutral.white,
+  },
   container: {
     flex: 1,
     backgroundColor: colors.kids.bg,

@@ -1,11 +1,13 @@
 import { Tabs } from "expo-router";
 import React from "react";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 import { colors, BraveworkLogo } from "@bravework/theme";
 import { Home, BookOpen, Laptop, Users, Lock } from "lucide-react-native";
+import FloatingAIAssistantButton from "../../components/FloatingAIAssistantButton";
 
 export default function TabLayout() {
   return (
+    <View style={{ flex: 1 }}>
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: colors.kids.accent,
@@ -68,5 +70,7 @@ export default function TabLayout() {
         }}
       />
     </Tabs>
+      <FloatingAIAssistantButton />
+    </View>
   );
 }

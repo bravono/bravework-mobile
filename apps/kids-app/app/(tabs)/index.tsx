@@ -1,5 +1,12 @@
-import React, { useState } from "react";
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from "react-native";
+import React, { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  View,
+  ScrollView,
+  TouchableOpacity,
+} from "react-native";
 import { colors } from "@bravework/theme";
 import { useRouter } from "expo-router";
 import { useAuth } from "../../context/auth";
@@ -20,22 +27,34 @@ import {
   ChildProfile,
   KidLanguage,
   SUPPORTED_LANGUAGES,
-  DEFAULT_CHILD_PROFILES,
   DEFAULT_EPISODES,
   resolveEpisodeMetadata,
   evaluateUnlockedBadges,
 } from "../../utils/kidsData";
+import { useKidsProfiles } from "../../hooks/useKidsProfiles";
 import LessonQuizModal from "../../components/LessonQuizModal";
 import ChildProfileModal from "../../components/ChildProfileModal";
 
 export default function KidsHomeScreen() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, apiClient } = useAuth();
 
-  // Child Profiles State
-  const [profiles, setProfiles] = useState<ChildProfile[]>(DEFAULT_CHILD_PROFILES);
-  const [activeProfileId, setActiveProfileId] = useState<string>("child-1");
+  // Child Profiles — loaded from the database, never hardcoded
+  const { profiles, setProfiles, isLoading: isLoadingProfiles, refresh: refreshProfiles } = useKidsProfiles();
+  const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
   const [profileModalVisible, setProfileModalVisible] = useState<boolean>(false);
+
+  // Default to the first child that actually exists in the database
+  useEffect(() => {
+    if (profiles.length === 0) {
+      setActiveProfileId(null);
+      return;
+    }
+    if (!activeProfileId || !profiles.some((p) => p.id === activeProfileId)) {
+      setActiveProfileId(profiles[0].id);
+      setActiveLanguage(profiles[0].preferredLanguage || "en");
+    }
+  }, [profiles, activeProfileId]);
 
   // Active Language State
   const [activeLanguage, setActiveLanguage] = useState<KidLanguage>("en");
@@ -44,7 +63,7 @@ export default function KidsHomeScreen() {
   const [selectedEpisode, setSelectedEpisode] = useState<any | null>(null);
   const [quizModalVisible, setQuizModalVisible] = useState<boolean>(false);
 
-  const activeProfile = profiles.find((p) => p.id === activeProfileId) || profiles[0];
+  const activeProfile = profiles.find((p) => p.id === activeProfileId) || profiles[0] || null;
   const featuredEpisode = DEFAULT_EPISODES[0];
   const localizedFeatured = resolveEpisodeMetadata(featuredEpisode, activeLanguage);
 
@@ -56,10 +75,23 @@ export default function KidsHomeScreen() {
     }
   };
 
-  const handleAddProfile = (newProfile: ChildProfile) => {
-    setProfiles((prev) => [...prev, newProfile]);
-    setActiveProfileId(newProfile.id);
-    setActiveLanguage(newProfile.preferredLanguage || "en");
+  const handleAddProfile = async (newProfile: ChildProfile) => {
+    // Persist to the database first, then re-read so the id is the real one.
+    try {
+      await apiClient.createKidsProfile({
+        name: newProfile.name,
+        ageGroup: newProfile.ageGroup,
+        avatar: newProfile.avatar,
+        preferredLanguage: newProfile.preferredLanguage,
+      });
+      await refreshProfiles();
+    } catch (err: any) {
+      console.warn("[KidsHome] Could not save child profile:", err?.message);
+      // Keep the optimistic local copy so the parent is not blocked offline.
+      setProfiles((prev) => [...prev, newProfile]);
+      setActiveProfileId(newProfile.id);
+      setActiveLanguage(newProfile.preferredLanguage || "en");
+    }
   };
 
   const handleQuizCompleted = (
@@ -88,6 +120,47 @@ export default function KidsHomeScreen() {
       })
     );
   };
+
+  if (!isLoadingProfiles && !activeProfile) {
+    return (
+      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+        <View style={styles.emptyWrap}>
+          <Smile color={colors.kids.secondary} size={44} />
+          <Text style={styles.emptyTitle}>No child profiles yet</Text>
+          <Text style={styles.emptyText}>
+            Add your first child to start the adventure. Their name, age group and language are saved to
+            your account, so this screen stays empty until you create one.
+          </Text>
+          <TouchableOpacity
+            style={styles.emptyBtn}
+            onPress={() => setProfileModalVisible(true)}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.emptyBtnText}>Add a child</Text>
+            <ChevronRight color={colors.neutral.white} size={16} />
+          </TouchableOpacity>
+        </View>
+
+        <ChildProfileModal
+          visible={profileModalVisible}
+          profiles={profiles}
+          activeProfileId={activeProfileId || ""}
+          onClose={() => setProfileModalVisible(false)}
+          onSelectProfile={handleSelectProfile}
+          onAddProfile={handleAddProfile}
+        />
+      </ScrollView>
+    );
+  }
+
+  if (!activeProfile) {
+    return (
+      <View style={[styles.container, styles.loadingWrap]}>
+        <ActivityIndicator color={colors.kids.secondary} size="large" />
+        <Text style={styles.loadingText}>Loading your children…</Text>
+      </View>
+    );
+  }
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
@@ -232,7 +305,7 @@ export default function KidsHomeScreen() {
       <ChildProfileModal
         visible={profileModalVisible}
         profiles={profiles}
-        activeProfileId={activeProfileId}
+        activeProfileId={activeProfileId || ""}
         onClose={() => setProfileModalVisible(false)}
         onSelectProfile={handleSelectProfile}
         onAddProfile={handleAddProfile}
@@ -245,6 +318,47 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.kids.bg,
+  },
+  loadingWrap: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+  },
+  loadingText: {
+    fontSize: 13,
+    color: colors.neutral.gray500,
+  },
+  emptyWrap: {
+    padding: 28,
+    alignItems: "center",
+    gap: 10,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: colors.neutral.gray900,
+    textAlign: "center",
+  },
+  emptyText: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: colors.neutral.gray500,
+    textAlign: "center",
+  },
+  emptyBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.kids.secondary,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: 14,
+    marginTop: 6,
+  },
+  emptyBtnText: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: colors.neutral.white,
   },
   hero: {
     padding: 20,

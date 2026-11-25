@@ -8,7 +8,6 @@ import {
   createInitialChildProfile,
   DEFAULT_EPISODES,
   DEFAULT_CHILD_PROFILES,
-  DEFAULT_KIDS_COURSES,
   normalizeKidCourse,
   KidEpisode,
   ChildProfile,
@@ -149,12 +148,6 @@ describe("Kids App Multilingual & Quiz Engine Suite", () => {
   });
 
   describe("Kids Courses Catalog & Normalizer", () => {
-    it("should contain default kids courses configured with isForKids true", () => {
-      assert.ok(DEFAULT_KIDS_COURSES.length >= 3);
-      assert.ok(DEFAULT_KIDS_COURSES.every((c) => c.isForKids === true));
-      assert.ok(DEFAULT_KIDS_COURSES.some((c) => c.title.includes("3D Animation")));
-    });
-
     it("should normalize raw backend course into KidCourse format", () => {
       const raw = {
         id: 101,
@@ -172,7 +165,7 @@ describe("Kids App Multilingual & Quiz Engine Suite", () => {
       assert.equal(normalized.id, "101");
       assert.equal(normalized.title, "3D Animation Training for Kids");
       assert.equal(normalized.price, "₦2,500");
-      assert.equal(normalized.ageGroup, "Ages 7–16");
+      assert.equal(normalized.ageGroup, "");
       assert.equal(normalized.isForKids, true);
       assert.deepEqual(normalized.tools, ["Blender 4.3"]);
       assert.deepEqual(normalized.skills, ["3D Modeling", "Animation"]);
@@ -188,8 +181,9 @@ describe("Kids App Multilingual & Quiz Engine Suite", () => {
       const normalized = normalizeKidCourse(raw);
       assert.equal(normalized.price, "Free");
       assert.equal(normalized.isForKids, true);
-      assert.ok(normalized.tools.length > 0);
-      assert.ok(normalized.skills.length > 0);
+      // No invented tools or skills: empty stays empty
+      assert.equal(normalized.tools.length, 0);
+      assert.equal(normalized.skills.length, 0);
     });
   });
 });

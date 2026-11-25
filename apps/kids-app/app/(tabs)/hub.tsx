@@ -1,24 +1,44 @@
-import React, { useEffect } from "react";
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Alert } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  View,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+} from "react-native";
 import { colors } from "@bravework/theme";
 import { useAuth } from "../../context/auth";
 import { Compass, Users, Sparkles, MapPin } from "lucide-react-native";
-
-interface Project {
-  id: string;
-  title: string;
-  creator: string;
-  category: string;
-}
-
-const COMMUNITY_PROJECTS: Project[] = [
-  { id: "p-1", title: "3D Dinosaur Chase", creator: "Maya (Age 10)", category: "3D Animation" },
-  { id: "p-2", title: "Galaxy Adventure Game", creator: "Amina (Age 8)", category: "Coding" },
-  { id: "p-3", title: "Robot Synth Soundtrack", creator: "Chidi (Age 11)", category: "Music Production" },
-];
+import { normalizeKidsProject, type KidsProjectRow } from "@bravework/api-client";
+import { offlineStorage, CACHE_KEYS } from "../../utils/offlineStorage";
 
 export default function KidsHubScreen() {
-  const { user, promptAuthWithIntent, pendingAction, clearPendingAction } = useAuth();
+  const { user, apiClient, promptAuthWithIntent, pendingAction, clearPendingAction } = useAuth();
+
+  // Community showcase — published kids projects, read from the database
+  const [projects, setProjects] = useState<KidsProjectRow[]>([]);
+  const [isLoadingProjects, setIsLoadingProjects] = useState<boolean>(true);
+
+  const fetchProjects = useCallback(async () => {
+    setIsLoadingProjects(true);
+    try {
+      const rows = await apiClient.getKidsProjects();
+      const normalized = (Array.isArray(rows) ? rows : []).map(normalizeKidsProject);
+      offlineStorage.setCachedData(CACHE_KEYS.KIDS_PROJECTS, normalized);
+      setProjects(normalized);
+    } catch {
+      const cached = offlineStorage.getCachedData<KidsProjectRow[]>(CACHE_KEYS.KIDS_PROJECTS, true);
+      setProjects(cached && Array.isArray(cached) ? cached : []);
+    } finally {
+      setIsLoadingProjects(false);
+    }
+  }, [apiClient]);
+
+  useEffect(() => {
+    fetchProjects();
+  }, [fetchProjects]);
 
   // Resume pending club signup after parent login
   useEffect(() => {
@@ -58,19 +78,40 @@ export default function KidsHubScreen() {
       {/* Community Showcase */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Community Showcase</Text>
-        {COMMUNITY_PROJECTS.map((proj) => (
-          <View key={proj.id} style={styles.projectCard}>
-            <View style={styles.projectInfo}>
-              <Sparkles color={colors.kids.accent} size={20} />
-              <View style={styles.projectText}>
-                <Text style={styles.projectTitleText}>{proj.title}</Text>
-                <Text style={styles.projectMetaText}>
-                  Created by {proj.creator} | {proj.category}
-                </Text>
+        {isLoadingProjects ? (
+          <ActivityIndicator color={colors.kids.accent} style={{ marginVertical: 16 }} />
+        ) : projects.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Sparkles color={colors.kids.accent} size={22} />
+            <Text style={styles.emptyTitle}>No projects shared yet</Text>
+            <Text style={styles.emptyText}>
+              Kids' published projects show up here as soon as they are added to the database.
+            </Text>
+            <TouchableOpacity style={styles.emptyBtn} onPress={fetchProjects} activeOpacity={0.85}>
+              <Text style={styles.emptyBtnText}>Reload</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          projects.map((proj) => (
+            <View key={proj.id} style={styles.projectCard}>
+              <View style={styles.projectInfo}>
+                <Sparkles color={colors.kids.accent} size={20} />
+                <View style={styles.projectText}>
+                  <Text style={styles.projectTitleText}>{proj.title}</Text>
+                  <Text style={styles.projectMetaText}>
+                    Created by {proj.creator}
+                    {proj.category ? ` | ${proj.category}` : ""}
+                  </Text>
+                  {proj.description ? (
+                    <Text style={styles.projectDescText} numberOfLines={2}>
+                      {proj.description}
+                    </Text>
+                  ) : null}
+                </View>
               </View>
             </View>
-          </View>
-        ))}
+          ))
+        )}
       </View>
 
       {/* Hub Locations/Activities */}
@@ -126,6 +167,44 @@ export default function KidsHubScreen() {
 }
 
 const styles = StyleSheet.create({
+  emptyCard: {
+    alignItems: "center",
+    gap: 6,
+    padding: 20,
+    borderRadius: 16,
+    backgroundColor: colors.neutral.white,
+    borderWidth: 1,
+    borderColor: colors.neutral.gray200,
+  },
+  emptyTitle: {
+    fontSize: 14,
+    fontWeight: "900",
+    color: colors.neutral.gray900,
+  },
+  emptyText: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.neutral.gray500,
+    textAlign: "center",
+  },
+  emptyBtn: {
+    marginTop: 4,
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: colors.kids.accent,
+  },
+  emptyBtnText: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: colors.neutral.white,
+  },
+  projectDescText: {
+    fontSize: 11,
+    lineHeight: 16,
+    color: colors.neutral.gray500,
+    marginTop: 2,
+  },
   container: {
     flex: 1,
     backgroundColor: colors.kids.bg,
