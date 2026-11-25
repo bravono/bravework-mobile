@@ -42,7 +42,6 @@ import {
   RentalDevice,
   RentalCategory,
   RENTAL_CATEGORIES,
-  FALLBACK_RENTAL_CATALOG,
   normalizeBackendRental,
   filterRentals,
   calculateRentalCost,
@@ -67,8 +66,8 @@ export default function RentalsScreen() {
   const [selectedCategory, setSelectedCategory] = useState<RentalCategory>("All");
 
   // Dynamic Catalog State
-  const [inventory, setInventory] = useState<RentalDevice[]>(FALLBACK_RENTAL_CATALOG);
-  const [isLoadingInventory, setIsLoadingInventory] = useState<boolean>(false);
+  const [inventory, setInventory] = useState<RentalDevice[]>([]);
+  const [isLoadingInventory, setIsLoadingInventory] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
 
   // User Reservations State
@@ -113,28 +112,21 @@ export default function RentalsScreen() {
     setIsLoadingInventory(true);
     try {
       const data = await apiClient.getRentals();
-      if (Array.isArray(data) && data.length > 0) {
-        offlineStorage.setCachedData(CACHE_KEYS.RENTALS_CATALOG, data);
-        const normalized = data.map(normalizeBackendRental);
-        setInventory(normalized);
-        setIsOffline(false);
-      } else if (inventory.length === 0) {
-        setInventory(FALLBACK_RENTAL_CATALOG);
-      }
+      const rows = Array.isArray(data) ? data : [];
+      offlineStorage.setCachedData(CACHE_KEYS.RENTALS_CATALOG, rows);
+      setInventory(rows.map(normalizeBackendRental));
+      setIsOffline(false);
     } catch (err: any) {
       console.warn("[RentalsScreen] Could not fetch live rentals, checking cache:", err.message);
       const cached = offlineStorage.getCachedData<any[]>(CACHE_KEYS.RENTALS_CATALOG, true);
-      if (cached && Array.isArray(cached) && cached.length > 0) {
-        const normalized = cached.map(normalizeBackendRental);
-        setInventory(normalized);
-        setIsOffline(true);
-      } else if (inventory.length === 0) {
-        setInventory(FALLBACK_RENTAL_CATALOG);
+      if (cached && Array.isArray(cached)) {
+        setInventory(cached.map(normalizeBackendRental));
       }
+      setIsOffline(true);
     } finally {
       setIsLoadingInventory(false);
     }
-  }, [apiClient, inventory.length]);
+  }, [apiClient]);
 
   // Fetch User Bookings
   const fetchUserBookings = useCallback(async () => {
@@ -361,10 +353,6 @@ export default function RentalsScreen() {
       <OfflineBanner isOffline={isOffline} onRetry={fetchInventory} />
       {/* Header Banner */}
       <View style={styles.header}>
-        <View style={styles.headerBadge}>
-          <Laptop color="#86efac" size={14} />
-          <Text style={styles.headerBadgeText}>Hardware & Space Rentals</Text>
-        </View>
         <Text style={styles.headerTitle}>Rent High-End Creative Hardware</Text>
         <Text style={styles.headerSubtitle}>
           Book GPU laptops, render workstations, and studio booths with Escrow protection. Starting at NGN 500/hr.
@@ -953,23 +941,6 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     paddingBottom: 16,
     backgroundColor: colors.secondary.DEFAULT,
-  },
-  headerBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(255, 255, 255, 0.15)",
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: 12,
-    alignSelf: "flex-start",
-    marginBottom: 8,
-  },
-  headerBadgeText: {
-    fontSize: 11,
-    fontWeight: "bold",
-    color: "#86efac",
-    textTransform: "uppercase",
   },
   headerTitle: {
     fontSize: 22,

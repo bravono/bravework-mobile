@@ -1,15 +1,25 @@
 import React, { useState } from "react";
-import { View, StyleSheet, TouchableOpacity, Text } from "react-native";
+import { View, StyleSheet, TouchableOpacity, Text, Platform, StatusBar } from "react-native";
 import { colors } from "@bravework/theme";
 import { Sparkles } from "lucide-react-native";
 import AICustomerServiceModal from "./AICustomerServiceModal";
+
+// Height of the tab bar below the floating button, so the "Ask AI" pill always
+// clears the bottom menu (it used to sit on top of the last tab item).
+const TAB_BAR_CLEARANCE = Platform.OS === "ios" ? 96 : 78;
 
 export default function FloatingAIAssistantButton() {
   const [modalVisible, setModalVisible] = useState<boolean>(false);
 
   return (
     <>
-      <View style={styles.floatingContainer} pointerEvents="box-none">
+      <View
+        style={[
+          styles.floatingContainer,
+          { bottom: TAB_BAR_CLEARANCE + (Platform.OS === "android" ? StatusBar.currentHeight || 0 : 0) },
+        ]}
+        pointerEvents="box-none"
+      >
         <TouchableOpacity
           style={styles.floatingButton}
           onPress={() => setModalVisible(true)}
@@ -34,7 +44,6 @@ export default function FloatingAIAssistantButton() {
 const styles = StyleSheet.create({
   floatingContainer: {
     position: "absolute",
-    bottom: 16,
     right: 16,
     zIndex: 999,
   },

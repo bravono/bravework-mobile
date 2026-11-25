@@ -11,6 +11,10 @@ import {
   RefreshControl,
 } from "react-native";
 import { colors } from "@bravework/theme";
+import {
+  normalizeWifiPass,
+  type HubWifiPassRow,
+} from "@bravework/api-client";
 import { useAuth } from "../../context/auth";
 import UserStatusBar from "../../components/common/UserStatusBar";
 import OfflineBanner from "../../components/common/OfflineBanner";
@@ -31,16 +35,16 @@ import {
   ShoppingBag,
   CreditCard,
   Layers,
+  Plus,
+  Pencil,
 } from "lucide-react-native";
 import { formatNaira } from "../../utils/formatters";
 import {
   HubCategoryFilter,
   HubSnackItem,
-  WifiBoosterPass,
-  WIFI_BOOSTER_PASSES,
-  FALLBACK_SNACK_ITEMS,
   filterSnackMenu,
 } from "../../utils/hubData";
+import HubItemEditorModal, { HubEditorKind } from "../../components/hub/HubItemEditorModal";
 
 export default function HubScreen() {
   const { apiClient, user } = useAuth();
@@ -58,9 +62,15 @@ export default function HubScreen() {
   const [downloadClaimed, setDownloadClaimed] = useState(false);
   const [contactClaimed, setContactClaimed] = useState(false);
 
-  // Lounge Menu State
-  const [snackItems, setSnackItems] = useState<HubSnackItem[]>(FALLBACK_SNACK_ITEMS);
+  // Lounge Menu State (refreshments + standalone passes both come from the database)
+  const [snackItems, setSnackItems] = useState<HubSnackItem[]>([]);
+  const [wifiPasses, setWifiPasses] = useState<HubWifiPassRow[]>([]);
+  const [isLoadingMenu, setIsLoadingMenu] = useState<boolean>(true);
   const [activeCategory, setActiveCategory] = useState<HubCategoryFilter>("ALL");
+
+  // Create / edit sheet for passes and refreshments
+  const [editorKind, setEditorKind] = useState<HubEditorKind | null>(null);
+  const [editorItem, setEditorItem] = useState<Record<string, any> | null>(null);
 
   // Payment Checkout State
   const [activePaymentRequest, setActivePaymentRequest] = useState<PaymentRequest | null>(null);
@@ -84,18 +94,26 @@ export default function HubScreen() {
 
   const fetchSnackItems = useCallback(async () => {
     try {
-      const res = await apiClient.getHubSnacks();
-      if (res && res.success && Array.isArray(res.items) && res.items.length > 0) {
-        offlineStorage.setCachedData(CACHE_KEYS.HUB_SNACKS, res.items);
-        setSnackItems(res.items);
-        setIsOffline(false);
-      }
+      const [snackRes, passRes] = await Promise.all([
+        apiClient.getHubSnacks(),
+        apiClient.getHubWifiPasses(),
+      ]);
+
+      const items = snackRes && Array.isArray(snackRes.items) ? snackRes.items : [];
+      const passes = passRes && Array.isArray(passRes.passes) ? passRes.passes : [];
+      offlineStorage.setCachedData(CACHE_KEYS.HUB_SNACKS, items);
+      offlineStorage.setCachedData(CACHE_KEYS.HUB_WIFI_PASSES, passes);
+      setSnackItems(items);
+      setWifiPasses(passes.map(normalizeWifiPass));
+      setIsOffline(false);
     } catch {
-      const cached = offlineStorage.getCachedData<HubSnackItem[]>(CACHE_KEYS.HUB_SNACKS, true);
-      if (cached && Array.isArray(cached) && cached.length > 0) {
-        setSnackItems(cached);
-        setIsOffline(true);
-      }
+      const cachedSnacks = offlineStorage.getCachedData<HubSnackItem[]>(CACHE_KEYS.HUB_SNACKS, true);
+      const cachedPasses = offlineStorage.getCachedData<any[]>(CACHE_KEYS.HUB_WIFI_PASSES, true);
+      if (cachedSnacks && Array.isArray(cachedSnacks)) setSnackItems(cachedSnacks);
+      if (cachedPasses && Array.isArray(cachedPasses)) setWifiPasses(cachedPasses.map(normalizeWifiPass));
+      setIsOffline(true);
+    } finally {
+      setIsLoadingMenu(false);
     }
   }, [apiClient]);
 
@@ -201,7 +219,7 @@ export default function HubScreen() {
   };
 
   // Launch Checkout for Standalone Wi-Fi Booster Pass
-  const handleInitiatePassOrder = (pass: WifiBoosterPass) => {
+  const handleInitiatePassOrder = (pass: HubWifiPassRow) => {
     setPendingOrderItem({ passId: pass.id, isPass: true });
     setActivePaymentRequest({
       type: "rental",
@@ -242,6 +260,28 @@ export default function HubScreen() {
     return filterSnackMenu(snackItems, activeCategory);
   }, [snackItems, activeCategory]);
 
+  const openEditor = (kind: HubEditorKind, item: Record<string, any> | null) => {
+    setEditorKind(kind);
+    setEditorItem(item);
+  };
+
+  const handleSaveHubItem = async (values: Record<string, any>) => {
+    if (editorKind === "pass") {
+      if (editorItem?.id !== undefined) {
+        await apiClient.updateHubWifiPass(editorItem.id, values);
+      } else {
+        await apiClient.createHubWifiPass(values);
+      }
+    } else if (editorKind === "refreshment") {
+      if (editorItem?.item_id !== undefined) {
+        await apiClient.updateHubSnack(editorItem.item_id, values);
+      } else {
+        await apiClient.createHubSnack(values);
+      }
+    }
+    await fetchSnackItems();
+  };
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.neutral.gray50 }}>
       <UserStatusBar user={user} />
@@ -254,12 +294,6 @@ export default function HubScreen() {
       >
         {/* Hero Header */}
         <View style={styles.hero}>
-          <View style={styles.heroTagRow}>
-            <View style={styles.badgeLive}>
-              <Wifi color={colors.primary.DEFAULT} size={14} />
-              <Text style={styles.badgeLiveText}>Starlink 150+ Mbps</Text>
-            </View>
-          </View>
           <Text style={styles.heroTitle}>Bravework Hub & Lounge</Text>
           <Text style={styles.heroSubtitle}>
             Physical lounge workspace, high-speed Wi-Fi tokens, and zero-rated video learning.
@@ -423,27 +457,70 @@ export default function HubScreen() {
           {(activeCategory === "ALL" || activeCategory === "BOOSTERS") && (
             <View style={{ marginBottom: 14 }}>
               <Text style={styles.groupHeading}>Standalone Starlink Wi-Fi Passes</Text>
-              {WIFI_BOOSTER_PASSES.map((pass) => (
-                <View key={pass.id} style={styles.boosterCard}>
-                  <View style={styles.boosterLeftCol}>
-                    <View style={styles.boosterBadge}>
-                      <Zap color={colors.primary.DEFAULT} size={12} />
-                      <Text style={styles.boosterBadgeText}>{pass.badge}</Text>
-                    </View>
-                    <Text style={styles.boosterName}>{pass.name}</Text>
-                    <Text style={styles.boosterDesc}>{pass.description}</Text>
-                    <Text style={styles.boosterPrice}>{formatNaira(pass.priceKobo)}</Text>
-                  </View>
-                  <TouchableOpacity
-                    style={styles.boosterBuyBtn}
-                    onPress={() => handleInitiatePassOrder(pass)}
-                    activeOpacity={0.85}
-                  >
-                    <CreditCard color={colors.neutral.white} size={14} />
-                    <Text style={styles.boosterBuyBtnText}>Buy Pass</Text>
-                  </TouchableOpacity>
+              {isLoadingMenu ? (
+                <ActivityIndicator color={colors.primary.DEFAULT} style={{ marginVertical: 16 }} />
+              ) : wifiPasses.length === 0 ? (
+                <View style={styles.emptyRow}>
+                  <Text style={styles.emptyRowText}>
+                    No Wi-Fi passes have been published yet. Create one below — it is saved to the database and
+                    appears for every customer.
+                  </Text>
                 </View>
-              ))}
+              ) : (
+                wifiPasses.map((pass) => (
+                  <View key={pass.id} style={styles.boosterCard}>
+                    <View style={styles.boosterLeftCol}>
+                      {pass.badge ? (
+                        <View style={styles.boosterBadge}>
+                          <Zap color={colors.primary.DEFAULT} size={12} />
+                          <Text style={styles.boosterBadgeText}>{pass.badge}</Text>
+                        </View>
+                      ) : null}
+                      <Text style={styles.boosterName}>{pass.name}</Text>
+                      <Text style={styles.boosterDesc}>{pass.description}</Text>
+                      <Text style={styles.boosterPrice}>
+                        {formatNaira(pass.priceKobo)} • {pass.durationMinutes} mins
+                      </Text>
+                    </View>
+                    <View style={styles.boosterActions}>
+                      <TouchableOpacity
+                        style={styles.boosterEditBtn}
+                        onPress={() =>
+                          openEditor("pass", {
+                            id: pass.id,
+                            name: pass.name,
+                            description: pass.description,
+                            priceKobo: pass.priceKobo,
+                            durationMinutes: pass.durationMinutes,
+                            badge: pass.badge,
+                            isAvailable: pass.isAvailable,
+                          })
+                        }
+                        activeOpacity={0.85}
+                      >
+                        <Pencil color={colors.secondary.DEFAULT} size={13} />
+                        <Text style={styles.boosterEditBtnText}>Edit</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.boosterBuyBtn}
+                        onPress={() => handleInitiatePassOrder(pass)}
+                        activeOpacity={0.85}
+                      >
+                        <CreditCard color={colors.neutral.white} size={14} />
+                        <Text style={styles.boosterBuyBtnText}>Buy Pass</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                ))
+              )}
+              <TouchableOpacity
+                style={styles.addRowBtn}
+                onPress={() => openEditor("pass", null)}
+                activeOpacity={0.85}
+              >
+                <Plus color={colors.primary.DEFAULT} size={15} />
+                <Text style={styles.addRowBtnText}>Create a standalone Wi-Fi pass</Text>
+              </TouchableOpacity>
             </View>
           )}
 
@@ -451,29 +528,55 @@ export default function HubScreen() {
           {activeCategory !== "BOOSTERS" && (
             <View>
               <Text style={styles.groupHeading}>Lounge Refreshments & Snacks</Text>
-              {filteredSnacks.map((item) => (
-                <View key={item.item_id} style={styles.snackCard}>
-                  <View style={styles.snackInfo}>
-                    <View style={styles.snackTopRow}>
-                      <Text style={styles.snackName}>{item.name}</Text>
-                      <View style={styles.wifiBadge}>
-                        <Zap color={colors.primary.DEFAULT} size={12} />
-                        <Text style={styles.wifiBadgeText}>+{item.wifi_minutes_reward} Mins</Text>
-                      </View>
-                    </View>
-                    <Text style={styles.snackDesc}>{item.description}</Text>
-                    <Text style={styles.snackPrice}>{formatNaira(item.price_kobo)}</Text>
-                  </View>
-                  <TouchableOpacity
-                    style={styles.snackOrderButton}
-                    onPress={() => handleInitiateSnackOrder(item)}
-                    activeOpacity={0.85}
-                  >
-                    <ShoppingBag color={colors.neutral.white} size={14} />
-                    <Text style={styles.snackOrderButtonText}>Order</Text>
-                  </TouchableOpacity>
+              {filteredSnacks.length === 0 ? (
+                <View style={styles.emptyRow}>
+                  <Text style={styles.emptyRowText}>
+                    No refreshments in this category yet. Add one and it is saved to the database.
+                  </Text>
                 </View>
-              ))}
+              ) : (
+                filteredSnacks.map((item) => (
+                  <View key={item.item_id} style={styles.snackCard}>
+                    <View style={styles.snackInfo}>
+                      <View style={styles.snackTopRow}>
+                        <Text style={styles.snackName}>{item.name}</Text>
+                        <View style={styles.wifiBadge}>
+                          <Zap color={colors.primary.DEFAULT} size={12} />
+                          <Text style={styles.wifiBadgeText}>+{item.wifi_minutes_reward} Mins</Text>
+                        </View>
+                      </View>
+                      <Text style={styles.snackDesc}>{item.description}</Text>
+                      <Text style={styles.snackPrice}>{formatNaira(item.price_kobo)}</Text>
+                    </View>
+                    <View style={styles.snackActions}>
+                      <TouchableOpacity
+                        style={styles.boosterEditBtn}
+                        onPress={() => openEditor("refreshment", item as any)}
+                        activeOpacity={0.85}
+                      >
+                        <Pencil color={colors.secondary.DEFAULT} size={13} />
+                        <Text style={styles.boosterEditBtnText}>Edit</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.snackOrderButton}
+                        onPress={() => handleInitiateSnackOrder(item)}
+                        activeOpacity={0.85}
+                      >
+                        <ShoppingBag color={colors.neutral.white} size={14} />
+                        <Text style={styles.snackOrderButtonText}>Order</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                ))
+              )}
+              <TouchableOpacity
+                style={styles.addRowBtn}
+                onPress={() => openEditor("refreshment", null)}
+                activeOpacity={0.85}
+              >
+                <Plus color={colors.primary.DEFAULT} size={15} />
+                <Text style={styles.addRowBtnText}>Add a refreshment</Text>
+              </TouchableOpacity>
             </View>
           )}
         </View>
@@ -494,6 +597,20 @@ export default function HubScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      {/* Create / edit sheet for passes and refreshments */}
+      {editorKind ? (
+        <HubItemEditorModal
+          visible={!!editorKind}
+          kind={editorKind}
+          item={editorItem}
+          onClose={() => {
+            setEditorKind(null);
+            setEditorItem(null);
+          }}
+          onSubmit={handleSaveHubItem}
+        />
+      ) : null}
 
       {/* Payment Checkout Modal for Snacks and Boosters */}
       <PaymentCheckoutModal
@@ -520,26 +637,6 @@ const styles = StyleSheet.create({
   hero: {
     padding: 24,
     backgroundColor: colors.secondary.DEFAULT,
-  },
-  heroTagRow: {
-    flexDirection: "row",
-    marginBottom: 10,
-  },
-  badgeLive: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(0, 135, 81, 0.2)",
-    borderWidth: 1,
-    borderColor: colors.primary.DEFAULT,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-    gap: 6,
-  },
-  badgeLiveText: {
-    color: colors.neutral.white,
-    fontSize: 12,
-    fontWeight: "bold",
   },
   heroTitle: {
     fontSize: 22,
@@ -902,6 +999,59 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: colors.neutral.gray900,
     marginTop: 4,
+  },
+  boosterActions: {
+    alignItems: "flex-end",
+    gap: 6,
+  },
+  snackActions: {
+    alignItems: "flex-end",
+    gap: 6,
+  },
+  boosterEditBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.neutral.gray200,
+    backgroundColor: colors.neutral.white,
+  },
+  boosterEditBtnText: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: colors.secondary.DEFAULT,
+  },
+  addRowBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: colors.primary.DEFAULT,
+    paddingVertical: 11,
+    marginTop: 2,
+    marginBottom: 8,
+  },
+  addRowBtnText: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: colors.primary.DEFAULT,
+  },
+  emptyRow: {
+    backgroundColor: colors.neutral.gray50,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 10,
+  },
+  emptyRowText: {
+    fontSize: 12,
+    color: colors.neutral.gray600,
+    lineHeight: 18,
   },
   snackOrderButton: {
     flexDirection: "row",

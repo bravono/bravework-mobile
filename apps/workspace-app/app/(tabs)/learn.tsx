@@ -11,14 +11,16 @@ import {
   Alert,
   Share,
   Linking,
+  Modal,
   type ScrollViewInstance,
 } from "react-native";
 import { colors } from "@bravework/theme";
+import {
+  normalizeAlumniProject,
+  type AlumniProjectRow,
+} from "@bravework/api-client";
 import { useAuth } from "../../context/auth";
 import {
-  ACADEMY_COURSES_CATALOG,
-  ACADEMY_CAREER_TRACKS,
-  ACADEMY_ALUMNI_SHOWCASE,
   ACADEMY_LEARNING_FORMATS,
   AcademyCourseDefinition,
   AcademyBundleDefinition,
@@ -32,6 +34,7 @@ import { AcademyWizardModal } from "../../components/academy/AcademyWizardModal"
 import CourseClassroomModal from "../../components/academy/CourseClassroomModal";
 import PaymentCheckoutModal, { PaymentRequest } from "../../components/payment/PaymentCheckoutModal";
 import BundleDetailsModal from "../../components/academy/BundleDetailsModal";
+import CourseDetailsModal from "../../components/academy/CourseDetailsModal";
 import UserStatusBar from "../../components/common/UserStatusBar";
 import OfflineBanner from "../../components/common/OfflineBanner";
 import { offlineStorage, CACHE_KEYS } from "../../utils/offlineStorage";
@@ -119,12 +122,17 @@ export default function LearnScreen() {
   const [selectedDetailsBundle, setSelectedDetailsBundle] = useState<AcademyBundleDefinition | null>(null);
   const [bundleDetailsVisible, setBundleDetailsVisible] = useState<boolean>(false);
 
-  // Dynamic Course Catalog & Composed Bundles from Backend (Segregated to adult courses only)
-  const [coursesCatalog, setCoursesCatalog] = useState<AcademyCourseDefinition[]>(() =>
-    ACADEMY_COURSES_CATALOG.filter((c) => !c.isForKids)
-  );
-  const [composedBundles, setComposedBundles] = useState<AcademyBundleDefinition[]>(ACADEMY_CAREER_TRACKS);
-  const [isLoadingCatalog, setIsLoadingCatalog] = useState<boolean>(false);
+  // Course catalog & composed bundles, loaded from the database (adult audience only).
+  // Nothing is hardcoded: if the API returns no courses the screen says so.
+  const [coursesCatalog, setCoursesCatalog] = useState<AcademyCourseDefinition[]>([]);
+  const [composedBundles, setComposedBundles] = useState<AcademyBundleDefinition[]>([]);
+  const [isLoadingCatalog, setIsLoadingCatalog] = useState<boolean>(true);
+  const [catalogLoaded, setCatalogLoaded] = useState<boolean>(false);
+
+  // Featured student work & alumni, loaded from the database
+  const [alumniShowcase, setAlumniShowcase] = useState<AlumniProjectRow[]>([]);
+  const [isLoadingAlumni, setIsLoadingAlumni] = useState<boolean>(true);
+  const [selectedAlumni, setSelectedAlumni] = useState<AlumniProjectRow | null>(null);
 
   // Expandable syllabus state
   const [expandedSyllabus, setExpandedSyllabus] = useState<Record<string, boolean>>({});
@@ -156,35 +164,54 @@ export default function LearnScreen() {
 
   const [isOffline, setIsOffline] = useState(false);
 
+  // In-app course details sheet (no navigation away from the app)
+  const [selectedCourseDetails, setSelectedCourseDetails] = useState<AcademyCourseDefinition | null>(null);
+  const [courseDetailsVisible, setCourseDetailsVisible] = useState<boolean>(false);
+
   // Fetch live course catalog and compose backend bundles (/api/courses?audience=adult)
+  const applyCatalog = useCallback((rows: any[]) => {
+    const normalized = rows
+      .map((raw: any) => normalizeBackendCourse(raw))
+      .filter((c) => !c.isForKids);
+    setCoursesCatalog(normalized);
+    setComposedBundles(composeBundlesFromCourses(normalized, rows));
+  }, []);
+
   const fetchCatalogCourses = useCallback(async () => {
     setIsLoadingCatalog(true);
     try {
       const backendCourses = await apiClient.getCourses("adult");
-      if (Array.isArray(backendCourses) && backendCourses.length > 0) {
-        offlineStorage.setCachedData(CACHE_KEYS.ACADEMY_COURSES, backendCourses);
-        const normalized = backendCourses
-          .map((raw: any) => normalizeBackendCourse(raw))
-          .filter((c) => !c.isForKids);
-        setCoursesCatalog(normalized);
-        const bundles = composeBundlesFromCourses(normalized, backendCourses);
-        setComposedBundles(bundles);
-        setIsOffline(false);
-      }
+      const rows = Array.isArray(backendCourses) ? backendCourses : [];
+      offlineStorage.setCachedData(CACHE_KEYS.ACADEMY_COURSES, rows);
+      applyCatalog(rows);
+      setIsOffline(false);
     } catch (err: any) {
       console.warn("[LearnScreen] Could not fetch live courses from backend:", err.message);
       const cached = offlineStorage.getCachedData<any[]>(CACHE_KEYS.ACADEMY_COURSES, true);
-      if (cached && Array.isArray(cached) && cached.length > 0) {
-        const normalized = cached
-          .map((raw: any) => normalizeBackendCourse(raw))
-          .filter((c) => !c.isForKids);
-        setCoursesCatalog(normalized);
-        const bundles = composeBundlesFromCourses(normalized, cached);
-        setComposedBundles(bundles);
+      if (cached && Array.isArray(cached)) {
+        applyCatalog(cached);
         setIsOffline(true);
       }
     } finally {
       setIsLoadingCatalog(false);
+      setCatalogLoaded(true);
+    }
+  }, [apiClient, applyCatalog]);
+
+  // Featured student work & alumni (published in the admin dashboard)
+  const fetchAlumni = useCallback(async () => {
+    setIsLoadingAlumni(true);
+    try {
+      const rows = await apiClient.getAcademyAlumni();
+      const normalized = (Array.isArray(rows) ? rows : []).map(normalizeAlumniProject);
+      offlineStorage.setCachedData(CACHE_KEYS.ACADEMY_ALUMNI, normalized);
+      setAlumniShowcase(normalized);
+    } catch (err: any) {
+      console.warn("[LearnScreen] Could not fetch alumni showcase:", err.message);
+      const cached = offlineStorage.getCachedData<AlumniProjectRow[]>(CACHE_KEYS.ACADEMY_ALUMNI, true);
+      if (cached && Array.isArray(cached)) setAlumniShowcase(cached);
+    } finally {
+      setIsLoadingAlumni(false);
     }
   }, [apiClient]);
 
@@ -216,11 +243,12 @@ export default function LearnScreen() {
   useEffect(() => {
     fetchCatalogCourses();
     fetchUserCourses();
-  }, [fetchCatalogCourses, fetchUserCourses]);
+    fetchAlumni();
+  }, [fetchCatalogCourses, fetchUserCourses, fetchAlumni]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([fetchCatalogCourses(), fetchUserCourses()]);
+    await Promise.all([fetchCatalogCourses(), fetchUserCourses(), fetchAlumni()]);
     setRefreshing(false);
   };
 
@@ -351,14 +379,11 @@ export default function LearnScreen() {
           />
         }
       >
-        {/* Child 0: Hero Banner & Alumni Showcase */}
+        {/* Child 0: Compact hero — kept short so the first course is on screen
+            without scrolling */}
         <View>
           {/* Hero Section */}
           <View style={styles.heroSection}>
-            <View style={styles.heroBadge}>
-              <GraduationCap color="#86efac" size={14} />
-              <Text style={styles.heroBadgeText}>Bravework Academy</Text>
-            </View>
             <Text style={styles.heroTitle}>
               Master High-Demand <Text style={{ color: colors.primary.light }}>Creative & Tech</Text> Skills
             </Text>
@@ -411,52 +436,6 @@ export default function LearnScreen() {
               </View>
             </View>
           )}
-
-          {/* Featured Student Projects / Alumni Showcase Carousel */}
-          <View style={styles.showcaseSection}>
-            <View style={styles.sectionHeaderRow}>
-              <Award color={colors.primary.DEFAULT} size={18} />
-              <Text style={styles.sectionTitle}>Featured Student Work & Alumni</Text>
-            </View>
-            <Text style={styles.sectionSubtitle}>
-              Real production deliverables created by Bravework Academy students.
-            </Text>
-
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.alumniScrollContent}
-            >
-              {ACADEMY_ALUMNI_SHOWCASE.map((item) => (
-                <View key={item.id} style={styles.alumniCard}>
-                  <View style={styles.alumniBadgeRow}>
-                    <Text style={styles.alumniCourseText}>{item.courseName}</Text>
-                    <Text style={styles.alumniYearText}>{item.year}</Text>
-                  </View>
-                  <Text style={styles.alumniTitle}>{item.projectTitle}</Text>
-                  <Text style={styles.alumniStudent}>Creator: {item.studentName}</Text>
-                  <Text style={styles.alumniDesc} numberOfLines={3}>
-                    {item.description}
-                  </Text>
-
-                  <View style={styles.alumniToolsRow}>
-                    {item.tools.map((tool, tIdx) => (
-                      <View key={tIdx} style={styles.toolBadge}>
-                        <Text style={styles.toolBadgeText}>{tool}</Text>
-                      </View>
-                    ))}
-                  </View>
-
-                  <View style={styles.alumniAchievementBox}>
-                    <Star color="#eab308" size={13} />
-                    <Text style={styles.alumniAchievementText} numberOfLines={1}>
-                      {item.achievement}
-                    </Text>
-                  </View>
-                </View>
-              ))}
-            </ScrollView>
-          </View>
         </View>
 
         {/* Child 1: STICKY CONTROLS (Segment Switcher + Search Bar + Category Pills + Level Pills + Results Bar) */}
@@ -506,28 +485,6 @@ export default function LearnScreen() {
           {/* Sticky Filters for Courses Tab */}
           {activeTab === "courses" && (
             <View style={styles.stickyFilterSection}>
-              {/* Kids Section Cross-Promotion Banner */}
-              <View style={styles.kidsPromoBanner}>
-                <View style={styles.kidsPromoHeaderRow}>
-                  <View style={styles.kidsPromoBadge}>
-                    <Text style={styles.kidsPromoBadgeText}>Ages 7–16</Text>
-                  </View>
-                  <Text style={styles.kidsPromoTagline}>Bravework Kids Hub</Text>
-                </View>
-                <Text style={styles.kidsPromoTitle}>Looking for courses for kids &amp; teens?</Text>
-                <Text style={styles.kidsPromoSubtitle}>
-                  Explore 3D animation, game making, and creative STEAM edutainment crafted specifically for young learners in the Kids App.
-                </Text>
-                <TouchableOpacity
-                  style={styles.kidsPromoBtn}
-                  onPress={() => Linking.openURL("https://braveworkstudio.com/kids/courses").catch(() => {})}
-                  activeOpacity={0.85}
-                >
-                  <Text style={styles.kidsPromoBtnText}>Explore Kids Courses</Text>
-                  <ChevronRight color={colors.neutral.white} size={14} />
-                </TouchableOpacity>
-              </View>
-
               {/* Search Bar with Clear Button */}
               <View style={styles.searchBox}>
                 <Search color={colors.neutral.gray500} size={16} />
@@ -709,12 +666,106 @@ export default function LearnScreen() {
           )}
         </View>
 
+        {/* Child 3: Featured Student Work & Alumni — now below the courses so the
+            catalogue is what a visitor sees first. Read from the database. */}
+        <View style={styles.showcaseSection}>
+          <View style={styles.sectionHeaderRow}>
+            <Award color={colors.primary.DEFAULT} size={18} />
+            <Text style={styles.sectionTitle}>Featured Student Work &amp; Alumni</Text>
+          </View>
+          <Text style={styles.sectionSubtitle}>
+            Real production deliverables created by Bravework Academy students.
+          </Text>
+
+          {isLoadingAlumni ? (
+            <ActivityIndicator color={colors.primary.DEFAULT} style={{ marginVertical: 20 }} />
+          ) : alumniShowcase.length === 0 ? (
+            <View style={styles.showcaseEmpty}>
+              <Text style={styles.showcaseEmptyText}>
+                No student projects have been published yet. Alumni work appears here as soon as it is
+                featured from the admin dashboard.
+              </Text>
+            </View>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.alumniScrollContent}
+            >
+              {alumniShowcase.map((item) => (
+                <TouchableOpacity
+                  key={item.id}
+                  style={styles.alumniCard}
+                  activeOpacity={0.9}
+                  onPress={() => setSelectedAlumni(item)}
+                >
+                  <View style={styles.alumniBadgeRow}>
+                    <Text style={styles.alumniCourseText} numberOfLines={1}>
+                      {item.courseName || "Academy Project"}
+                    </Text>
+                    {item.year ? <Text style={styles.alumniYearText}>{item.year}</Text> : null}
+                  </View>
+                  <Text style={styles.alumniTitle}>{item.projectTitle}</Text>
+                  <Text style={styles.alumniStudent}>Creator: {item.studentName}</Text>
+                  {item.description ? (
+                    <Text style={styles.alumniDesc} numberOfLines={3}>
+                      {item.description}
+                    </Text>
+                  ) : null}
+
+                  {item.tools.length > 0 && (
+                    <View style={styles.alumniToolsRow}>
+                      {item.tools.slice(0, 4).map((tool, tIdx) => (
+                        <View key={tIdx} style={styles.toolBadge}>
+                          <Text style={styles.toolBadgeText}>{tool}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+
+                  {item.achievement ? (
+                    <View style={styles.alumniAchievementBox}>
+                      <Star color="#eab308" size={13} />
+                      <Text style={styles.alumniAchievementText} numberOfLines={2}>
+                        {item.achievement}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  <View style={styles.alumniViewBtn}>
+                    <Text style={styles.alumniViewBtnText}>View work</Text>
+                    <ChevronRight color={colors.primary.DEFAULT} size={13} />
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
+        </View>
+
         {/* Child 2: Content Cards List */}
         <View style={styles.tabBody}>
           {/* 1. COURSES TAB CARDS */}
           {activeTab === "courses" && (
             <>
-              {filteredCourses.length === 0 ? (
+              {isLoadingCatalog && !catalogLoaded ? (
+                <View style={styles.catalogLoadingBox}>
+                  <ActivityIndicator size="large" color={colors.primary.DEFAULT} />
+                  <Text style={styles.catalogLoadingText}>Loading courses from the Academy database…</Text>
+                </View>
+              ) : coursesCatalog.length === 0 ? (
+                <View style={styles.emptyStateBox}>
+                  <BookOpen color={colors.neutral.gray500} size={40} />
+                  <Text style={styles.emptyStateTitle}>No Courses Published Yet</Text>
+                  <Text style={styles.emptyStateSub}>
+                    The Academy catalogue is loaded live from the Bravework database and it is currently empty.
+                    Courses appear here as soon as they are published in the admin dashboard.
+                  </Text>
+                  <TouchableOpacity style={styles.emptyResetBtn} onPress={fetchCatalogCourses}>
+                    <RotateCcw color={colors.neutral.white} size={14} />
+                    <Text style={styles.emptyResetBtnText}>Reload Catalogue</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : filteredCourses.length === 0 ? (
                 <View style={styles.emptyStateBox}>
                   <Search color={colors.neutral.gray500} size={40} />
                   <Text style={styles.emptyStateTitle}>No Courses Found</Text>
@@ -874,6 +925,18 @@ export default function LearnScreen() {
                           >
                             <Share2 color={colors.secondary.DEFAULT} size={15} />
                             <Text style={styles.courseShareBtnText}>Share</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={styles.courseDetailsBtn}
+                            onPress={() => {
+                              setExpandedSyllabus((prev) => ({ ...prev, [course.id]: true }));
+                              setSelectedCourseDetails(course);
+                              setCourseDetailsVisible(true);
+                            }}
+                            accessibilityLabel={`View details for ${course.title}`}
+                            activeOpacity={0.8}
+                          >
+                            <Text style={styles.courseDetailsBtnText}>View Details</Text>
                           </TouchableOpacity>
                           <TouchableOpacity
                             style={styles.enrollButton}
@@ -1226,6 +1289,68 @@ export default function LearnScreen() {
         </TouchableOpacity>
       </View>
 
+      {/* In-app course details sheet */}
+      <CourseDetailsModal
+        visible={courseDetailsVisible}
+        course={selectedCourseDetails}
+        onClose={() => setCourseDetailsVisible(false)}
+        onEnroll={(courseId) => handleOpenWizard(courseId)}
+      />
+
+      {/* Featured student work / alumni detail */}
+      <Modal
+        visible={!!selectedAlumni}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setSelectedAlumni(null)}
+      >
+        <View style={styles.alumniModalBackdrop}>
+          <View style={styles.alumniModalCard}>
+            <View style={styles.alumniModalHeader}>
+              <Text style={styles.alumniModalTitle} numberOfLines={2}>
+                {selectedAlumni?.projectTitle}
+              </Text>
+              <TouchableOpacity onPress={() => setSelectedAlumni(null)} accessibilityLabel="Close">
+                <X color={colors.neutral.gray700} size={20} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView contentContainerStyle={{ paddingBottom: 16 }}>
+              <Text style={styles.alumniModalMeta}>
+                {[selectedAlumni?.studentName, selectedAlumni?.courseName, selectedAlumni?.year]
+                  .filter(Boolean)
+                  .join(" • ")}
+              </Text>
+              {selectedAlumni?.description ? (
+                <Text style={styles.alumniModalDesc}>{selectedAlumni.description}</Text>
+              ) : null}
+              {selectedAlumni?.tools?.length ? (
+                <View style={styles.alumniToolsRow}>
+                  {selectedAlumni.tools.map((tool, idx) => (
+                    <View key={idx} style={styles.toolBadge}>
+                      <Text style={styles.toolBadgeText}>{tool}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              {selectedAlumni?.achievement ? (
+                <View style={styles.alumniAchievementBox}>
+                  <Star color="#eab308" size={13} />
+                  <Text style={styles.alumniAchievementText}>{selectedAlumni.achievement}</Text>
+                </View>
+              ) : null}
+              {selectedAlumni?.linkUrl ? (
+                <TouchableOpacity
+                  style={styles.alumniModalLink}
+                  onPress={() => Linking.openURL(selectedAlumni.linkUrl as string).catch(() => {})}
+                >
+                  <Text style={styles.alumniModalLinkText}>Open project link</Text>
+                </TouchableOpacity>
+              ) : null}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
       {/* 3-Stage Academy Wizard Modal */}
       <AcademyWizardModal
         visible={wizardVisible}
@@ -1291,24 +1416,6 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingTop: 28,
     paddingBottom: 20,
-  },
-  heroBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: 12,
-    alignSelf: "flex-start",
-    marginBottom: 10,
-  },
-  heroBadgeText: {
-    fontSize: 11,
-    fontWeight: "bold",
-    color: "#86efac",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   heroTitle: {
     fontSize: 26,
@@ -1495,6 +1602,79 @@ const styles = StyleSheet.create({
     padding: 14,
     borderWidth: 1,
     borderColor: colors.neutral.gray200,
+  },
+  alumniViewBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 10,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.neutral.gray100,
+  },
+  alumniViewBtnText: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: colors.primary.DEFAULT,
+  },
+  showcaseEmpty: {
+    backgroundColor: colors.neutral.gray50,
+    borderRadius: 12,
+    padding: 14,
+  },
+  showcaseEmptyText: {
+    fontSize: 12,
+    color: colors.neutral.gray600,
+    lineHeight: 18,
+  },
+  alumniModalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(15, 23, 42, 0.6)",
+    justifyContent: "flex-end",
+  },
+  alumniModalCard: {
+    backgroundColor: colors.neutral.white,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 18,
+    maxHeight: "80%",
+  },
+  alumniModalHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 12,
+    marginBottom: 6,
+  },
+  alumniModalTitle: {
+    flex: 1,
+    fontSize: 17,
+    fontWeight: "900",
+    color: colors.neutral.gray900,
+  },
+  alumniModalMeta: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: colors.primary.DEFAULT,
+    marginBottom: 10,
+  },
+  alumniModalDesc: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.neutral.gray700,
+    marginBottom: 10,
+  },
+  alumniModalLink: {
+    marginTop: 12,
+    paddingVertical: 10,
+    alignItems: "center",
+    borderRadius: 10,
+    backgroundColor: "#ecfdf5",
+  },
+  alumniModalLinkText: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: colors.primary.dark,
   },
   alumniBadgeRow: {
     flexDirection: "row",
@@ -1991,6 +2171,28 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: colors.secondary.DEFAULT,
   },
+  courseDetailsBtn: {
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.primary.DEFAULT,
+    backgroundColor: "#ecfdf5",
+  },
+  courseDetailsBtnText: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: colors.primary.dark,
+  },
+  catalogLoadingBox: {
+    paddingVertical: 40,
+    alignItems: "center",
+    gap: 10,
+  },
+  catalogLoadingText: {
+    fontSize: 12,
+    color: colors.neutral.gray500,
+  },
   bundleBanner: {
     flexDirection: "row",
     alignItems: "center",
@@ -2396,66 +2598,6 @@ const styles = StyleSheet.create({
     color: colors.neutral.white,
     fontWeight: "bold",
     fontSize: 13,
-  },
-  kidsPromoBanner: {
-    backgroundColor: "#FDF2F8",
-    borderWidth: 1.5,
-    borderColor: "#FBCFE8",
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 12,
-  },
-  kidsPromoHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 6,
-  },
-  kidsPromoBadge: {
-    backgroundColor: "#FCE7F3",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-    alignSelf: "flex-start",
-  },
-  kidsPromoBadgeText: {
-    color: "#DB2777",
-    fontWeight: "bold",
-    fontSize: 10,
-    textTransform: "uppercase",
-  },
-  kidsPromoTagline: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#BE185D",
-  },
-  kidsPromoTitle: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: colors.neutral.black,
-    marginBottom: 4,
-  },
-  kidsPromoSubtitle: {
-    fontSize: 12,
-    color: colors.neutral.gray700,
-    lineHeight: 16,
-    marginBottom: 10,
-  },
-  kidsPromoBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    backgroundColor: "#DB2777",
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    alignSelf: "flex-start",
-  },
-  kidsPromoBtnText: {
-    color: colors.neutral.white,
-    fontWeight: "bold",
-    fontSize: 12,
   },
   kidsSearchNotice: {
     marginTop: 8,

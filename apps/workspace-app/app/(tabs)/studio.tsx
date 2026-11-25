@@ -12,11 +12,16 @@ import {
 import { colors } from "@bravework/theme";
 import { useAuth } from "../../context/auth";
 import {
+  normalizeStudioWork,
+  type StudioWorkRow,
+} from "@bravework/api-client";
+import {
   STUDIO_SERVICES_CATALOG,
-  STUDIO_PORTFOLIO_ITEMS,
   StudioServiceDefinition,
   StudioIconName,
 } from "../../utils/studioData";
+import { offlineStorage, CACHE_KEYS } from "../../utils/offlineStorage";
+import StudioWorkDetailsModal from "../../components/studio/StudioWorkDetailsModal";
 import { StudioWizardModal } from "../../components/studio/StudioWizardModal";
 import StudioScopeConfigurator from "../../components/studio/StudioScopeConfigurator";
 import UserStatusBar from "../../components/common/UserStatusBar";
@@ -72,6 +77,11 @@ export default function StudioScreen() {
   const [expandedServices, setExpandedServices] = useState<Record<string, boolean>>({});
   const [selectedFilterCategory, setSelectedFilterCategory] = useState<string>("All");
   const [userOrders, setUserOrders] = useState<any[]>([]);
+
+  // Featured studio work, loaded from the database (no hardcoded portfolio)
+  const [featuredWork, setFeaturedWork] = useState<StudioWorkRow[]>([]);
+  const [isLoadingWork, setIsLoadingWork] = useState<boolean>(true);
+  const [selectedWork, setSelectedWork] = useState<StudioWorkRow | null>(null);
   const [isLoadingOrders, setIsLoadingOrders] = useState<boolean>(false);
   const [refreshing, setRefreshing] = useState<boolean>(false);
 
@@ -104,13 +114,30 @@ export default function StudioScreen() {
     }
   }, [user, apiClient]);
 
+  const fetchFeaturedWork = useCallback(async () => {
+    setIsLoadingWork(true);
+    try {
+      const rows = await apiClient.getStudioFeaturedWork();
+      const normalized = (Array.isArray(rows) ? rows : []).map(normalizeStudioWork);
+      offlineStorage.setCachedData(CACHE_KEYS.STUDIO_FEATURED_WORK, normalized);
+      setFeaturedWork(normalized);
+    } catch (err: any) {
+      console.warn("[StudioScreen] Could not fetch featured studio work:", err.message);
+      const cached = offlineStorage.getCachedData<StudioWorkRow[]>(CACHE_KEYS.STUDIO_FEATURED_WORK, true);
+      if (cached && Array.isArray(cached)) setFeaturedWork(cached);
+    } finally {
+      setIsLoadingWork(false);
+    }
+  }, [apiClient]);
+
   useEffect(() => {
     fetchUserOrders();
-  }, [fetchUserOrders]);
+    fetchFeaturedWork();
+  }, [fetchUserOrders, fetchFeaturedWork]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await fetchUserOrders();
+    await Promise.all([fetchUserOrders(), fetchFeaturedWork()]);
     setRefreshing(false);
   };
 
@@ -178,10 +205,6 @@ export default function StudioScreen() {
       >
         {/* Hero Section */}
         <View style={styles.heroSection}>
-          <View style={styles.heroBadge}>
-            <Sparkles color="#86efac" size={14} />
-            <Text style={styles.heroBadgeText}>Professional Digital Solutions</Text>
-          </View>
           <Text style={styles.heroTitle}>
             Bravework <Text style={{ color: colors.primary.light }}>Studio</Text>
           </Text>
@@ -266,32 +289,70 @@ export default function StudioScreen() {
             Recent production deliverables across Web, 3D Animation, and CGI.
           </Text>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.portfolioScrollContent}
-          >
-            {STUDIO_PORTFOLIO_ITEMS.map((item) => (
-              <View key={item.id} style={styles.portfolioCard}>
-                <View style={styles.portfolioCategoryBadge}>
-                  <Text style={styles.portfolioCategoryText}>{item.category}</Text>
-                </View>
-                <Text style={styles.portfolioTitle}>{item.title}</Text>
-                <Text style={styles.portfolioClient}>Client: {item.client} ({item.year})</Text>
-                <Text style={styles.portfolioDesc} numberOfLines={3}>
-                  {item.description}
-                </Text>
-
-                <View style={styles.portfolioToolsRow}>
-                  {item.tools.map((tool, tIdx) => (
-                    <View key={tIdx} style={styles.toolTag}>
-                      <Text style={styles.toolTagText}>{tool}</Text>
+          {isLoadingWork ? (
+            <ActivityIndicator color={colors.primary.DEFAULT} style={{ marginVertical: 20 }} />
+          ) : featuredWork.length === 0 ? (
+            <View style={styles.portfolioEmpty}>
+              <Text style={styles.portfolioEmptyText}>
+                No studio projects have been published yet. Featured work appears here as soon as it is
+                marked as featured in the admin dashboard.
+              </Text>
+            </View>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.portfolioScrollContent}
+            >
+              {featuredWork.map((item) => (
+                <TouchableOpacity
+                  key={item.id}
+                  style={styles.portfolioCard}
+                  activeOpacity={0.9}
+                  onPress={() => setSelectedWork(item)}
+                  accessibilityLabel={`View details for ${item.title}`}
+                >
+                  {item.category ? (
+                    <View style={styles.portfolioCategoryBadge}>
+                      <Text style={styles.portfolioCategoryText}>{item.category}</Text>
                     </View>
-                  ))}
-                </View>
-              </View>
-            ))}
-          </ScrollView>
+                  ) : null}
+                  <Text style={styles.portfolioTitle}>{item.title}</Text>
+                  {item.client || item.year ? (
+                    <Text style={styles.portfolioClient}>
+                      {item.client ? `Client: ${item.client}` : ""}
+                      {item.client && item.year ? " " : ""}
+                      {item.year ? `(${item.year})` : ""}
+                    </Text>
+                  ) : null}
+                  {item.description ? (
+                    <Text style={styles.portfolioDesc} numberOfLines={3}>
+                      {item.description}
+                    </Text>
+                  ) : null}
+
+                  {item.tools.length > 0 && (
+                    <View style={styles.portfolioToolsRow}>
+                      {item.tools.slice(0, 4).map((tool, tIdx) => (
+                        <View key={tIdx} style={styles.toolTag}>
+                          <Text style={styles.toolTagText}>{tool}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+
+                  <TouchableOpacity
+                    style={styles.portfolioDetailsBtn}
+                    onPress={() => setSelectedWork(item)}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={styles.portfolioDetailsBtnText}>View Details</Text>
+                    <ChevronRight color={colors.primary.DEFAULT} size={14} />
+                  </TouchableOpacity>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
         </View>
 
         {/* Core Expertise & Services Section */}
@@ -435,6 +496,22 @@ export default function StudioScreen() {
       </View>
 
       {/* 3-Stage Studio Wizard Modal */}
+      <StudioWorkDetailsModal
+        visible={!!selectedWork}
+        work={selectedWork}
+        onClose={() => setSelectedWork(null)}
+        onRequestSimilar={() => {
+          const serviceId = selectedWork?.category
+            ? STUDIO_SERVICES_CATALOG.find((svc) =>
+                svc.title.toLowerCase().includes((selectedWork?.category || "").toLowerCase().slice(0, 6)) ||
+                svc.category.toLowerCase().includes((selectedWork?.category || "").toLowerCase().slice(0, 6))
+              )?.id
+            : undefined;
+          setSelectedWork(null);
+          handleOpenWizard(serviceId);
+        }}
+      />
+
       <StudioWizardModal
         visible={wizardVisible}
         onClose={() => setWizardVisible(false)}
@@ -462,26 +539,6 @@ const styles = StyleSheet.create({
     padding: 24,
     paddingTop: 32,
     paddingBottom: 28,
-  },
-  heroBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(0, 135, 81, 0.2)",
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: 12,
-    alignSelf: "flex-start",
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: "rgba(0, 135, 81, 0.4)",
-  },
-  heroBadgeText: {
-    fontSize: 11,
-    fontWeight: "bold",
-    color: "#86efac",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   heroTitle: {
     fontSize: 28,
@@ -597,6 +654,30 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "bold",
     color: colors.primary.DEFAULT,
+  },
+  portfolioDetailsBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 10,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.neutral.gray100,
+  },
+  portfolioDetailsBtnText: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: colors.primary.DEFAULT,
+  },
+  portfolioEmpty: {
+    backgroundColor: colors.neutral.gray50,
+    borderRadius: 12,
+    padding: 14,
+  },
+  portfolioEmptyText: {
+    fontSize: 12,
+    color: colors.neutral.gray600,
+    lineHeight: 18,
   },
   portfolioScrollContent: {
     gap: 12,
