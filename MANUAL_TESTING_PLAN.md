@@ -4,7 +4,7 @@
 
 This document provides an exhaustive, step-by-step manual testing procedure for all features built across the Bravework Mobile monorepo:
 1. **Workspace App (`apps/workspace-app`)**: Professional hub for Creative Studio, Academy Student LMS, Hardware Rentals Marketplace, Hub Lounge, Digital Wallet, and AI Customer Service.
-2. **Kids App (`apps/kids-app`)**: Playful edutainment hub featuring free multilingual streaming, interactive post-lesson quizzes, multi-child profiles, and parental security gates.
+2. **Kids App (`apps/kids-app`)**: Playful edutainment hub featuring free multilingual streaming, interactive post-lesson quizzes, database-backed child profiles, kids courses, community projects showcase, AI customer support, and parental security gates.
 
 ---
 
@@ -12,8 +12,9 @@ This document provides an exhaustive, step-by-step manual testing procedure for 
 
 ### 1. Backend Server Setup
 - Ensure the Bravework Studio backend API server is running (default: `http://localhost:3000` or local network IP).
-- In `c:\Users\USER\bravework-mobile\.env`:
-  - For local simulator: `EXPO_PUBLIC_API_URL=http://localhost:3000`
+- Note on Expo SDK 58 Environment Loading:
+  - Expo SDK 58 loads `.env.local` or `.env.development.local` to override `.env`.
+  - For local simulator / web: `EXPO_PUBLIC_API_URL=http://localhost:3000` in `.env` (or `.env.local`).
   - For Android emulator: `EXPO_PUBLIC_API_URL=http://10.0.2.2:3000`
   - For physical device on local Wi-Fi: `EXPO_PUBLIC_API_URL=http://<YOUR_LAN_IP>:3000`
 
@@ -35,6 +36,7 @@ This document provides an exhaustive, step-by-step manual testing procedure for 
 - **Standard Creator / Student User**: `student@braveworkstudio.com` / `password123`
 - **Hardware Owner / Instructor**: `instructor@braveworkstudio.com` / `password123`
 - **Administrator**: `admin@braveworkstudio.com` / `password123`
+- **Parent Account (Kids App)**: `parent@braveworkstudio.com` / `password123`
 - **Unauthenticated / Guest Explorer**: No login (testing intent capture and guest gating)
 
 ---
@@ -92,13 +94,13 @@ This document provides an exhaustive, step-by-step manual testing procedure for 
 - **Preconditions**: Logged out / guest user.
 - **Steps**:
   1. While logged out, navigate to the **Rentals** tab.
-  2. Select any hardware item (e.g. "Mobile Studio Workstation Pro") and tap **Book Hardware**.
+  2. Select any hardware item and tap **Book Hardware**.
   3. Observe redirection to `/auth/login`.
   4. Note the top banner: "Pending Action Saved: Book Hardware".
   5. Enter valid credentials and tap **Sign In**.
 - **Expected Results**:
   - The login screen explicitly indicates the saved action intent.
-  - Upon successful login, the app redirects back to the **Rentals** tab (or target tab).
+  - Upon successful login, the app redirects back to the **Rentals** tab.
   - The booking modal automatically reopens with the previously selected device ready for checkout.
   - Intent state is cleared from the auth context so it does not re-trigger.
 
@@ -124,12 +126,13 @@ This document provides an exhaustive, step-by-step manual testing procedure for 
 
 ## Module 2: Creator Dashboard and Profile Management
 
-### Test Case 2.1: Dynamic Dashboard Header and Unread Badge
+### Test Case 2.1: Dynamic Dashboard Header, Logo and Unread Badge
 - **Target Screen**: Dashboard (`/(tabs)`)
 - **Steps**:
-  1. Verify the authenticated user's full name, email, and role badges (`Member`, `Instructor`, or `Admin`).
-  2. Verify KYC badge (`Verified` in green or `Unverified` in amber).
-  3. Observe the notification bell icon.
+  1. Observe the top header: verify the official brand logo (`BraveworkLogo`) and tab badge pill displayed alongside it.
+  2. Verify the authenticated user's full name, email, and role badges (`Member`, `Instructor`, or `Admin`).
+  3. Verify KYC badge (`Verified` in green or `Unverified` in amber).
+  4. Observe the notification bell icon.
 - **Expected Results**:
   - If unread notifications exist, a red badge counter indicates the exact count.
   - Tapping the bell icon jumps directly to the **Notifications** module tab.
@@ -174,56 +177,69 @@ This document provides an exhaustive, step-by-step manual testing procedure for 
 
 ---
 
-## Module 3: Creative Studio and Project Proposals
+## Module 3: Creative Studio, 3-Step Planner and Dynamic Portfolio
 
-### Test Case 3.1: Service Catalog and Sub-Service Accordion
+### Test Case 3.1: Service Disciplines and Scope Selection
 - **Target Screen**: Studio Tab (`/studio`)
 - **Steps**:
   1. Open the **Studio** tab.
-  2. Browse through service disciplines (3D Animation, Software Development, Branding, Motion Graphics, Game Assets, AI Consultation).
-  3. Tap any service card to expand its sub-service offerings, included deliverables, and production pipeline.
-  4. Tap again to collapse.
+  2. In the 3-Step Project Planner, observe Step 1: "What are you making?".
+  3. Select from discipline cards (3D Animation, Software Development, Branding, Motion Graphics, Game Assets, AI Consultation).
+  4. Verify the starting price dynamically reflects the service starting price from the backend catalog.
 - **Expected Results**:
-  - Smooth expansion and collapse.
-  - Shows verified starting prices in Naira (e.g. `From ₦250,000`).
+  - Selected card highlights cleanly with green brand border.
+  - Base price dynamically updates.
 
-### Test Case 3.2: Interactive Studio Scope Configurator
-- **Target Screen**: Studio Tab -> Scope Configurator Section
+### Test Case 3.2: 3-Step Project Planner and Currency Conversion
+- **Target Screen**: Studio Tab -> Project Planner Section
 - **Steps**:
-  1. Select Service Discipline: `3D Animation & VFX`.
-  2. Select Sub-Scope: e.g. `Character Modeling & Rigging`.
-  3. Select Complexity Tier:
-     - Tap `Standard (1.0x)` -> note estimate.
-     - Tap `High-Fidelity (1.5x)` -> verify estimate increases by 50%.
-     - Tap `Enterprise Pipeline (2.2x)` -> verify estimate scales by 2.2x.
-  4. Select Turnaround Speed:
-     - Toggle from `Standard Delivery` to `Expedited Rush (+25%)`.
-     - Verify 25% surcharge applies to the estimate.
-  5. Currency Conversion:
+  1. **Step 1 (Discipline)**: Select `3D Animation & VFX`.
+  2. **Step 2 (Project Description)**: In "Tell us about your project", type: `Character model and 15-second teaser animation for mobile game`.
+  3. **Step 3 (Timeline)**: Choose from the timeline buttons:
+     - `Rush (1-2 Weeks)`: Verify rush surcharge (+25%) applies to the estimate.
+     - `Standard (3-4 Weeks)`: Verify standard calculation (1.0x).
+     - `Flexible (1-2 Months)`: Verify flexible timeline calculation.
+  4. **Multi-Currency Conversion**:
      - Tap currency pills: `NGN`, `USD`, `GBP`, `EUR`.
      - Verify numeric value updates based on exchange rates (`/api/exchange-rate`).
-  6. Tap **Request Formal Proposal**.
+  5. Tap **Request Formal Proposal**.
 - **Expected Results**:
-  - Real-time calculations update instantly with zero delay.
-  - Tapping "Request Formal Proposal" launches `StudioWizardModal` pre-populated with the chosen discipline, complexity, and budget.
+  - Summary card updates in real time with the selected discipline, timeline, and estimated budget.
+  - Tapping "Request Formal Proposal" launches `StudioWizardModal` pre-populated with all planner selections.
 
-### Test Case 3.3: Multi-Step Studio Inquiry Wizard
+### Test Case 3.3: Dynamic Featured Work and Project Details Modal (`StudioWorkDetailsModal`)
+- **Target Screen**: Studio Tab -> Featured Work Section
+- **Steps**:
+  1. Scroll down to the "Featured Work" showcase section.
+  2. Verify projects load from `/api/studio/portfolio` (with loading spinner and empty state handling).
+  3. Tap **View Details** on a project card.
+  4. In `StudioWorkDetailsModal`, verify:
+     - High-resolution hero image or render.
+     - Project Title and Client Name.
+     - Discipline badge and completion date.
+     - Full project narrative description.
+     - Deliverable tags (e.g. `Character Model`, `4K Textures`, `Rigging`).
+     - Live Project Link button (if available) triggering external browser.
+  5. Tap the close icon to dismiss the modal.
+- **Expected Results**:
+  - Real database portfolio items render without hardcoded mock fallbacks.
+  - Modal provides deep project specifications and link handling.
+
+### Test Case 3.4: Multi-Step Studio Inquiry Wizard
 - **Target Screen**: `StudioWizardModal`
 - **Steps**:
   1. **Stage 1 (Service & Scope)**: Confirm pre-filled service and sub-scope. Tap **Continue to Timeline & Budget**.
   2. **Stage 2 (Timeline & Budget)**:
-     - Select target completion timeline (e.g. `2-4 Weeks`).
-     - Select a budget preset or enter custom Min/Max amounts.
+     - Select target completion timeline.
+     - Select budget preset or enter custom Min/Max amounts.
      - Tap **Continue to Project Brief**.
   3. **Stage 3 (Project Brief & Attachments)**:
-     - Enter project description: `High-poly superhero character model for animated teaser`.
-     - Enter technical requirements: `Blender format, 4K textures, humanoid rig`.
-     - Attach reference URL or mock file.
+     - Enter project description and technical requirements.
+     - Attach reference URL or file.
      - Fill contact name and email.
      - Tap **Submit Project Brief**.
 - **Expected Results**:
   - Stepper indicators reflect current stage (1 of 3, 2 of 3, 3 of 3).
-  - Validation requires mandatory brief text.
   - Submitting dispatches payload to backend `/api/contact`.
   - Alert displays submission confirmation.
 
@@ -339,39 +355,49 @@ This document provides an exhaustive, step-by-step manual testing procedure for 
 
 ---
 
-## Module 6: LMS Academy Portal and Interactive Classroom
+## Module 6: LMS Academy Portal, Course Details and Classroom
 
-### Test Case 6.1: Course Catalog Browsing, Search and Multi-Filtering
+### Test Case 6.1: Database-Backed Course Catalog & Empty State
 - **Target Screen**: Academy Tab (`/(tabs)/learn`)
 - **Steps**:
   1. Open the **Learn** tab.
-  2. Type in search bar: e.g. `Blender` or `React`.
-  3. Filter by Category: `All`, `3D & Animation`, `Software Dev`, `Design`.
-  4. Filter by Level: `All`, `Beginner`, `Intermediate`, `Advanced`.
-  5. Clear filters and observe reset.
+  2. Observe loading state while courses fetch from `/api/courses`.
+  3. If no courses are published on the backend:
+     - Verify explicit empty state card: "No courses currently available" with refresh action.
+  4. When courses are loaded:
+     - Verify the first course card sits above the fold.
+     - Search by keyword and filter by category (3D, Dev, Design) and level (Beginner, Intermediate, Advanced).
 - **Expected Results**:
-  - Course cards filter in real-time as search terms or chips change.
-  - Results show course thumbnail, instructor name, duration, rating, and tuition fee.
+  - Clean database-driven catalog without static fallback fixtures.
+  - Search and filter chips update displayed items in real time.
 
-### Test Case 6.2: Multi-Course Bundles Browsing
+### Test Case 6.2: Comprehensive Course Details Modal (`CourseDetailsModal`)
+- **Target Screen**: Academy Tab -> Tap any Course Card
+- **Steps**:
+  1. In the course catalog, tap a course card (or "View Course Details").
+  2. In `CourseDetailsModal`, verify:
+     - Course title, subtitle, and category tag.
+     - Tuition fee and format options (Online, In-Person, Hybrid).
+     - Instructor name, title, and bio.
+     - Syllabus breakdown (sessions, duration, and topics).
+     - Prerequisites and key learning outcomes.
+     - Bundle recommendations (if part of an existing bundle).
+     - Share course button (triggers native OS share sheet).
+  3. Tap **Enroll in Course**.
+- **Expected Results**:
+  - Modal launches smoothly and renders all course curriculum details.
+  - Tapping "Enroll in Course" triggers the checkout flow.
+
+### Test Case 6.3: Course Bundles and Sharing
 - **Target Screen**: Academy Tab -> Sub-tab: **Bundles**
 - **Steps**:
   1. Tap the **Bundles** sub-tab.
-  2. Browse curated course packages (e.g. "Full-Stack Creative Suite").
-  3. Check bundled courses list, total original price, and bundled discounted price.
-  4. Tap **Enroll in Bundle**.
+  2. Browse available course bundles.
+  3. Verify bundled courses list, total original price, and bundled discounted price.
+  4. Tap the share icon to test bundle sharing.
+  5. Tap **Enroll in Bundle** to verify checkout modal launches.
 - **Expected Results**:
-  - Bundle discount is explicitly highlighted.
-  - Enrollment launches `PaymentCheckoutModal` configured with bundle item IDs.
-
-### Test Case 6.3: Course Enrollment Flow (Guest vs Authenticated)
-- **Target Screen**: Academy Tab -> Course Card
-- **Steps**:
-  1. While logged out, tap **Enroll Now** on any course.
-  2. Verify intent capture redirects to login with intent: `enroll_course`.
-  3. After logging in, verify checkout modal automatically opens for that course.
-- **Expected Results**:
-  - Seamless redirection preserves user course selection.
+  - Dynamic bundles load properly with bundled savings highlighted.
 
 ### Test Case 6.4: Interactive Course Classroom Modal (`CourseClassroomModal`)
 - **Target Screen**: Dashboard -> Enrolled Courses -> Tap Enrolled Course
@@ -404,16 +430,19 @@ This document provides an exhaustive, step-by-step manual testing procedure for 
 
 ## Module 7: Hardware Rentals Marketplace and Escrow Protection
 
-### Test Case 7.1: Rental Catalog Search and Category Filtering
+### Test Case 7.1: Database-Driven Catalog and Empty State
 - **Target Screen**: Rentals Tab (`/(tabs)/rentals`)
 - **Steps**:
   1. Open the **Rentals** tab.
-  2. Browse available inventory.
-  3. Filter by Category: `All`, `Laptops`, `Workstations`, `Cameras`, `Studios`, `Audio Gear`.
-  4. Search by keyword: e.g. `RTX` or `MacBook`.
+  2. Verify inventory loads exclusively from `/api/rentals`.
+  3. If no hardware is available on backend:
+     - Verify explicit empty state: "No rental equipment found" with "List Your Hardware" CTA.
+  4. When inventory exists:
+     - Filter by category: `All`, `Laptops`, `Workstations`, `Cameras`, `Studios`, `Audio Gear`.
+     - Search by keyword (e.g. `RTX`, `MacBook`).
 - **Expected Results**:
-  - Inventory updates dynamically.
-  - Hardware cards show hourly rate, CPU, RAM, GPU, OS, and location.
+  - No static hardcoded fallback laptops.
+  - Inventory reflects true database state.
 
 ### Test Case 7.2: Student Hardware Discount Verification
 - **Target Screen**: Rentals Tab -> Inventory Card
@@ -429,8 +458,7 @@ This document provides an exhaustive, step-by-step manual testing procedure for 
   1. Select a device and tap **Book Hardware**.
   2. In the booking modal:
      - Set duration using +/- stepper (e.g. `4 Hours`).
-     - Select booking start date.
-     - Select start time (e.g. `10:00 AM`).
+     - Select booking start date and start time.
   3. Verify Escrow Fee Breakdown:
      - Base Rental Fee (Duration x Hourly Rate).
      - Refundable Security Deposit (20% default, min ₦10,000, capped at 40%).
@@ -445,15 +473,7 @@ This document provides an exhaustive, step-by-step manual testing procedure for 
 - **Steps**:
   1. In Dashboard Rentals tab, tap **List Device**.
   2. If user is unverified, observe verification requirement prompt.
-  3. If verified, fill in the rental form:
-     - Device Name: `Dell Precision 5820 Workstation`.
-     - Device Type: `Workstation`.
-     - Hourly Rate: `₦3,500`.
-     - Processor: `Intel Xeon W-2245`.
-     - RAM: `64GB DDR4`.
-     - Storage: `2TB NVMe SSD`.
-     - OS: `Windows 11 Pro`.
-     - Description: `High-performance 3D rendering and simulation workstation`.
+  3. If verified, fill in the rental form (Device Name, Type, Hourly Rate, CPU, RAM, Storage, OS, Description).
   4. Tap **Save Listing**.
 - **Expected Results**:
   - New device listing appears in user's listed hardware and in marketplace catalog.
@@ -462,92 +482,75 @@ This document provides an exhaustive, step-by-step manual testing procedure for 
 - **Target Screen**: Dashboard -> Bookings Tab -> Active Paid Booking
 - **Sub-flow A: Pick-Up Inspection (Equipment Handover)**:
   1. Locate an accepted, paid booking. Tap **Inspect & Pick Up**.
-  2. Observe the 5-point pick-up checklist:
-     - Item 1: Power On & OS Boot Check.
-     - Item 2: Screen & Display Quality.
-     - Item 3: Chassis & Cosmetic Condition.
-     - Item 4: Charging Cable & Ports.
-     - Item 5: Hardware Specification Matching.
-  3. Attempt to confirm with only 3 items checked -> verify error: "Incomplete Inspection - Please complete all mandatory inspection items".
-  4. Check all 5 items.
-  5. Add optional notes: `Power adapter and mouse received in good condition`.
-  6. Tap **Confirm Pick-Up**.
+  2. Observe the 5-point pick-up checklist (Power On, Screen Quality, Chassis Condition, Cables/Ports, Specification Match).
+  3. Confirm validation blocks submission if any item is unchecked.
+  4. Check all 5 items, add optional notes, and tap **Confirm Pick-Up**.
 - **Sub-flow B: Return Inspection and Escrow Release**:
   1. At end of rental period, tap **Verify Return**.
-  2. Observe the 4-point return checklist:
-     - Item 1: Personal Accounts Signed Out.
-     - Item 2: Hardware Undamaged.
-     - Item 3: All Accessories Returned.
-     - Item 4: Normal Operating State.
+  2. Observe the 4-point return checklist (Accounts Signed Out, Hardware Undamaged, Accessories Returned, Normal State).
   3. Check all 4 items and tap **Confirm Return & Release Deposit**.
 - **Expected Results**:
-  - Enforces 100% completion before handover transitions.
   - Pick-up transitions booking to `in_progress`.
   - Return transitions booking to `completed` and triggers deposit refund to renter and net payout to owner.
 
-### Test Case 7.6: Booking Reschedule, Escrow Dispute and Cancellation
-- **Target Screen**: Dashboard -> Bookings Tab
-- **Steps**:
-  1. **Reschedule**: Tap **Reschedule** on a booking -> select new start time and duration -> submit -> verify booking updates.
-  2. **Cancel**: Tap **Cancel Booking** -> enter cancellation reason in `ReasonModal` -> verify cancellation logs.
-  3. **Dispute**: Tap **File Dispute** -> enter dispute explanation in `ReasonModal` -> submit -> verify booking status transitions to disputed and notifies support.
-- **Expected Results**:
-  - Mandatory justification reasons required for destructive actions.
-
 ---
 
-## Module 8: Hub Lounge and Starlink Wi-Fi Booster
+## Module 8: Hub Lounge, Item Editor and Starlink Wi-Fi Booster
 
-### Test Case 8.1: Lounge Refreshment Menu
+### Test Case 8.1: Database-Backed Refreshments and Passes
 - **Target Screen**: Hub Tab (`/(tabs)/hub`)
 - **Steps**:
   1. Open the **Hub** tab.
-  2. Browse refreshment catalog.
-  3. Filter by category: `All`, `Snacks`, `Beverages`, `Meals`, `Wi-Fi Passes`.
-  4. Verify item details: name, price, prep time, dietary tags.
+  2. Verify refreshments load from `/api/hub/snacks` and passes load from `/api/hub/wifi/passes`.
+  3. If nothing is returned: verify empty state cards for both menu and passes.
+  4. Filter refreshments by category: `All`, `Snacks`, `Beverages`, `Meals`.
 - **Expected Results**:
-  - Category filters update the displayed menu items instantly.
+  - Hardcoded fallback items are removed; displays dynamic items.
 
-### Test Case 8.2: Refreshment Ordering and In-App Checkout
+### Test Case 8.2: In-App Pass and Refreshment Editor (`HubItemEditorModal`)
+- **Target Screen**: Hub Tab -> Admin / Staff Controls
+- **Preconditions**: Authenticated as Admin or Hub Manager.
+- **Steps**:
+  1. Locate the **+ Add Pass** or **+ Add Item** button in the Hub header.
+  2. **Create Wi-Fi Pass**:
+     - Select mode: `Wi-Fi Pass`.
+     - Enter Pass Name: e.g. `Weekend Unlimited Pass`.
+     - Enter Duration (Minutes): `2880` (48 hours).
+     - Enter Price in Naira: `₦4,500`.
+     - Enter Badge Label: `Best Value`.
+     - Tap **Save Item**.
+  3. **Create Refreshment Item**:
+     - Select mode: `Refreshment`.
+     - Enter Name: `Cold Brew Nitrogen Coffee`.
+     - Select Category: `Beverages`.
+     - Enter Price: `₦2,000`.
+     - Enter Bonus Wi-Fi Minutes: `45`.
+     - Enter Dietary Tags: `Vegan, Sugar-Free`.
+     - Tap **Save Item**.
+  4. **Edit Existing Item**:
+     - Tap the edit icon on an existing item -> change price or name -> save.
+- **Expected Results**:
+  - Modal writes through the API and automatically refreshes the menu and passes list.
+
+### Test Case 8.3: Refreshment Ordering & In-App Checkout
 - **Target Screen**: Hub Tab -> Menu Card
 - **Steps**:
-  1. Tap **Order** on any refreshment (e.g. "Artisan Espresso" or "Lounge Club Sandwich").
-  2. Verify `PaymentCheckoutModal` launches with the item title and exact price in Kobo.
-  3. Complete payment with Digital Wallet or Paystack.
+  1. Tap **Order** on any refreshment.
+  2. In `PaymentCheckoutModal`, complete payment via Wallet or Paystack.
 - **Expected Results**:
-  - Order completes and displays digital receipt.
+  - Order completes, displays receipt, and credits bonus Wi-Fi minutes if configured.
 
-### Test Case 8.3: Standalone Starlink Wi-Fi Passes
+### Test Case 8.4: Standalone Wi-Fi Pass Purchase & Countdown Timer HUD
 - **Target Screen**: Hub Tab -> Wi-Fi Booster Section
 - **Steps**:
-  1. View available Wi-Fi passes:
-     - 1 Hour Pass (₦500)
-     - 3 Hours Pass (₦1,200)
-     - Full Day Unlimited Pass (₦2,500)
-  2. Tap **Purchase Pass** on the 1 Hour Pass.
-  3. Complete checkout.
-- **Expected Results**:
-  - Wi-Fi voucher code is generated upon purchase.
-
-### Test Case 8.4: Voucher Claim and Code Redemption
-- **Target Screen**: Hub Tab -> Claim Section
-- **Steps**:
-  1. Enter contact phone number to claim free welcome pass.
-  2. Enter generated or issued Wi-Fi Voucher Code into the code input.
-  3. Tap **Activate Internet Session**.
-- **Expected Results**:
-  - Active session activates.
-
-### Test Case 8.5: Live Session HUD and Countdown Timer
-- **Target Screen**: Hub Tab -> Active Session HUD
-- **Steps**:
-  1. Observe the Active Internet Session HUD banner:
-     - Remaining minutes countdown.
+  1. Select a Wi-Fi pass and tap **Purchase Pass**.
+  2. Complete checkout -> voucher code is generated and activated.
+  3. Observe the Active Internet Session HUD banner:
+     - Remaining minutes decrementing countdown.
      - Bandwidth rate limit (e.g. `Starlink High-Speed - 150 Mbps`).
-     - MAC address binding.
-  2. Wait 60 seconds and observe the minute counter decrementing.
+  4. Wait 60 seconds; confirm the countdown timer decrements.
 - **Expected Results**:
-  - Timer decrements every minute without freezing UI.
+  - Live session updates without freezing or crashing UI.
 
 ---
 
@@ -557,12 +560,8 @@ This document provides an exhaustive, step-by-step manual testing procedure for 
 - **Target Screen**: Dashboard -> Wallet Tab (`WalletSection`)
 - **Steps**:
   1. In Dashboard, navigate to **Wallet** tab.
-  2. Verify Available Balance card in Naira.
-  3. Check Earnings Breakdown:
-     - Referral Commission Earnings.
-     - Equipment Rental Earnings.
-     - Disbursed / Used Amount.
-  4. Verify linked bank account display with masked account number (e.g. `•••• 6789`).
+  2. Verify Available Balance card in Naira and breakdown (Referral, Rental, Used).
+  3. Verify linked bank account display with masked account number (e.g. `•••• 6789`).
 - **Expected Results**:
   - Numbers format cleanly in Naira with comma separators.
 
@@ -570,128 +569,70 @@ This document provides an exhaustive, step-by-step manual testing procedure for 
 - **Target Screen**: Dashboard -> Wallet -> **Request Payout**
 - **Steps**:
   1. Tap **Request Payout**.
-  2. In `PayoutModal`, tap the Destination Bank selector:
-     - Verify catalog of Nigerian banks (GTBank, Access, Zenith, First Bank, UBA, FCMB, Kuda, OPay, PalmPay, Moniepoint, etc.).
-     - Select `Guaranty Trust Bank (GTBank)`.
-  3. In the Account Number field, type 9 digits: `012345678`.
-     - Notice account name remains empty.
-  4. Type the 10th digit: `0123456789`.
-     - Observe resolving indicator spinner.
-     - Notice verified account holder name resolves automatically (e.g. `Adewale O. Johnson`).
+  2. Select Destination Bank from catalog of Nigerian banks (GTBank, Access, Zenith, First Bank, UBA, Kuda, OPay, PalmPay, Moniepoint, etc.).
+  3. In Account Number, type 10 digits (e.g. `0123456789`).
+  4. Observe resolving indicator spinner and verify verified account holder name resolves automatically.
+  5. Test minimum withdrawal threshold (₦5,000) and verify ₦100 flat transfer fee breakdown.
+  6. Tap **Confirm Payout Request**.
 - **Expected Results**:
-  - Strict 10-digit NUBAN validation.
-  - Automatic debounce triggers account name resolution.
-
-### Test Case 9.3: Minimum Withdrawal Enforcement and Transfer Fee Breakdown
-- **Target Screen**: `PayoutModal`
-- **Steps**:
-  1. Enter an amount below minimum: `₦2,000`.
-  2. Verify error indicator: Minimum withdrawal is ₦5,000.
-  3. Enter valid amount: `₦10,000` (or tap **Max** button).
-  4. Observe the payout breakdown:
-     - Withdrawal Amount: `₦10,000`
-     - Flat Transfer Fee: `₦100`
-     - Total Wallet Debit: `₦10,100`
-     - Net Bank Deposit: `₦10,000`
-  5. Tap **Confirm Payout Request**.
-- **Expected Results**:
-  - Validations block payouts under ₦5,000 and payouts exceeding available balance.
-  - Successful payout dispatches `POST /api/user/wallet/payout` and deducts balance.
+  - Validations enforce 10-digit NUBAN and minimum threshold.
+  - Successful payout dispatches `POST /api/user/wallet/payout` and deducts wallet balance.
 
 ---
 
 ## Module 10: In-App Notifications Center
 
-### Test Case 10.1: Category Filtering
+### Test Case 10.1: Category Filtering and Read States
 - **Target Screen**: Dashboard -> Notifications Tab (`NotificationsSection`)
 - **Steps**:
   1. In Dashboard, open **Notifications** tab.
-  2. Tap category chips:
-     - `All`: Shows all notifications.
-     - `Unread`: Shows only unread items.
-     - `Offers`: Shows custom offer notifications.
-     - `Projects & Bookings`: Shows orders and rental updates.
+  2. Filter by `All`, `Unread`, `Offers`, `Projects & Bookings`.
+  3. Tap checkmark on an unread notification to toggle read state.
+  4. Tap **Mark All as Read**; confirm unread badge in header resets to 0.
 - **Expected Results**:
-  - Notification items filter accurately.
+  - Filtering and bulk read state updates smoothly.
 
-### Test Case 10.2: Individual Read Toggle and Bulk "Mark All as Read"
+### Test Case 10.2: Deep-Link Click-Through and Background Polling
 - **Target Screen**: `NotificationsSection`
 - **Steps**:
-  1. Tap the checkmark icon on an unread notification item.
-     - Verify it transitions to read state (removes unread dot).
-  2. Tap **Mark All as Read** at the top right.
+  1. Tap an order notification -> verify routing to `OrderDetailsModal`.
+  2. Tap an offer notification -> verify routing to `CustomOfferModal`.
+  3. Keep Dashboard open for 35 seconds without interaction.
 - **Expected Results**:
-  - All notifications immediately update to read state.
-  - Unread badge counter in header resets to 0.
-
-### Test Case 10.3: Deep-Link Click-Through Navigation
-- **Target Screen**: `NotificationsSection`
-- **Steps**:
-  1. Tap an order notification -> verify it switches to Orders module and opens `OrderDetailsModal`.
-  2. Tap an offer notification -> verify it switches to Offers module and opens `CustomOfferModal`.
-  3. Tap a rental notification -> verify it switches to Bookings module.
-- **Expected Results**:
-  - Direct routing to target entity with pre-loaded details.
-
-### Test Case 10.4: Background Periodic Polling
-- **Steps**:
-  1. Keep Dashboard open for 35 seconds.
-  2. Simulate or trigger a new backend notification.
-- **Expected Results**:
-  - The 30-second polling interval fetches fresh notifications in the background and updates the bell badge without requiring manual pull-to-refresh.
+  - 30-second polling interval polls fresh notifications in the background.
 
 ---
 
-## Module 11: AI Customer Service Assistant
+## Module 11: AI Customer Service Assistant (Workspace App)
 
-### Test Case 11.1: Persistent Floating Launcher
-- **Target Screen**: All Tabs in Workspace App
+### Test Case 11.1: Persistent Floating Launcher and Tab Clearance
+- **Target Screen**: Workspace App - All Tabs
 - **Steps**:
-  1. Navigate across all tabs: Studio, Learn, Rentals, Hub, Dashboard.
-  2. Observe the green floating AI assistant button (`FloatingAIAssistantButton`) at bottom right.
-  3. Tap the floating button.
+  1. Switch across Studio, Learn, Rentals, Hub, and Dashboard tabs.
+  2. Verify the floating Ask AI button (`FloatingAIAssistantButton`) is visible and elevated.
+  3. Check bottom spacing: verify button is clear of the bottom tab bar and does not block the right-most tab icon.
 - **Expected Results**:
-  - Button is present and elevated across all primary screens.
-  - Tapping it smoothly presents `AICustomerServiceModal`.
+  - Optimal visual positioning and elevation.
 
-### Test Case 11.2: Starter Prompts and Interactive Chat
+### Test Case 11.2: Interactive Chat and Deep Linking
 - **Target Screen**: `AICustomerServiceModal`
 - **Steps**:
-  1. On modal launch, verify initial welcome greeting from the assistant.
+  1. Tap the floating AI button to open `AICustomerServiceModal`.
   2. Tap starter chip: "What services does Bravework Studio provide?".
-  3. Observe user message bubble and loading dots.
-  4. Observe AI response detailing 3D animation, web development, Academy, and Rentals.
-  5. Type custom message: "I need a high-end workstation for 3D animation in Lagos".
-  6. Tap Send.
+  3. Type custom inquiry: "I want to rent an animation PC in Lagos".
+  4. On response, tap the structured recommendation card "Workstation Rentals".
 - **Expected Results**:
-  - Messages display in conversational scroll view.
-  - Scroll view auto-scrolls to the newest message.
+  - AI modal dismisses and app navigates directly to the Rentals tab (`/(tabs)/rentals`).
 
-### Test Case 11.3: Service Recommendations and In-App Navigation
+### Test Case 11.3: Human Escalation and Conversation Reset
 - **Target Screen**: `AICustomerServiceModal`
 - **Steps**:
-  1. In response to a rental inquiry, observe the structured recommendation card: e.g. "Workstation Rentals".
-  2. Tap the recommendation card action: "View Hardware Rentals".
+  1. Type an unhandled custom inquiry: "Can you provide custom underwater drone filming?".
+  2. Verify escalation prompt requesting contact email.
+  3. Submit email and confirm escalation logging.
+  4. Tap the reset icon in header to clear conversation.
 - **Expected Results**:
-  - AI modal dismisses.
-  - App navigates directly to the Rentals tab (`/(tabs)/rentals`).
-
-### Test Case 11.4: Escalation and Human Staff Email Capture
-- **Target Screen**: `AICustomerServiceModal`
-- **Steps**:
-  1. Type an obscure or custom query: "Can you provide custom underwater drone filming?".
-  2. Observe AI escalated response: "Your request requires human consultation with our production directors."
-  3. Enter contact email in the follow-up capture input and tap Submit.
-- **Expected Results**:
-  - Inquiry is flagged as escalated.
-  - Contact details are submitted to the administrative support queue.
-
-### Test Case 11.5: Conversation Reset
-- **Target Screen**: `AICustomerServiceModal`
-- **Steps**:
-  1. Tap the reset / refresh icon in the chat header.
-- **Expected Results**:
-  - Chat history clears and resets to initial welcome greeting.
+  - Escalation captures contact details; reset restores initial greeting.
 
 ---
 
@@ -701,125 +642,126 @@ This document provides an exhaustive, step-by-step manual testing procedure for 
 - **Target Screen**: Workspace App - Any Tab
 - **Steps**:
   1. Browse Learn, Rentals, and Hub tabs while connected to populate cache.
-  2. Put mobile device into Airplane Mode (or disable Wi-Fi/data, or stop local backend).
+  2. Enable Airplane Mode or stop local backend.
   3. Switch between Learn, Rentals, and Hub tabs.
 - **Expected Results**:
-  - Screens display amber `OfflineBanner`: "You are browsing in offline mode. Showing cached data."
-  - Previously loaded courses, hardware items, and lounge snacks continue to display without blank screens or crashes.
-  - Tapping **Retry** when disconnected displays gentle retry feedback without crash.
+  - Amber `OfflineBanner` displays: "You are browsing in offline mode. Showing cached data."
+  - Previously viewed courses, hardware, and lounge items continue to display without crash.
 
-### Test Case 12.2: Reconnection and Sync
+### Test Case 12.2: Reconnection and Cache Refresh
 - **Steps**:
-  1. Turn off Airplane Mode / reconnect to internet.
-  2. Tap **Retry** on the `OfflineBanner`.
+  1. Disable Airplane Mode / restore backend.
+  2. Tap **Retry** on `OfflineBanner`.
 - **Expected Results**:
-  - `OfflineBanner` automatically hides.
-  - Fresh data is retrieved and cache is updated.
+  - Banner dismisses and fresh database content loads.
 
 ---
 
 ## Module 13: Kids App Multilingual Edutainment Home Screen
 
-### Test Case 13.1: Child Explorer Hero Greeting and Parent Attribution
+### Test Case 13.1: Child Explorer Greeting and 4-Language Live Switcher
 - **Target Screen**: Kids App - Home (`/(tabs)`)
 - **Steps**:
   1. Launch Kids App (`npm run dev:kids`).
-  2. Observe top hero card.
+  2. Verify top greeting addresses the child explorer by name.
+  3. Locate 4-Language switcher row: `English (EN)`, `Hausa (HA)`, `Igbo (IG)`, `Yoruba (YO)`.
+  4. Tap each language chip and verify episode titles, synopses, and tags translate dynamically.
 - **Expected Results**:
-  - Hero card addresses the active child: e.g. "Welcome Explorer, Kemi!".
-  - Active profile avatar chip (e.g. Lion or Star) is displayed with total earned stars.
-  - Parent account attribution is visible (e.g. "Managed by Parent: Adewale").
+  - Instant localization across all 4 supported languages.
 
-### Test Case 13.2: 4-Language Live Switcher
-- **Target Screen**: Kids App - Home and Learn Tabs
-- **Steps**:
-  1. Locate the 4-Language chips row:
-     - `English (EN)`
-     - `Hausa (HA)`
-     - `Igbo (IG)`
-     - `Yoruba (YO)`
-  2. Tap `Hausa`: Observe episode titles, subtitles, and lesson tags translate into Hausa.
-  3. Tap `Igbo`: Observe episode titles translate into Igbo.
-  4. Tap `Yoruba`: Observe episode titles translate into Yoruba.
-  5. Tap `English`: Observe return to English text.
-- **Expected Results**:
-  - Instant UI translation without screen reloads.
-  - Active language chip highlights with high-contrast indicator.
-
-### Test Case 13.3: Free Un-Paywalled Video Episodes Streaming
+### Test Case 13.2: Free Un-Paywalled Video Streaming
 - **Target Screen**: Kids App - Home Tab
 - **Steps**:
-  1. Browse curated episodes (e.g. Episode 1: "Fun with Yoruba Alphabets", Episode 2: "Counting Numbers").
-  2. Tap **Watch Lesson**.
+  1. Browse curated video lessons.
+  2. Tap **Watch Lesson** on any episode.
 - **Expected Results**:
-  - Video player modal opens immediately.
-  - Zero paywalls, zero subscription gates.
-  - Video stream loads smoothly.
+  - Video player modal opens immediately with zero paywalls.
+
+### Test Case 13.3: Community Project Showcase
+- **Target Screen**: Kids App - Home Tab -> Community Showcase Section
+- **Steps**:
+  1. Scroll down to Community Showcase section.
+  2. Verify published kids projects load from `/api/kids/projects`.
+  3. View project cards (creator name, age, title, preview render).
+- **Expected Results**:
+  - Shows real published community creations.
 
 ---
 
-## Module 14: Kids Interactive Lesson Quizzes and Explorer Badges
+## Module 14: Kids Courses Catalog and Details Modal (`KidCourseDetailsModal`)
 
-### Test Case 14.1: Localized Post-Lesson Quiz (`LessonQuizModal`)
-- **Target Screen**: Kids App -> Learn Tab -> Tap Episode
+### Test Case 14.1: Kids Courses Catalog Browsing
+- **Target Screen**: Kids App - Learn Tab (`/(tabs)/learn`)
+- **Steps**:
+  1. In Kids App, tap the **Learn** tab.
+  2. Verify kids courses load from `/api/courses?audience=kids`.
+  3. If no courses published: observe clean empty state.
+  4. When courses present: observe course cards with age badges, format tags, and lesson counts.
+- **Expected Results**:
+  - Database-backed kids courses load without inventing mock age ranges or tools.
+
+### Test Case 14.2: Kids Course Details Modal (`KidCourseDetailsModal`)
+- **Target Screen**: Kids App -> Learn -> Tap any Kids Course
+- **Steps**:
+  1. Tap a kids course card to launch `KidCourseDetailsModal`.
+  2. Verify:
+     - Hero banner and course title.
+     - Recommended age group badge (e.g. `Ages 6-10`).
+     - Course duration and lesson count.
+     - Skills taught tags (e.g. `Creative Coding`, `Digital Art`, `Storytelling`).
+     - Curriculum syllabus listing.
+  3. Tap **Enroll Explorer** -> confirm action launches enrollment.
+- **Expected Results**:
+  - Child-friendly modal presents course information clearly.
+
+---
+
+## Module 15: Kids Interactive Lesson Quizzes and Explorer Badges
+
+### Test Case 15.1: Localized Post-Lesson Quiz (`LessonQuizModal`)
+- **Target Screen**: Kids App -> Learn -> Tap Episode Quiz
 - **Steps**:
   1. Select an episode and tap **Start Quiz**.
-  2. Observe multiple-choice question in the selected language.
-  3. Select an incorrect option:
-     - Verify option turns red with explanatory feedback.
-  4. Select the correct option:
-     - Verify option turns green with celebratory feedback and sound/animation cues.
-  5. Tap **Next Question** until final question.
+  2. Select wrong answer: verify red highlight and explanatory card.
+  3. Select correct answer: verify green highlight and celebratory feedback.
+  4. Advance through all questions.
 - **Expected Results**:
-  - Interactive validation with clear visual differentiation.
-  - Explanations teach the child why the answer is correct.
+  - Interactive validation with clear educational feedback.
 
-### Test Case 14.2: Star Rating and Progress Engine
-- **Target Screen**: `LessonQuizModal` -> Results Stage
+### Test Case 15.2: Star Scoring and Badge Unlocking
+- **Target Screen**: `LessonQuizModal` -> Results
 - **Steps**:
-  1. Complete quiz with 100% score -> observe 3 Stars awarded.
-  2. Complete quiz with 70% score -> observe 2 Stars awarded.
-  3. Complete quiz with 40% score -> observe 1 Star awarded.
-  4. Tap **Return to Adventure Map**.
+  1. Score 100%: verify 3 stars awarded.
+  2. Score 70%: verify 2 stars awarded.
+  3. Complete quiz in Hausa, Igbo, or Yoruba: verify **Nigerian Language Hero** badge unlocks.
+  4. Check Home screen badges row: verify unlocked badges display in vibrant colors.
 - **Expected Results**:
-  - Star count adds to the child's cumulative star total.
-  - Adventure map marks episode as completed with checkmark.
-
-### Test Case 14.3: Explorer Badges Unlocking
-- **Target Screen**: Kids App - Home Tab -> Badges Section
-- **Steps**:
-  1. Complete the Alphabet lesson quiz -> observe unlocked **Alphabet Explorer** badge.
-  2. Complete a lesson in Yoruba, Hausa, or Igbo -> observe unlocked **Nigerian Language Hero** badge.
-  3. Tap an unlocked badge to view its achievement description.
-- **Expected Results**:
-  - Unlocked badges display in vibrant colors; locked badges remain greyed out.
+  - Stars accumulate to child profile; badges unlock accurately.
 
 ---
 
-## Module 15: Kids Multi-Child Profiles and Parental Security Gate
+## Module 16: Kids Multi-Child Profiles and Database Persistence
 
-### Test Case 15.1: Child Profile Switcher
-- **Target Screen**: Kids App -> Tap Child Profile Chip (top left)
+### Test Case 16.1: Database-Backed Profiles and Empty State
+- **Target Screen**: Kids App -> Child Profile Chip (top left)
 - **Steps**:
-  1. Tap the active child avatar chip to open `ChildProfileModal`.
-  2. Observe list of child profiles (e.g. Kemi, Tunde, Chidi).
-  3. Tap a different child profile to switch.
+  1. Tap active child profile chip to open `ChildProfileModal`.
+  2. Verify profiles load from `/api/user/kids/profiles` via `useKidsProfiles`.
+  3. If parent has no profiles on backend: verify "No child profiles yet - Add your first explorer" empty state.
 - **Expected Results**:
-  - Home screen updates immediately with selected child's name, avatar, earned stars, and language preference.
+  - Profiles reflect real database records.
 
-### Test Case 15.2: Parental Math Gate Security Challenge
-- **Target Screen**: `ChildProfileModal` -> **Add Explorer**
+### Test Case 16.2: Parental Math Gate Security Challenge
+- **Target Screen**: `ChildProfileModal` -> **+ Add Explorer**
 - **Steps**:
   1. In `ChildProfileModal`, tap **+ Add Explorer Profile**.
-  2. Observe Parental Math Gate prompt: e.g. "Parent Verification: What is 7 x 8?".
-  3. Enter an incorrect answer: `50` -> tap Verify.
-     - Observe error: "Incorrect answer. Please try again."
-  4. Enter the correct answer: `56` -> tap Verify.
-     - Observe profile creation form unlocks.
+  2. Observe Parental Math Gate prompt: e.g. "What is 8 x 7?".
+  3. Enter incorrect answer (`40`) -> confirm rejection: "Incorrect answer. Please try again."
+  4. Enter correct answer (`56`) -> confirm profile creation form unlocks.
 - **Expected Results**:
-  - Mathematical challenge prevents young children from modifying family profiles or settings.
+  - Math challenge protects profile creation and edits from children.
 
-### Test Case 15.3: Adding a New Child Profile
+### Test Case 16.3: Adding a New Child Profile
 - **Target Screen**: `ChildProfileModal` (unlocked)
 - **Steps**:
   1. Enter child name: `Zainab`.
@@ -828,50 +770,51 @@ This document provides an exhaustive, step-by-step manual testing procedure for 
   4. Select preferred language: `Hausa (HA)`.
   5. Tap **Save Explorer Profile**.
 - **Expected Results**:
-  - New profile appears in the profile list.
-  - It becomes the active profile with 0 stars and starter badges.
+  - Profile saves to `/api/user/kids/profiles` and becomes the active profile.
 
 ---
 
-## Module 16: Kids Parents Dashboard and Family Administration
+## Module 17: Kids AI Customer Service Assistant
 
-### Test Case 16.1: Parents Dashboard Entry Gate
+### Test Case 17.1: Floating Ask AI Button in Kids App
+- **Target Screen**: Kids App - All Tabs
+- **Steps**:
+  1. Observe the floating Ask AI assistant button at bottom right in the Kids App layout.
+  2. Verify it floats above content and maintains clearance from the bottom tab bar.
+  3. Tap the button.
+- **Expected Results**:
+  - Launches Kids App `AICustomerServiceModal` with child-friendly greeting.
+
+### Test Case 17.2: Kids Support Queries and Course Guidance
+- **Target Screen**: Kids App -> `AICustomerServiceModal`
+- **Steps**:
+  1. Ask: "What animation courses can a 7-year-old learn?".
+  2. Observe AI recommendations tailored for young learners.
+  3. Tap recommendation link to navigate to the kids course.
+- **Expected Results**:
+  - Responses guide young learners and parents to relevant kids curriculum.
+
+---
+
+## Module 18: Kids Parents Dashboard and Family Administration
+
+### Test Case 18.1: Parents Dashboard Entry Gate
 - **Target Screen**: Kids App - **Parents** Tab (`/(tabs)/parents`)
 - **Steps**:
-  1. Tap the bottom tab **Parents**.
-  2. Observe entry verification gate: "Grown-Ups Only: Solve this math problem to access parental controls."
-  3. Solve the multiplication challenge.
-  4. Tap **Unlock Parents Portal**.
+  1. Tap the **Parents** tab.
+  2. Solve the multiplication challenge to unlock the portal.
 - **Expected Results**:
-  - Unlocks full parental dashboard upon correct answer.
+  - Unlocks full parental dashboard upon correct solution.
 
-### Test Case 16.2: Family Overview Metrics
+### Test Case 18.2: Family Overview and Parental Controls
 - **Target Screen**: `ParentsDashboardScreen` (unlocked)
 - **Steps**:
-  1. Verify Total Family Stars count (sum of stars across all kids).
-  2. Verify Total Lessons Completed across all family members.
-  3. View list of all active explorer profiles with their individual completion status.
+  1. Verify Total Family Stars and Total Lessons Completed across all children.
+  2. Toggle **Screen Time Limit** switch to ON.
+  3. Toggle **Sound & Music Effects** switch to OFF.
+  4. Test parent account login and logout.
 - **Expected Results**:
-  - Aggregated metrics reflect all child accounts accurately.
-
-### Test Case 16.3: Parental Controls (Screen Time and Sound)
-- **Target Screen**: `ParentsDashboardScreen`
-- **Steps**:
-  1. Toggle **Screen Time Limit** switch to ON.
-  2. Toggle **Sound & Music Effects** switch to OFF.
-  3. Navigate back to Kids Home and test audio behavior.
-- **Expected Results**:
-  - Toggles update state smoothly and persist preferences.
-
-### Test Case 16.4: Parent Account Authentication
-- **Target Screen**: `ParentsDashboardScreen`
-- **Steps**:
-  1. If logged out, tap **Sign In with Parent Account**.
-  2. Enter parent credentials and log in.
-  3. Verify authenticated parent name and email appear in the Parents header.
-  4. Tap **Sign Out**.
-- **Expected Results**:
-  - Smooth login and logout flows without affecting child offline play.
+  - Aggregated metrics reflect all child accounts; settings persist.
 
 ---
 
@@ -884,27 +827,34 @@ This document provides an exhaustive, step-by-step manual testing procedure for 
 | **01** | Auth: Intent-Driven Routing | [ ] PASS / [ ] FAIL | | | |
 | **02** | Dashboard: Profile & KYC Verification | [ ] PASS / [ ] FAIL | | | |
 | **02** | Common: UserStatusBar Navigation | [ ] PASS / [ ] FAIL | | | |
-| **03** | Studio: Scope Configurator & Currency | [ ] PASS / [ ] FAIL | | | |
+| **03** | Studio: 3-Step Planner & Currency | [ ] PASS / [ ] FAIL | | | |
+| **03** | Studio: Dynamic Portfolio & Work Details Modal | [ ] PASS / [ ] FAIL | | | |
 | **03** | Studio: Multi-Step Inquiry Wizard | [ ] PASS / [ ] FAIL | | | |
 | **04** | Orders: Deliverables & Balance Settlement | [ ] PASS / [ ] FAIL | | | |
 | **05** | Checkout: Milestone Payment Plans | [ ] PASS / [ ] FAIL | | | |
 | **05** | Checkout: Promo Coupons & Tipping | [ ] PASS / [ ] FAIL | | | |
 | **05** | Checkout: Digital Wallet Offsets | [ ] PASS / [ ] FAIL | | | |
-| **06** | Academy: Course Catalog & Bundles | [ ] PASS / [ ] FAIL | | | |
+| **06** | Academy: DB Courses Catalog & Empty State | [ ] PASS / [ ] FAIL | | | |
+| **06** | Academy: CourseDetailsModal & Curriculum | [ ] PASS / [ ] FAIL | | | |
 | **06** | Academy: Classroom Player & Certificate | [ ] PASS / [ ] FAIL | | | |
-| **07** | Rentals: Catalog & Student Discount | [ ] PASS / [ ] FAIL | | | |
+| **07** | Rentals: DB Catalog & Empty State | [ ] PASS / [ ] FAIL | | | |
 | **07** | Rentals: Pick-up & Return Handover | [ ] PASS / [ ] FAIL | | | |
 | **08** | Hub: Lounge Menu & Refreshment Orders | [ ] PASS / [ ] FAIL | | | |
-| **08** | Hub: Starlink Wi-Fi Booster & HUD | [ ] PASS / [ ] FAIL | | | |
+| **08** | Hub: In-App Pass & Item Editor Modal | [ ] PASS / [ ] FAIL | | | |
+| **08** | Hub: Starlink Wi-Fi Booster & HUD Timer | [ ] PASS / [ ] FAIL | | | |
 | **09** | Wallet: Bank Selection & NUBAN Debounce | [ ] PASS / [ ] FAIL | | | |
 | **09** | Wallet: Minimum Threshold & Payout | [ ] PASS / [ ] FAIL | | | |
 | **10** | Notifications: Filters, Read & Polling | [ ] PASS / [ ] FAIL | | | |
-| **11** | AI Assistant: Chat & Deep Linking | [ ] PASS / [ ] FAIL | | | |
+| **11** | AI Assistant (Workspace): Chat & Deep Links | [ ] PASS / [ ] FAIL | | | |
 | **12** | Offline: Cache Fallback & Banner | [ ] PASS / [ ] FAIL | | | |
 | **13** | Kids: Multilingual Streaming (4 Langs) | [ ] PASS / [ ] FAIL | | | |
-| **14** | Kids: Lesson Quizzes & Badge Unlocking | [ ] PASS / [ ] FAIL | | | |
-| **15** | Kids: Multi-Child Profiles & Math Gate | [ ] PASS / [ ] FAIL | | | |
-| **16** | Kids: Parents Dashboard & Controls | [ ] PASS / [ ] FAIL | | | |
+| **13** | Kids: Community Projects Showcase | [ ] PASS / [ ] FAIL | | | |
+| **14** | Kids: DB Courses & KidCourseDetailsModal | [ ] PASS / [ ] FAIL | | | |
+| **15** | Kids: Lesson Quizzes & Badge Unlocking | [ ] PASS / [ ] FAIL | | | |
+| **16** | Kids: DB Profiles, useKidsProfiles & Math Gate | [ ] PASS / [ ] FAIL | | | |
+| **17** | Kids: Floating Ask AI Button & Chat Modal | [ ] PASS / [ ] FAIL | | | |
+| **18** | Kids: Parents Dashboard & Controls | [ ] PASS / [ ] FAIL | | | |
+| **19** | Observability: x-request-id & Sentry Logs | [ ] PASS / [ ] FAIL | | | |
 
 ---
 

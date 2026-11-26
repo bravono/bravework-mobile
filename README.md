@@ -61,7 +61,32 @@ The official Bravework Studio shield logo (with embedded "Bravework Studio" typo
 
 ---
 
-## 🚀 Quick Start Guide
+## Centralized Logging and Observability
+
+The mobile applications share a unified logging, distributed tracing, and observability infrastructure located in `packages/api-client/observability`.
+
+### Architecture
+- **Centralized Logger** (`packages/api-client/observability/logger.ts`):
+  - Structured log levels: `debug`, `info`, `warn`, `error`, `fatal`.
+  - Automatic PII and credential redaction for passwords, tokens, API keys, OTPs, MFA codes, credit cards, and authorization headers (`packages/api-client/observability/redact.ts`).
+  - Safe error serialization and console formatting across Android, iOS, and Web runtimes.
+  - Sentry breadcrumbs forwarding for `info`, `warn`, `error`, and `fatal` log events.
+  - Child logger support via `createChildLogger(bindings)` for scoped component or module logging.
+- **Sentry Bridge** (`packages/api-client/observability/sentry.ts`):
+  - Initialized on boot in `app/_layout.tsx` via `initMobileObservability({ appName, environment, dsn })`.
+  - Configurable via `EXPO_PUBLIC_SENTRY_DSN`.
+  - Captures unhandled network exceptions and errors with tags (`request_id`, `app_name`).
+  - Synchronizes authenticated user identity (`id`, `email`, `username`) via `sentryBridge.setUser` in `context/auth.tsx`.
+- **Distributed Request Correlation**:
+  - `ApiClient` automatically generates and attaches an `x-request-id` UUID header to every outgoing HTTP request.
+  - Correlates with the Next.js backend's request tracking for end-to-end tracing.
+  - Automatically times request durations and logs status codes.
+- **Client-Side Network Metrics** (`packages/api-client/observability/metrics.ts`):
+  - Rolling in-memory window tracking total requests, client/server error counts, error rates, average latency, p95 latency, and per-endpoint breakdowns (`getNetworkMetricsSnapshot()`).
+
+---
+
+## Quick Start Guide
 
 This project is configured for **Expo SDK 58** (React Native 0.88.1, React 19.3.0).
 

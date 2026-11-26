@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import Constants from "expo-constants";
-import { ApiClient } from "@bravework/api-client";
+import { ApiClient, logger, sentryBridge } from "@bravework/api-client";
 import { useRouter } from "expo-router";
 
 import { Platform } from "react-native";
@@ -83,14 +83,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   }, []);
 
+  // Synchronize authenticated user with Sentry
+  useEffect(() => {
+    if (user) {
+      sentryBridge.setUser({
+        id: user.id || user.sub,
+        email: user.email,
+        username: user.name || user.fullName,
+      });
+    } else {
+      sentryBridge.setUser(null);
+    }
+  }, [user]);
+
   useEffect(() => {
     const checkSession = async () => {
-      console.log("[Kids Auth] Checking session on boot...");
+      logger.debug("[Kids Auth] Checking session on boot");
       try {
         const session = await apiClient.getSession();
-        console.log("[Kids Auth] Boot session response:", JSON.stringify(session));
         if (session && session.user) {
-          console.log("[Kids Auth] Setting user from boot session:", session.user.email);
+          logger.info("[Kids Auth] Session restored on boot", { email: session.user.email });
           setUser(session.user);
           try {
             if (typeof window !== "undefined" && window.localStorage) {
@@ -99,7 +111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           } catch (e) {}
         }
       } catch (error) {
-        console.warn("[Kids Auth] Failed to check kids authentication session on boot:", error);
+        logger.warn("[Kids Auth] Failed to check kids authentication session on boot", { error });
       } finally {
         setIsLoading(false);
       }
@@ -211,22 +223,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
-    console.log("[Kids Auth] signOut called");
+    logger.info("[Kids Auth] User signed out");
     setIsLoading(true);
     try {
       await apiClient.logout();
     } catch (error) {
-      console.error("Logout request failed:", error);
+      logger.error("[Kids Auth] Logout request failed", error);
     } finally {
       setUser(null);
       setPendingAction(null);
+      sentryBridge.setUser(null);
       try {
         if (typeof window !== "undefined" && window.localStorage) {
           window.localStorage.removeItem("bravework_user");
-          console.log("[Kids Auth] Cleared user from localStorage");
         }
       } catch (e) {
-        console.warn("[Kids Auth] Failed to clear user from localStorage:", e);
+        logger.warn("[Kids Auth] Failed to clear user from localStorage", { error: e });
       }
       setIsLoading(false);
     }

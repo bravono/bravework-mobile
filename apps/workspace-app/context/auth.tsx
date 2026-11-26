@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import Constants from "expo-constants";
-import { ApiClient } from "@bravework/api-client";
+import { ApiClient, logger, sentryBridge } from "@bravework/api-client";
 import { useRouter } from "expo-router";
 
 import { Platform } from "react-native";
@@ -85,15 +85,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   }, []);
 
+  // Synchronize authenticated user with Sentry
+  useEffect(() => {
+    if (user) {
+      sentryBridge.setUser({
+        id: user.id || user.sub,
+        email: user.email,
+        username: user.name || user.fullName,
+      });
+    } else {
+      sentryBridge.setUser(null);
+    }
+  }, [user]);
+
   // Poll for active session on boot
   useEffect(() => {
     const checkSession = async () => {
-      console.log("[Workspace Auth] Checking session on boot...");
+      logger.debug("[Workspace Auth] Checking session on boot");
       try {
         const session = await apiClient.getSession();
-        console.log("[Workspace Auth] Boot session response:", JSON.stringify(session));
         if (session && session.user) {
-          console.log("[Workspace Auth] Setting user from boot session:", session.user.email);
+          logger.info("[Workspace Auth] Session restored on boot", { email: session.user.email });
           setUser(session.user);
           try {
             if (typeof window !== "undefined" && window.localStorage) {
@@ -102,7 +114,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           } catch (e) {}
         }
       } catch (error) {
-        console.warn("[Workspace Auth] Failed to check authentication session on boot:", error);
+        logger.warn("[Workspace Auth] Failed to check session on boot", { error });
       } finally {
         setIsLoading(false);
       }
@@ -214,22 +226,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
-    console.log("[Workspace Auth] signOut called");
+    logger.info("[Workspace Auth] User signed out");
     setIsLoading(true);
     try {
       await apiClient.logout();
     } catch (error) {
-      console.error("Logout request failed:", error);
+      logger.error("[Workspace Auth] Logout request failed", error);
     } finally {
       setUser(null);
       setPendingAction(null);
+      sentryBridge.setUser(null);
       try {
         if (typeof window !== "undefined" && window.localStorage) {
           window.localStorage.removeItem("bravework_user");
-          console.log("[Workspace Auth] Cleared user from localStorage");
         }
       } catch (e) {
-        console.warn("[Workspace Auth] Failed to clear user from localStorage:", e);
+        logger.warn("[Workspace Auth] Failed to clear user from localStorage", { error: e });
       }
       setIsLoading(false);
     }

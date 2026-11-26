@@ -3,6 +3,14 @@ import { ActivityIndicator, View, StyleSheet } from "react-native";
 import { Slot, useRouter, useSegments } from "expo-router";
 import { AuthProvider, useAuth } from "../context/auth";
 import { colors } from "@bravework/theme";
+import { initMobileObservability, logger } from "@bravework/api-client";
+
+// Initialize centralized mobile observability and logging
+initMobileObservability({
+  appName: "workspace-app",
+  environment: process.env.NODE_ENV || "development",
+  dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
+});
 
 function ProtectedLayout() {
   const { user, isLoading, pendingAction } = useAuth();

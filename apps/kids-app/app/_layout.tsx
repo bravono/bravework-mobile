@@ -3,6 +3,14 @@ import { ActivityIndicator, View, StyleSheet } from "react-native";
 import { Slot, useRouter, useSegments } from "expo-router";
 import { AuthProvider, useAuth } from "../context/auth";
 import { colors } from "@bravework/theme";
+import { initMobileObservability, logger } from "@bravework/api-client";
+
+// Initialize centralized mobile observability and logging
+initMobileObservability({
+  appName: "kids-app",
+  environment: process.env.NODE_ENV || "development",
+  dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
+});
 
 function ProtectedLayout() {
   const { user, isLoading, pendingAction } = useAuth();
@@ -10,15 +18,16 @@ function ProtectedLayout() {
   const router = useRouter();
 
   useEffect(() => {
-    console.log("[ProtectedLayout] State check:", { user, isLoading, segments });
+    logger.debug("[ProtectedLayout] State check", { user: user?.email, isLoading, segments });
     if (isLoading) return;
 
     const inAuthGroup = segments[0] === "auth";
-    console.log("[ProtectedLayout] Redirect logic:", { inAuthGroup, userExists: !!user });
 
     if (user && inAuthGroup) {
       // Redirect authenticated user away from login to tabs or saved pending intent
-      console.log("[ProtectedLayout] Redirecting to tabs");
+      logger.info("[ProtectedLayout] Redirecting authenticated user to tabs", {
+        targetTab: pendingAction?.targetTab || "index",
+      });
       if (pendingAction?.targetTab) {
         const routePath = pendingAction.targetTab === "index" ? "/(tabs)" : `/(tabs)/${pendingAction.targetTab}`;
         router.replace(routePath as any);

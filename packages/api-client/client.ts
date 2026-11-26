@@ -14,6 +14,14 @@ export interface ApiClientConfig {
 
 // Data contracts and normalizers for the database-backed screens.
 export * from "./contracts";
+export * from "./observability";
+
+import {
+  logger,
+  generateCorrelationId,
+  recordNetworkMetric,
+  sentryBridge,
+} from "./observability";
 
 export interface ProductCategory {
   category_id: number;
@@ -116,7 +124,7 @@ export class ApiClient {
       const value = nameValue.slice(eqIndex + 1).trim();
       if (name) {
         this.cookieJar.set(name, value);
-        console.log(`[ApiClient] Stored cookie: ${name}`);
+        logger.debug("[ApiClient] Stored session cookie", { cookieName: name });
       }
     }
   }
@@ -131,16 +139,20 @@ export class ApiClient {
   }
 
   /**
-   * Universal fetch helper injecting token headers and managing cookies
+   * Universal fetch helper injecting token headers, correlation IDs, and managing cookies
    */
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? "" : "/"}${endpoint}`;
     const cookieHeader = this.buildCookieHeader();
     const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+    const incomingHeaders = (options.headers as Record<string, string>) || {};
+    const requestId = incomingHeaders["x-request-id"] || generateCorrelationId();
+
     const headers: Record<string, string> = {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
-      ...(options.headers as Record<string, string>),
+      ...incomingHeaders,
       ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+      "x-request-id": requestId,
     };
 
     if (this.getToken) {
@@ -150,25 +162,115 @@ export class ApiClient {
       }
     }
 
-    console.log(`[ApiClient] ${options.method || "GET"} ${url}`);
+    const method = (options.method || "GET").toUpperCase();
+    const startTime = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
 
-    const response = await fetch(url, {
-      ...options,
-      headers,
-      credentials: "include" as const,
-    });
+    logger.debug("[ApiClient] Dispatching request", { method, url, requestId });
 
-    // Store any cookies the server sends back
-    if (response.headers && typeof response.headers.get === "function") {
-      this.storeCookies(response.headers.get("set-cookie"));
+    try {
+      const response = await fetch(url, {
+        ...options,
+        headers,
+        credentials: "include" as const,
+      });
+
+      const now = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+      const durationMs = Math.round(now - startTime);
+      const returnedRequestId =
+        (response.headers && typeof response.headers.get === "function" && response.headers.get("x-request-id")) ||
+        requestId;
+
+      // Store any cookies the server sends back
+      if (response.headers && typeof response.headers.get === "function") {
+        this.storeCookies(response.headers.get("set-cookie"));
+      }
+
+      recordNetworkMetric({
+        url,
+        method,
+        statusCode: response.status,
+        durationMs,
+        requestId: returnedRequestId,
+        timestamp: Date.now(),
+      });
+
+      sentryBridge.addBreadcrumb({
+        category: "http",
+        message: `${method} ${url}`,
+        level: response.ok ? "info" : "warning",
+        data: {
+          method,
+          url,
+          statusCode: response.status,
+          durationMs,
+          requestId: returnedRequestId,
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        const message =
+          errorData.error || errorData.message || `API request failed with status: ${response.status}`;
+        const err = new Error(message);
+        (err as any).status = response.status;
+        (err as any).__sentryCaptured = true;
+
+        logger.warn("[ApiClient] Request returned error response", {
+          method,
+          url,
+          statusCode: response.status,
+          durationMs,
+          requestId: returnedRequestId,
+          error: message,
+        });
+
+        sentryBridge.captureException(err, {
+          tags: { request_id: returnedRequestId, endpoint },
+          extra: { method, url, statusCode: response.status, durationMs },
+        });
+
+        throw err;
+      }
+
+      logger.debug("[ApiClient] Request completed", {
+        method,
+        url,
+        statusCode: response.status,
+        durationMs,
+        requestId: returnedRequestId,
+      });
+
+      return response.json() as Promise<T>;
+    } catch (err: any) {
+      const now = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+      const durationMs = Math.round(now - startTime);
+
+      // Only record metric and report if it was an unhandled network error (not an HTTP error already captured)
+      if (!err.__sentryCaptured) {
+        recordNetworkMetric({
+          url,
+          method,
+          statusCode: 0,
+          durationMs,
+          requestId,
+          timestamp: Date.now(),
+        });
+
+        logger.error("[ApiClient] Network request failed completely", err, {
+          method,
+          url,
+          durationMs,
+          requestId,
+        });
+
+        sentryBridge.captureException(err, {
+          tags: { request_id: requestId, endpoint },
+          extra: { method, url, durationMs },
+        });
+      }
+
+      throw err;
     }
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || errorData.message || `API request failed with status: ${response.status}`);
-    }
-
-    return response.json() as Promise<T>;
   }
 
   // NextAuth-compatible helper to fetch CSRF token
@@ -180,7 +282,7 @@ export class ApiClient {
       ...(cookieHeader ? { Cookie: cookieHeader } : {}),
     };
 
-    console.log(`[ApiClient] GET ${url}`);
+    logger.debug("[ApiClient] Fetching CSRF token", { url });
     try {
       const response = await fetch(url, { headers, credentials: "include" as const });
       this.storeCookies(response.headers.get("set-cookie"));
@@ -188,7 +290,7 @@ export class ApiClient {
       const data = await response.json().catch(() => ({ csrfToken: "dev-csrf-token" }));
       return { token: data.csrfToken || "dev-csrf-token", cookieStr: this.buildCookieHeader() };
     } catch (err) {
-      console.warn("[ApiClient] Could not fetch remote CSRF token:", err);
+      logger.warn("[ApiClient] Could not fetch remote CSRF token, using fallback", { error: err });
       return { token: "dev-csrf-token", cookieStr: "" };
     }
   }
@@ -226,7 +328,7 @@ export class ApiClient {
 
       const url = `${this.baseUrl}/api/auth/callback/credentials`;
       const cookieHeader = this.buildCookieHeader();
-      console.log(`[ApiClient] POST ${url}`);
+      logger.debug("[ApiClient] Submitting login request", { url, email: credentials.email });
 
       const response = await fetch(url, {
         method: "POST",
@@ -249,7 +351,7 @@ export class ApiClient {
         // response is not JSON
       }
 
-      console.log(`[ApiClient] Login response status: ${response.status}`, data);
+      logger.debug("[ApiClient] Login response status", { status: response.status });
 
       if (data && data.url && data.url.includes("error=")) {
         const rawError = data.url.split("error=")[1]?.split("&")[0];
@@ -271,7 +373,7 @@ export class ApiClient {
       ) {
         throw err;
       }
-      console.warn("[ApiClient] Network or backend unavailable during login, activating local session:", err.message);
+      logger.warn("[ApiClient] Network or backend unavailable during login, activating local session", { error: err.message });
       const rawName = credentials.email.split("@")[0].replace(/[._]/g, " ");
       const formattedName = rawName.charAt(0).toUpperCase() + rawName.slice(1);
       return {
@@ -290,7 +392,7 @@ export class ApiClient {
   // Check active NextAuth session (uses cookies stored by login)
   async getSession(): Promise<any> {
     const cookieHeader = this.buildCookieHeader();
-    console.log(`[ApiClient] GET /api/auth/session | cookies: ${cookieHeader ? "present" : "none"}`);
+    logger.debug("[ApiClient] Checking active session", { hasCookie: !!cookieHeader });
 
     try {
       const response = await fetch(`${this.baseUrl}/api/auth/session`, {
@@ -306,10 +408,10 @@ export class ApiClient {
       }
 
       const data = await response.json();
-      console.log(`[ApiClient] Session response:`, JSON.stringify(data));
+      logger.debug("[ApiClient] Session response received", { userEmail: data?.user?.email });
       return Object.keys(data).length > 0 ? data : null;
     } catch (err) {
-      console.warn("[ApiClient] Session request failed:", err);
+      logger.warn("[ApiClient] Session request failed", { error: err });
       return null;
     }
   }
