@@ -87,7 +87,33 @@ To start the applications locally:
 
 Both apps also run in the browser (`npm --workspace=apps/workspace-app run web`, or the same with `apps/kids-app`) — `react-dom` and `react-native-web` are installed for that target.
 
-### 3. Checks
+### 3. Environment Files
+The mobile apps have no backend of their own — they call the **Bravework Studio web app's** API routes. The host comes from `EXPO_PUBLIC_API_URL`.
+
+Expo SDK 58 loads **only** these files, and the first match wins:
+
+| Mode | Files, in priority order |
+| :--- | :--- |
+| Development (`npx expo start`) | `.env.development.local` → `.env.local` → `.env.development` → `.env` |
+| Production (`npx expo export`, EAS build) | `.env.production.local` → `.env.local` → `.env.production` → `.env` |
+
+| File | Committed? | Purpose |
+| :--- | :--- | :--- |
+| `.env` | yes | Default host used by `npm run dev:workspace` / `npm run dev:kids` |
+| `.env.example` | yes | Template and explanation of the resolution order |
+| `.env.local`, `.env*.local` | **no** (git-ignored) | Your machine's real values |
+
+**Switching to staging:** there is no `.env.staging` — SDK 58 does not load it. Put the staging host in `.env.local` (it overrides `.env` in every mode), run the app, then restore your local host. For builds, set it in `eas.json` or the Expo dashboard's environment variables page.
+
+**How the API host is resolved** (`getBaseUrl()` in each app's `context/auth.tsx`):
+
+1. `EXPO_PUBLIC_API_URL`, if set
+2. The Metro host IP on port 3000 (so a physical device follows your dev machine automatically)
+3. `http://10.0.2.2:3000` on the Android emulator, `http://localhost:3000` otherwise
+
+Because step 2 exists, an empty or missing `EXPO_PUBLIC_API_URL` fails silently — the app talks to whatever Metro is serving from instead of erroring. If data looks wrong, check the `[ApiClient BaseUrl]` line in the Metro logs first.
+
+### 4. Checks
 ```bash
 npm test        # node:test suites across the monorepo
 npm run typecheck   # tsc --noEmit for both apps (app source + tests)
