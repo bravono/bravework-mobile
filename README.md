@@ -115,9 +115,17 @@ Because step 2 exists, an empty or missing `EXPO_PUBLIC_API_URL` fails silently 
 
 ### 4. Checks
 ```bash
-npm test        # node:test suites across the monorepo
+npm test            # node:test suites across the monorepo (266 tests)
 npm run typecheck   # tsc --noEmit for both apps (app source + tests)
+npm run lint        # ESLint 9 flat config, both apps, cached by Turbo
+npm run build       # Turbo 2; no package defines a build task, so this is a no-op today
 ```
+
+Lint runs `eslint-config-expo` (flat config). The React Compiler rules that ship with
+`eslint-plugin-react-hooks` v7 (`set-state-in-effect`, `purity`, `immutability`,
+`preserve-manual-memoization`) are switched off in each app's `eslint.config.js`: the compiler is
+not enabled in this project, and those rules only make sense with it. Everything else runs as an
+error — currently 0 errors, with the remaining output being warnings (mostly unused imports).
 
 ---
 

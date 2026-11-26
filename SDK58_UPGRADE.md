@@ -108,8 +108,43 @@ expo export --platform web (both apps)               # bundles built for web
    (@types/node declares `asserts value`). No test code was edited.
 3. **`npm run typecheck`** added (root fans out to both workspaces) alongside `npm test`.
 
+## Tooling: Turbo 2, and a working `lint`
+
+- **`turbo.json` → Turbo 2.** `pipeline` became `tasks` (Turbo 2 refuses to start on the old key),
+  `turbo` is now `^2.11.13`, and `package.json` declares `devEngines.packageManager`
+  (npm 10.9.7) — Turbo 2 will not resolve the workspace without it. Added `typecheck`, `test`
+  and `dev` entries so every root script has a task behind it; `build` outputs now include
+  `.expo/**` and `web-build/**`, with `.next/cache` excluded from caching.
+- **`build` has nothing to do yet.** No workspace defines a `build` script (the apps are run by
+  Metro, the packages are consumed as TypeScript source), so `npm run build` reports
+  `0 successful, 0 total` instead of failing. Wire it to `expo export` for a real build target.
+- **`lint` was never runnable.** There was no ESLint dependency and no config, so
+  `eslint .` fell through to `npx`, which pulled ESLint 10 and then died on "couldn't find an
+  `eslint.config.*` file". Both apps now have `eslint@^9.39` + `eslint-config-expo@~58.0.4`
+  (the SDK 58 config) and a flat `eslint.config.js`. Result: **0 errors, 79 warnings**
+  (workspace-app) and **0 errors, 26 warnings** (kids-app); a second run is a Turbo cache hit.
+- **React Compiler rules off.** `eslint-plugin-react-hooks` v7 brings compiler-only rules
+  (`set-state-in-effect`, `purity`, `immutability`, `preserve-manual-memoization`). The compiler
+  is not enabled here, and those rules flagged 31 things that are not bugs — data-loading
+  effects, `Date.now()` in state initialisers, memoization the compiler cannot verify. They are
+  off in both apps' configs; the correctness rules stay on.
+- **Three real lint findings fixed:**
+  - `components/dashboard/modals/OrderDetailsModal.tsx` called `useMemo` twice *after*
+    `if (!order) return null`, so the hook count changed when `order` arrived
+    (`rules-of-hooks`). Both memos now run unconditionally against `order?.…` and the early
+    return sits below them.
+  - Unescaped apostrophes/quotes in JSX text in `app/auth/login.tsx` (both apps),
+    `app/auth/signup.tsx`, `components/dashboard/ReferralsSection.tsx`,
+    `components/studio/StudioScopeConfigurator.tsx`, `app/(tabs)/hub.tsx`,
+    `app/(tabs)/index.tsx`, `app/(tabs)/parents.tsx` and `components/ChildProfileModal.tsx` now
+    use `&apos;` / `&quot;`.
+- **`npm test` was silently skipping `packages/theme`.** The script listed `packages/api-client`
+  explicitly; it now globs `packages/*/__tests__` and `apps/*/__tests__`, so all 18 Logo tests
+  run. Total is **266 tests, 96 suites, 0 failures** (was reporting 253 / 248).
+
 ## Still not done
 
-- `turbo.json` still uses Turbo 1's `pipeline` key (Turbo 2 expects `tasks`).
 - Development builds (`expo-dev-client`) must be rebuilt after this upgrade; Expo Go from the
   stores will only support SDK 58 once the new client ships.
+- No workspace defines a `build` script yet, so `npm run build` is a no-op (see the Tooling section).
+

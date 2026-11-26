@@ -12,7 +12,7 @@
     "dev:kids": "npm run dev --workspace=apps/kids-app",
     "start:workspace": "npm run start --workspace=apps/workspace-app",
     "start:kids": "npm run start --workspace=apps/kids-app",
-    "test": "npx tsx --test packages/api-client/__tests__/*.test.ts apps/kids-app/__tests__/*.test.ts apps/workspace-app/__tests__/*.test.ts",
+    "test": "npx tsx --test \"packages/*/__tests__/*.test.ts\" \"apps/*/__tests__/*.test.ts\"",
     "lint": "turbo run lint",
     "build": "turbo run build",
     "typecheck": "npm run typecheck --workspace=apps/workspace-app && npm run typecheck --workspace=apps/kids-app"
@@ -24,7 +24,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
-    "turbo": "^1.10.0",
+    "turbo": "^2.11.13",
     "typescript": "~6.0.3"
   },
   "dependencies": {
@@ -34,5 +34,11 @@
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
     "react-native-web": "~0.21.4"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": "10.9.7"
+    }
   }
 }
