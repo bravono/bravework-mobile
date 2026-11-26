@@ -98,7 +98,7 @@ export default function KidsLoginScreen() {
           )}
 
           <View style={styles.inputContainer}>
-            <Text style={styles.label}>Parent's Email</Text>
+            <Text style={styles.label}>Parent&apos;s Email</Text>
             <TextInput
               style={styles.input}
               placeholder="e.g. youremail@email.com"

@@ -87,7 +87,7 @@ export default function LoginScreen() {
           {pendingAction && (
             <View style={styles.intentBanner}>
               <Text style={styles.intentBannerTitle}>Pending Action Saved</Text>
-              <Text style={styles.intentBannerText}>"{pendingAction.title}"</Text>
+              <Text style={styles.intentBannerText}>&quot;{pendingAction.title}&quot;</Text>
             </View>
           )}
 
@@ -160,7 +160,7 @@ export default function LoginScreen() {
           </TouchableOpacity>
 
           <View style={styles.footerRow}>
-            <Text style={styles.footerText}>Don't have an account?</Text>
+            <Text style={styles.footerText}>Don&apos;t have an account?</Text>
             <TouchableOpacity
               onPress={() => router.push("/auth/signup")}
               disabled={loading}

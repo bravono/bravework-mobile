@@ -212,7 +212,7 @@ export default function ChildProfileModal({
                   </View>
                 ) : (
                   <View>
-                    <Text style={styles.formLabel}>Child's Name or Nickname</Text>
+                    <Text style={styles.formLabel}>Child&apos;s Name or Nickname</Text>
                     <TextInput
                       style={styles.input}
                       placeholder="e.g. Kemi, Chidi, Aminu"

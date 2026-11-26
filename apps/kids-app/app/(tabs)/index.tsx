@@ -216,7 +216,7 @@ export default function KidsHomeScreen() {
             <Text style={styles.challengeTitle}>Daily Adventure Goal</Text>
           </View>
           <Text style={styles.challengeDesc}>
-            Watch today's lesson and complete the quiz to earn up to 3 stars!
+            Watch today&apos;s lesson and complete the quiz to earn up to 3 stars!
           </Text>
           <View style={styles.progressBarBg}>
             <View

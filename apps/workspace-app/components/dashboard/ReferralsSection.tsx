@@ -146,7 +146,7 @@ export default function ReferralsSection({
           <View style={styles.ruleTextCol}>
             <Text style={styles.ruleHeading}>Course Purchases</Text>
             <Text style={styles.ruleSub}>
-              Earn 10% commission on your invitee's first course purchase.
+              Earn 10% commission on your invitee&apos;s first course purchase.
             </Text>
           </View>
         </View>

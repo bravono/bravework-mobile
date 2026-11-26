@@ -164,7 +164,7 @@ export default function ParentsDashboardScreen() {
             </View>
             <Text style={styles.parentLoginTitle}>Sign In To Parent Dashboard</Text>
             <Text style={styles.parentLoginSubtitle}>
-              Sign in with your Bravework account to link your kids' achievements, unlock parent controls, and manage equipment rentals.
+              Sign in with your Bravework account to link your kids&apos; achievements, unlock parent controls, and manage equipment rentals.
             </Text>
             <View style={styles.parentLoginActions}>
               <TouchableOpacity

@@ -85,7 +85,7 @@ export default function KidsHubScreen() {
             <Sparkles color={colors.kids.accent} size={22} />
             <Text style={styles.emptyTitle}>No projects shared yet</Text>
             <Text style={styles.emptyText}>
-              Kids' published projects show up here as soon as they are added to the database.
+              Kids&apos; published projects show up here as soon as they are added to the database.
             </Text>
             <TouchableOpacity style={styles.emptyBtn} onPress={fetchProjects} activeOpacity={0.85}>
               <Text style={styles.emptyBtnText}>Reload</Text>

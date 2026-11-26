@@ -96,7 +96,7 @@ export default function StudioScopeConfigurator({
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Plan your project</Text>
-          <Text style={styles.headerSub}>Two quick questions and we'll estimate the investment.</Text>
+          <Text style={styles.headerSub}>Two quick questions and we&apos;ll estimate the investment.</Text>
         </View>
       </View>
 
