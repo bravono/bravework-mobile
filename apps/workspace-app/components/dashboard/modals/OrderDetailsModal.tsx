@@ -58,25 +58,19 @@ export default function OrderDetailsModal({
   const [uploading, setUploading] = useState<boolean>(false);
   const [localFiles, setLocalFiles] = useState<OrderFile[]>([]);
 
-  if (!order) return null;
-
-  const statusStyle = getStatusStyle(order.status);
-  const remainingBalanceKobo = calculateRemainingOrderBalance(order.amount, order.amountPaid);
-  const isPaidInFull = order.status?.toLowerCase() === "paid" || remainingBalanceKobo === 0;
-
   // Combine order files with any newly uploaded local files
   const allFiles = useMemo(() => {
-    const existing = order.files || [
+    const existing = order?.files || [
       {
         id: "d1",
-        fileName: `${order.serviceName || "Production"}_Final_Deliverable_v1.zip`,
+        fileName: `${order?.serviceName || "Production"}_Final_Deliverable_v1.zip`,
         fileSize: 45200000,
         fileUrl: "https://braveworkstudio.com/downloads/sample-deliverable.zip",
         fileType: "deliverable",
       },
       {
         id: "d2",
-        fileName: `${order.serviceName || "Production"}_Preview_Render.mp4`,
+        fileName: `${order?.serviceName || "Production"}_Preview_Render.mp4`,
         fileSize: 18400000,
         fileUrl: "https://braveworkstudio.com/downloads/sample-render.mp4",
         fileType: "deliverable",
@@ -90,9 +84,15 @@ export default function OrderDetailsModal({
       },
     ];
     return [...existing, ...localFiles];
-  }, [order.files, order.serviceName, localFiles]);
+  }, [order?.files, order?.serviceName, localFiles]);
 
   const { deliverables, briefs } = useMemo(() => classifyOrderFiles(allFiles), [allFiles]);
+
+  if (!order) return null;
+
+  const statusStyle = getStatusStyle(order.status);
+  const remainingBalanceKobo = calculateRemainingOrderBalance(order.amount, order.amountPaid);
+  const isPaidInFull = order.status?.toLowerCase() === "paid" || remainingBalanceKobo === 0;
 
   const renderFileIcon = (fileName: string) => {
     const cat = getFileCategory(fileName);
