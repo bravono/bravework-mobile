@@ -7,7 +7,7 @@ import {
   TextInput,
 } from "react-native";
 import { colors } from "@bravework/theme";
-import { Check, ChevronRight, Pencil, Sparkles } from "lucide-react-native";
+import { Check, ChevronRight, Sparkles, SlidersHorizontal } from "lucide-react-native";
 import {
   STUDIO_SERVICES_CATALOG,
   StudioServiceDefinition,
@@ -36,20 +36,19 @@ interface StudioScopeConfiguratorProps {
   onRequestProposal: (proposal: ConfiguredScopeProposal) => void;
 }
 
-type Step = 1 | 2 | 3;
+const CURRENCIES: StudioCurrency[] = ["NGN", "USD", "GBP", "EUR"];
 
 /**
- * Simplified project planner.
+ * Interactive scope configuration.
  *
- * Replaces the old four-block "Interactive Scope Configurator": one question at
- * a time — what are we making, tell us about your project, and how soon — with
- * the estimate shown on a single compact card.
+ * The four-block layout: the discipline, the complexity tier, the turnaround
+ * and currency, and the live estimate card. Everything stays on one card and
+ * every change recalculates the estimate immediately.
  */
 export default function StudioScopeConfigurator({
   exchangeRates = DEFAULT_EXCHANGE_RATES,
   onRequestProposal,
 }: StudioScopeConfiguratorProps) {
-  const [step, setStep] = useState<Step>(1);
   const [selectedServiceId, setSelectedServiceId] = useState<string>(STUDIO_SERVICES_CATALOG[0].id);
   const [projectBrief, setProjectBrief] = useState<string>("");
   const [complexity, setComplexity] = useState<ProjectComplexity>("standard");
@@ -92,176 +91,163 @@ export default function StudioScopeConfigurator({
       {/* Header */}
       <View style={styles.headerRow}>
         <View style={styles.headerIconCircle}>
-          <Sparkles color={colors.primary.DEFAULT} size={18} />
+          <SlidersHorizontal color={colors.primary.light} size={18} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.headerTitle}>Plan your project</Text>
-          <Text style={styles.headerSub}>Two quick questions and we&apos;ll estimate the investment.</Text>
-        </View>
-      </View>
-
-      {/* STEP 1 — what are we making */}
-      <View style={styles.stepBlock}>
-        <View style={styles.stepHeader}>
-          <View style={styles.stepNumber}>
-            <Text style={styles.stepNumberText}>1</Text>
-          </View>
-          <Text style={styles.stepTitle}>What are we making?</Text>
-          {step > 1 && (
-            <TouchableOpacity onPress={() => setStep(1)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Pencil color={colors.neutral.gray400} size={14} />
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {step === 1 ? (
-          <View style={styles.optionList}>
-            {STUDIO_SERVICES_CATALOG.map((service) => {
-              const isSelected = service.id === selectedServiceId;
-              return (
-                <TouchableOpacity
-                  key={service.id}
-                  style={[styles.optionRow, isSelected && styles.optionRowActive]}
-                  onPress={() => {
-                    setSelectedServiceId(service.id);
-                    setStep(2);
-                  }}
-                  activeOpacity={0.85}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.optionTitle, isSelected && styles.optionTitleActive]}>
-                      {service.title}
-                    </Text>
-                    <Text style={styles.optionSub} numberOfLines={1}>
-                      From {service.startingPrice}
-                    </Text>
-                  </View>
-                  {isSelected ? (
-                    <Check color={colors.primary.DEFAULT} size={18} />
-                  ) : (
-                    <ChevronRight color={colors.neutral.gray400} size={16} />
-                  )}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        ) : (
-          <Text style={styles.summaryLine}>{currentService.title}</Text>
-        )}
-      </View>
-
-      {/* STEP 2 — tell us about your project */}
-      {step >= 2 && (
-        <View style={styles.stepBlock}>
-          <View style={styles.stepHeader}>
-            <View style={styles.stepNumber}>
-              <Text style={styles.stepNumberText}>2</Text>
-            </View>
-            <Text style={styles.stepTitle}>Tell us about your project</Text>
-            {step > 2 && (
-              <TouchableOpacity onPress={() => setStep(2)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Pencil color={colors.neutral.gray400} size={14} />
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {step === 2 ? (
-            <>
-              <TextInput
-                style={styles.briefInput}
-                placeholder="e.g. A 30-second 3D advert for our new sneaker line, launching in March."
-                placeholderTextColor={colors.neutral.gray500}
-                value={projectBrief}
-                onChangeText={setProjectBrief}
-                multiline
-                numberOfLines={3}
-                textAlignVertical="top"
-              />
-
-              <Text style={styles.inlineLabel}>How detailed should it be?</Text>
-              <View style={styles.pillRow}>
-                {(["standard", "complex", "enterprise"] as ProjectComplexity[]).map((level) => {
-                  const isSelected = complexity === level;
-                  return (
-                    <TouchableOpacity
-                      key={level}
-                      style={[styles.pill, isSelected && styles.pillActive]}
-                      onPress={() => setComplexity(level)}
-                      activeOpacity={0.85}
-                    >
-                      <Text style={[styles.pillText, isSelected && styles.pillTextActive]}>
-                        {COMPLEXITY_MULTIPLIERS[level].label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              <Text style={styles.inlineLabel}>How soon do you need it?</Text>
-              <View style={styles.pillRow}>
-                <TouchableOpacity
-                  style={[styles.pill, turnaround === "standard" && styles.pillActive]}
-                  onPress={() => setTurnaround("standard")}
-                  activeOpacity={0.85}
-                >
-                  <Text style={[styles.pillText, turnaround === "standard" && styles.pillTextActive]}>
-                    Normal pace
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.pill, turnaround === "expedited" && styles.pillActive]}
-                  onPress={() => setTurnaround("expedited")}
-                  activeOpacity={0.85}
-                >
-                  <Text style={[styles.pillText, turnaround === "expedited" && styles.pillTextActive]}>
-                    Rush (+25%)
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              <TouchableOpacity style={styles.continueBtn} onPress={() => setStep(3)} activeOpacity={0.85}>
-                <Text style={styles.continueBtnText}>See my estimate</Text>
-                <ChevronRight color={colors.neutral.white} size={16} />
-              </TouchableOpacity>
-            </>
-          ) : (
-            <Text style={styles.summaryLine} numberOfLines={2}>
-              {projectBrief.trim() || "No brief added yet"}
-            </Text>
-          )}
-        </View>
-      )}
-
-      {/* STEP 3 — estimate + request */}
-      {step === 3 && (
-        <View style={styles.estimateCard}>
-          <Text style={styles.estimateLabel}>Estimated investment</Text>
-          <Text style={styles.bigPrice}>{estimate.formattedDisplay}</Text>
-          <Text style={styles.estimateNote}>
-            Indicative range for a {COMPLEXITY_MULTIPLIERS[complexity].label.toLowerCase()} project
-            {turnaround === "expedited" ? " on a rush timeline" : ""}. Final quote follows your brief.
+          <Text style={styles.headerTitle}>Configure your project scope</Text>
+          <Text style={styles.headerSub}>
+            Customize project parameters and see the production investment as you go.
           </Text>
+        </View>
+      </View>
 
-          <View style={styles.currencyRow}>
-            {(["NGN", "USD", "GBP", "EUR"] as StudioCurrency[]).map((curr) => (
+      {/* BLOCK 1 — discipline */}
+      <View style={styles.block}>
+        <View style={styles.blockHeader}>
+          <View style={styles.blockNumber}>
+            <Text style={styles.blockNumberText}>1</Text>
+          </View>
+          <Text style={styles.blockTitle}>What are we making?</Text>
+        </View>
+
+        <View style={styles.optionList}>
+          {STUDIO_SERVICES_CATALOG.map((service) => {
+            const isSelected = service.id === selectedServiceId;
+            return (
               <TouchableOpacity
-                key={curr}
-                style={[styles.currencyPill, currency === curr && styles.currencyPillActive]}
-                onPress={() => setCurrency(curr)}
+                key={service.id}
+                style={[styles.optionRow, isSelected && styles.optionRowActive]}
+                onPress={() => setSelectedServiceId(service.id)}
+                activeOpacity={0.85}
               >
-                <Text style={[styles.currencyPillText, currency === curr && styles.currencyPillTextActive]}>
-                  {curr}
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.optionTitle, isSelected && styles.optionTitleActive]}>
+                    {service.title}
+                  </Text>
+                  <Text style={styles.optionSub} numberOfLines={1}>
+                    From {service.startingPrice}
+                  </Text>
+                </View>
+                {isSelected ? (
+                  <Check color={colors.primary.light} size={18} />
+                ) : (
+                  <ChevronRight color={colors.neutral.gray500} size={16} />
+                )}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <Text style={styles.inlineLabel}>Project brief (optional)</Text>
+        <TextInput
+          style={styles.briefInput}
+          placeholder="e.g. A 30-second 3D advert for our new sneaker line, launching in March."
+          placeholderTextColor={colors.neutral.gray500}
+          value={projectBrief}
+          onChangeText={setProjectBrief}
+          multiline
+          numberOfLines={3}
+          textAlignVertical="top"
+        />
+      </View>
+
+      {/* BLOCK 2 — complexity */}
+      <View style={styles.block}>
+        <View style={styles.blockHeader}>
+          <View style={styles.blockNumber}>
+            <Text style={styles.blockNumberText}>2</Text>
+          </View>
+          <Text style={styles.blockTitle}>How detailed should it be?</Text>
+        </View>
+
+        <View style={styles.pillRow}>
+          {(["standard", "complex", "enterprise"] as ProjectComplexity[]).map((level) => {
+            const isSelected = complexity === level;
+            return (
+              <TouchableOpacity
+                key={level}
+                style={[styles.pill, isSelected && styles.pillActive]}
+                onPress={() => setComplexity(level)}
+                activeOpacity={0.85}
+              >
+                <Text style={[styles.pillText, isSelected && styles.pillTextActive]}>
+                  {COMPLEXITY_MULTIPLIERS[level].label} · {COMPLEXITY_MULTIPLIERS[level].multiplier}x
                 </Text>
               </TouchableOpacity>
-            ))}
-          </View>
+            );
+          })}
+        </View>
+        <Text style={styles.helperText}>{COMPLEXITY_MULTIPLIERS[complexity].description}</Text>
+      </View>
 
-          <TouchableOpacity style={styles.requestBtn} onPress={handleSubmit} activeOpacity={0.85}>
-            <Text style={styles.requestBtnText}>Request a proposal</Text>
-            <ChevronRight color={colors.neutral.white} size={16} />
+      {/* BLOCK 3 — turnaround + currency */}
+      <View style={styles.block}>
+        <View style={styles.blockHeader}>
+          <View style={styles.blockNumber}>
+            <Text style={styles.blockNumberText}>3</Text>
+          </View>
+          <Text style={styles.blockTitle}>Timeline &amp; currency</Text>
+        </View>
+
+        <View style={styles.pillRow}>
+          <TouchableOpacity
+            style={[styles.pill, turnaround === "standard" && styles.pillActive]}
+            onPress={() => setTurnaround("standard")}
+            activeOpacity={0.85}
+          >
+            <Text style={[styles.pillText, turnaround === "standard" && styles.pillTextActive]}>
+              Standard lifecycle
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.pill, turnaround === "expedited" && styles.pillActive]}
+            onPress={() => setTurnaround("expedited")}
+            activeOpacity={0.85}
+          >
+            <Text style={[styles.pillText, turnaround === "expedited" && styles.pillTextActive]}>
+              Expedited (+25%)
+            </Text>
           </TouchableOpacity>
         </View>
-      )}
+
+        <View style={styles.currencyRow}>
+          {CURRENCIES.map((curr) => (
+            <TouchableOpacity
+              key={curr}
+              style={[styles.currencyPill, currency === curr && styles.currencyPillActive]}
+              onPress={() => setCurrency(curr)}
+              activeOpacity={0.85}
+            >
+              <Text
+                style={[styles.currencyPillText, currency === curr && styles.currencyPillTextActive]}
+              >
+                {curr}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+
+      {/* BLOCK 4 — live estimate */}
+      <View style={styles.estimateCard}>
+        <View style={styles.estimateHeaderRow}>
+          <Text style={styles.estimateLabel}>Estimated investment</Text>
+          <Sparkles color={colors.primary.light} size={14} />
+        </View>
+        <Text style={styles.bigPrice}>{estimate.formattedDisplay}</Text>
+        <Text style={styles.estimateBreakdown}>
+          {currentService.title} · {COMPLEXITY_MULTIPLIERS[complexity].label}
+          {turnaround === "expedited" ? " · expedited timeline" : " · standard timeline"}
+        </Text>
+        <Text style={styles.estimateNote}>
+          Indicative estimate only. Final quote follows your brief and studio director review.
+        </Text>
+
+        <TouchableOpacity style={styles.requestBtn} onPress={handleSubmit} activeOpacity={0.85}>
+          <Text style={styles.requestBtnText}>Request a proposal</Text>
+          <ChevronRight color={colors.neutral.white} size={16} />
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -298,16 +284,16 @@ const styles = StyleSheet.create({
     color: colors.neutral.gray300,
     marginTop: 2,
   },
-  stepBlock: {
+  block: {
     marginBottom: 14,
   },
-  stepHeader: {
+  blockHeader: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     marginBottom: 8,
   },
-  stepNumber: {
+  blockNumber: {
     width: 20,
     height: 20,
     borderRadius: 10,
@@ -315,12 +301,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  stepNumberText: {
+  blockNumberText: {
     fontSize: 11,
     fontWeight: "bold",
     color: colors.neutral.white,
   },
-  stepTitle: {
+  blockTitle: {
     flex: 1,
     fontSize: 13,
     fontWeight: "bold",
@@ -328,6 +314,7 @@ const styles = StyleSheet.create({
   },
   optionList: {
     gap: 8,
+    marginBottom: 10,
   },
   optionRow: {
     flexDirection: "row",
@@ -358,13 +345,11 @@ const styles = StyleSheet.create({
     color: colors.neutral.gray400,
     marginTop: 2,
   },
-  summaryLine: {
-    fontSize: 12,
-    color: colors.neutral.gray200,
-    backgroundColor: "rgba(255, 255, 255, 0.06)",
-    borderRadius: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+  inlineLabel: {
+    fontSize: 11,
+    color: colors.neutral.gray400,
+    marginBottom: 6,
+    marginTop: 2,
   },
   briefInput: {
     backgroundColor: "rgba(255, 255, 255, 0.08)",
@@ -374,20 +359,13 @@ const styles = StyleSheet.create({
     color: colors.neutral.white,
     fontSize: 13,
     padding: 12,
-    minHeight: 76,
-    marginBottom: 10,
-  },
-  inlineLabel: {
-    fontSize: 11,
-    color: colors.neutral.gray400,
-    marginBottom: 6,
-    marginTop: 4,
+    minHeight: 72,
   },
   pillRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 6,
-    marginBottom: 10,
+    marginBottom: 8,
   },
   pill: {
     paddingVertical: 7,
@@ -410,25 +388,42 @@ const styles = StyleSheet.create({
     color: colors.neutral.white,
     fontWeight: "bold",
   },
-  continueBtn: {
+  helperText: {
+    fontSize: 11,
+    color: colors.neutral.gray400,
+    lineHeight: 16,
+  },
+  currencyRow: {
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
     gap: 6,
-    backgroundColor: colors.primary.DEFAULT,
-    borderRadius: 12,
-    paddingVertical: 11,
     marginTop: 4,
   },
-  continueBtnText: {
-    fontSize: 13,
+  currencyPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 8,
+    backgroundColor: "rgba(255, 255, 255, 0.1)",
+  },
+  currencyPillActive: {
+    backgroundColor: colors.primary.DEFAULT,
+  },
+  currencyPillText: {
+    fontSize: 10,
     fontWeight: "bold",
+    color: colors.neutral.gray300,
+  },
+  currencyPillTextActive: {
     color: colors.neutral.white,
   },
   estimateCard: {
     backgroundColor: colors.neutral.black,
     borderRadius: 16,
     padding: 16,
+  },
+  estimateHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   estimateLabel: {
     fontSize: 10,
@@ -443,33 +438,17 @@ const styles = StyleSheet.create({
     color: colors.primary.light,
     marginVertical: 4,
   },
+  estimateBreakdown: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: colors.neutral.gray200,
+    marginBottom: 4,
+  },
   estimateNote: {
     fontSize: 11,
     color: colors.neutral.gray400,
     lineHeight: 16,
-    marginBottom: 10,
-  },
-  currencyRow: {
-    flexDirection: "row",
-    gap: 6,
     marginBottom: 12,
-  },
-  currencyPill: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 8,
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
-  },
-  currencyPillActive: {
-    backgroundColor: colors.primary.DEFAULT,
-  },
-  currencyPillText: {
-    fontSize: 10,
-    fontWeight: "bold",
-    color: colors.neutral.gray300,
-  },
-  currencyPillTextActive: {
-    color: colors.neutral.white,
   },
   requestBtn: {
     flexDirection: "row",
