@@ -38,6 +38,8 @@ import CourseDetailsModal from "../../components/academy/CourseDetailsModal";
 import UserStatusBar from "../../components/common/UserStatusBar";
 import OfflineBanner from "../../components/common/OfflineBanner";
 import { offlineStorage, CACHE_KEYS } from "../../utils/offlineStorage";
+import { resolveBackToTopOffset } from "../../utils/floatingLayout";
+import { useStickyFooterReporter } from "../../utils/useStickyFooterHeight";
 import {
   shareCourse,
   shareBundle,
@@ -47,6 +49,7 @@ import {
 
 // Register React Native native share sheet handler
 setNativeShareHandler(Share.share);
+
 import {
   GraduationCap,
   Sparkles,
@@ -106,6 +109,9 @@ const getAcademyIcon = (name: AcademyIconName) => {
 
 export default function LearnScreen() {
   const { user, apiClient, pendingAction, clearPendingAction, promptAuthWithIntent } = useAuth();
+
+  // Publish the sticky footer's height so the Ask AI pill floats above it.
+  const reportFooterHeight = useStickyFooterReporter();
 
   // Navigation segment
   const [activeTab, setActiveTab] = useState<AcademyTab>("courses");
@@ -385,7 +391,7 @@ export default function LearnScreen() {
           {/* Hero Section */}
           <View style={styles.heroSection}>
             <Text style={styles.heroTitle}>
-              Master High-Demand <Text style={{ color: colors.primary.light }}>Creative & Tech</Text> Skills
+              Master High-Demand <Text style={{ color: colors.primary.light }}>Creative &amp; Tech</Text> Skills
             </Text>
             <Text style={styles.heroSubtitle}>
               Learn 3D animation, Unreal Engine 5, VFX simulation, and full-stack software from industry creators with hands-on mentor feedback.
@@ -1050,7 +1056,7 @@ export default function LearnScreen() {
 
                         {/* Career Outcomes */}
                         <View style={styles.careerOutcomesBox}>
-                          <Text style={styles.careerOutcomesLabel}>Career Preparation & Outcomes:</Text>
+                          <Text style={styles.careerOutcomesLabel}>Career Preparation &amp; Outcomes:</Text>
                           {track.careerOutcomes.map((outcome, oIdx) => (
                             <View key={oIdx} style={styles.outcomeRow}>
                               <Award color={colors.secondary.DEFAULT} size={14} />
@@ -1264,7 +1270,7 @@ export default function LearnScreen() {
       {/* Floating "Back to Top" Action Button */}
       {showScrollTop && (
         <TouchableOpacity
-          style={styles.floatingTopBtn}
+          style={[styles.floatingTopBtn, { bottom: resolveBackToTopOffset(0) }]}
           onPress={scrollToTop}
           activeOpacity={0.85}
         >
@@ -1273,8 +1279,12 @@ export default function LearnScreen() {
         </TouchableOpacity>
       )}
 
-      {/* Floating Sticky Bottom CTA */}
-      <View style={styles.stickyFooter}>
+      {/* Floating Sticky Bottom CTA — reports its height so Ask AI sits above it */}
+      <View style={styles.stickyFooterWrap} pointerEvents="box-none">
+        <View
+          style={styles.stickyFooter}
+          onLayout={(event) => reportFooterHeight(event.nativeEvent.layout.height)}
+        >
         <View style={styles.stickyFooterTextCol}>
           <Text style={styles.stickyFooterTitle}>Ready to accelerate your career?</Text>
           <Text style={styles.stickyFooterSub}>Apply for live cohort or self-paced track.</Text>
@@ -1287,6 +1297,7 @@ export default function LearnScreen() {
           <GraduationCap color={colors.neutral.white} size={18} />
           <Text style={styles.stickyFooterBtnText}>Apply Now</Text>
         </TouchableOpacity>
+        </View>
       </View>
 
       {/* In-app course details sheet */}
@@ -1497,7 +1508,8 @@ const styles = StyleSheet.create({
   },
   floatingTopBtn: {
     position: "absolute",
-    bottom: 92,
+    // bottom is set at render time from resolveBackToTopOffset(), so the button
+    // always sits above the Ask AI pill instead of under it.
     right: 18,
     backgroundColor: colors.secondary.DEFAULT,
     flexDirection: "row",
@@ -2553,8 +2565,13 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     fontSize: 13,
   },
-  stickyFooter: {
+  stickyFooterWrap: {
     position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+  },
+  stickyFooter: {
     bottom: 0,
     left: 0,
     right: 0,

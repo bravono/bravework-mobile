@@ -44,6 +44,7 @@ import {
   Zap,
 } from "lucide-react-native";
 import { formatDate, formatNaira, getStatusStyle, getStatusLabel } from "../../utils/formatters";
+import { useStickyFooterReporter } from "../../utils/useStickyFooterHeight";
 
 const getStudioIcon = (name: StudioIconName) => {
   switch (name) {
@@ -66,6 +67,9 @@ const getStudioIcon = (name: StudioIconName) => {
 
 export default function StudioScreen() {
   const { user, apiClient, pendingAction, clearPendingAction } = useAuth();
+
+  // Publish the sticky footer's height so the Ask AI pill floats above it.
+  const reportFooterHeight = useStickyFooterReporter();
 
   // Wizard Modal State
   const [wizardVisible, setWizardVisible] = useState<boolean>(false);
@@ -479,8 +483,12 @@ export default function StudioScreen() {
         <View style={{ height: 90 }} />
       </ScrollView>
 
-      {/* Floating Sticky Bottom CTA */}
-      <View style={styles.stickyFooter}>
+      {/* Floating Sticky Bottom CTA — reports its height so Ask AI sits above it */}
+      <View style={styles.stickyFooterWrap} pointerEvents="box-none">
+        <View
+          style={styles.stickyFooter}
+          onLayout={(event) => reportFooterHeight(event.nativeEvent.layout.height)}
+        >
         <View style={styles.stickyFooterTextCol}>
           <Text style={styles.stickyFooterTitle}>Ready to build your vision?</Text>
           <Text style={styles.stickyFooterSub}>Proposals delivered in 24 hours.</Text>
@@ -493,6 +501,7 @@ export default function StudioScreen() {
           <Send color={colors.neutral.white} size={16} />
           <Text style={styles.stickyFooterBtnText}>Start Project</Text>
         </TouchableOpacity>
+        </View>
       </View>
 
       {/* 3-Stage Studio Wizard Modal */}
@@ -929,8 +938,13 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: colors.neutral.white,
   },
-  stickyFooter: {
+  stickyFooterWrap: {
     position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+  },
+  stickyFooter: {
     bottom: 0,
     left: 0,
     right: 0,
