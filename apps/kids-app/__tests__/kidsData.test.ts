@@ -9,6 +9,8 @@ import {
   DEFAULT_EPISODES,
   DEFAULT_CHILD_PROFILES,
   normalizeKidCourse,
+  filterKidCourses,
+  isKidsAudienceCourse,
   KidEpisode,
   ChildProfile,
 } from "../utils/kidsData";
@@ -176,6 +178,7 @@ describe("Kids App Multilingual & Quiz Engine Suite", () => {
         id: 102,
         title: "Kids Game Creator with Godot",
         price_in_kobo: 0,
+        is_for_kids: true,
       };
 
       const normalized = normalizeKidCourse(raw);
@@ -184,6 +187,65 @@ describe("Kids App Multilingual & Quiz Engine Suite", () => {
       // No invented tools or skills: empty stays empty
       assert.equal(normalized.tools.length, 0);
       assert.equal(normalized.skills.length, 0);
+    });
+
+    it("should not mark an adult course as a kids course", () => {
+      const adultRow = { id: 103, title: "Advanced Unreal Engine 5", is_for_kids: false };
+      assert.equal(normalizeKidCourse(adultRow).isForKids, false);
+      assert.equal(isKidsAudienceCourse(adultRow), false);
+
+      // A row with no audience flag at all is not a kids course either
+      const unflagged = { id: 104, title: "Untagged Course" };
+      assert.equal(normalizeKidCourse(unflagged).isForKids, false);
+      assert.equal(isKidsAudienceCourse(unflagged), false);
+
+      assert.equal(isKidsAudienceCourse({ id: 105, isForKids: true }), true);
+      assert.equal(isKidsAudienceCourse({ id: 106, is_for_kids: true }), true);
+    });
+  });
+
+  describe("filterKidCourses", () => {
+    const courses = [
+      normalizeKidCourse({
+        id: 201,
+        title: "3D Animation for Kids",
+        description: "Model and animate your own characters",
+        category: "3D Animation",
+        age_group: "7-9",
+        software: ["Blender"],
+        tags: ["Modeling"],
+        is_for_kids: true,
+      }),
+      normalizeKidCourse({
+        id: 202,
+        title: "Arcade Game Creator",
+        description: "Build a space shooter with Godot",
+        category: "Game Development",
+        age_group: "10-12",
+        software: ["Godot"],
+        tags: ["Coding"],
+        is_for_kids: true,
+      }),
+    ];
+
+    it("returns every course for an empty or whitespace query", () => {
+      assert.equal(filterKidCourses(courses, "").length, 2);
+      assert.equal(filterKidCourses(courses, "   ").length, 2);
+      assert.equal(filterKidCourses(courses).length, 2);
+    });
+
+    it("matches title, description, category, age group, skills and tools", () => {
+      assert.deepEqual(filterKidCourses(courses, "animation").map((c) => c.id), ["201"]);
+      assert.deepEqual(filterKidCourses(courses, "space shooter").map((c) => c.id), ["202"]);
+      assert.deepEqual(filterKidCourses(courses, "game development").map((c) => c.id), ["202"]);
+      assert.deepEqual(filterKidCourses(courses, "7-9").map((c) => c.id), ["201"]);
+      assert.deepEqual(filterKidCourses(courses, "coding").map((c) => c.id), ["202"]);
+      assert.deepEqual(filterKidCourses(courses, "blender").map((c) => c.id), ["201"]);
+    });
+
+    it("is case-insensitive and returns nothing when there is no match", () => {
+      assert.equal(filterKidCourses(courses, "BLENDER").length, 1);
+      assert.equal(filterKidCourses(courses, "quantum physics").length, 0);
     });
   });
 });

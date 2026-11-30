@@ -572,6 +572,41 @@ export function normalizeKidCourse(raw: any): KidCourse {
     skills,
     tools,
     thumbnailUrl: raw.thumbnailUrl || raw.thumbnail_url,
-    isForKids: true,
+    // The real audience flag is kept, never forced: the Kids app must be able to
+    // tell an adult course apart from a kids course when the backend ignores
+    // the ?audience=kids filter.
+    isForKids: Boolean(raw.isForKids ?? raw.is_for_kids ?? false),
   };
+}
+
+/**
+ * Filters a kids course list by a free-text query. Matches the same fields the
+ * workspace academy search matches: title, description, category, level, the
+ * skills the child learns and the tools they use.
+ */
+export function filterKidCourses(courses: KidCourse[] = [], searchQuery: string = ""): KidCourse[] {
+  const query = searchQuery.trim().toLowerCase();
+  if (!query) return courses;
+
+  return courses.filter((course) => {
+    const haystack = [
+      course.title,
+      course.description,
+      course.category,
+      course.level,
+      course.ageGroup,
+      ...(course.skills || []),
+      ...(course.tools || []),
+    ];
+    return haystack.some((field) => String(field || "").toLowerCase().includes(query));
+  });
+}
+
+/**
+ * True when a raw backend row is published for the kids audience.
+ * Used before normalization so adult rows never enter the kids cache.
+ */
+export function isKidsAudienceCourse(raw: any): boolean {
+  if (!raw || typeof raw !== "object") return false;
+  return Boolean(raw.isForKids ?? raw.is_for_kids);
 }
