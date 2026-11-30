@@ -236,7 +236,7 @@ export default function HubScreen() {
     });
   };
 
-  const handlePaymentSuccess = async () => {
+  const handlePaymentSuccess = async (receipt?: { reference?: string }) => {
     setActivePaymentRequest(null);
     setLoading(true);
 
@@ -251,8 +251,23 @@ export default function HubScreen() {
         });
 
         Alert.alert("Order Placed", `${res.message}\n\nVoucher Code: ${res.voucherCode}`);
-      } else {
-        Alert.alert("Pass Activated", "High-speed Starlink Wi-Fi pass activated for your device!");
+      } else if (pendingOrderItem?.passId) {
+        // The pass is only issued once the server has verified the Paystack
+        // reference it was paid with; the price comes from the database.
+        const reference = receipt?.reference;
+        if (!reference) {
+          throw new Error("No payment reference was returned by checkout.");
+        }
+
+        const res = await apiClient.purchaseWifiPass({
+          passId: pendingOrderItem.passId,
+          reference,
+          macAddress: mockMac,
+          guestName: user?.name || "Lounge Guest",
+          guestPhone: phoneInput || user?.phone,
+        });
+
+        Alert.alert("Pass Activated", res.message);
       }
       fetchSessionStatus();
     } catch (err: any) {

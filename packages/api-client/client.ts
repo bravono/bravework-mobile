@@ -644,11 +644,24 @@ export class ApiClient {
   }
 
   // Buy a standalone Wi-Fi pass (after Paystack / wallet checkout)
-  async purchaseWifiPass(data: { passId: number | string; macAddress?: string; userId?: number }) {
+  /**
+   * Redeems a paid Paystack reference for a standalone Hub Wi-Fi pass.
+   * The pass is priced server-side; `reference` must come from a successful
+   * Paystack checkout for at least that price.
+   */
+  async purchaseWifiPass(data: {
+    passId: number | string;
+    reference: string;
+    macAddress?: string;
+    guestName?: string;
+    guestPhone?: string;
+  }) {
     return this.request<{
       success: boolean;
       voucherCode?: string;
       durationMinutes?: number;
+      amountKobo?: number;
+      alreadyProcessed?: boolean;
       message: string;
     }>("/api/hub/wifi/purchase-pass", {
       method: "POST",
