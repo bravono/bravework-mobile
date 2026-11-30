@@ -1,13 +1,15 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   StyleSheet,
   Text,
   View,
   ScrollView,
   TouchableOpacity,
+  TextInput,
   Image,
   ActivityIndicator,
   Linking,
+  type ScrollViewInstance,
 } from "react-native";
 import { colors } from "@bravework/theme";
 import {
@@ -26,6 +28,9 @@ import {
   GraduationCap,
   ArrowRight,
   ExternalLink,
+  Search,
+  X,
+  ArrowUp,
 } from "lucide-react-native";
 import {
   KidEpisode,
@@ -37,9 +42,15 @@ import {
   ChildProfile,
   KidCourse,
   normalizeKidCourse,
+  filterKidCourses,
 } from "../../utils/kidsData";
 import KidCourseDetailsModal from "../../components/KidCourseDetailsModal";
 import { offlineStorage, CACHE_KEYS } from "../../utils/offlineStorage";
+import {
+  resolveBackToTopOffset,
+  resolveAssistantBottomOffset,
+} from "../../utils/floatingLayout";
+import { useStickyFooterRegistry } from "../../components/StickyFooterContext";
 import LessonQuizModal from "../../components/LessonQuizModal";
 import { useAuth } from "../../context/auth";
 
@@ -47,6 +58,10 @@ type LearnSubTab = "episodes" | "courses";
 
 export default function KidsLearnScreen() {
   const { apiClient } = useAuth();
+
+  // Keep "Back to Top" stacked above the Ask AI pill wherever that pill sits.
+  const { heights: stickyFooterHeights } = useStickyFooterRegistry();
+  const stickyFooterHeight = stickyFooterHeights["learn"] ?? 0;
   const [activeTab, setActiveTab] = useState<LearnSubTab>("episodes");
   const [activeLanguage, setActiveLanguage] = useState<KidLanguage>("en");
   const [completedEpisodeIds, setCompletedEpisodeIds] = useState<string[]>(["ep-1"]);
@@ -59,6 +74,11 @@ export default function KidsLearnScreen() {
   const [coursesError, setCoursesError] = useState<string | null>(null);
   const [selectedCourse, setSelectedCourse] = useState<KidCourse | null>(null);
   const [courseModalVisible, setCourseModalVisible] = useState<boolean>(false);
+  const [courseSearchQuery, setCourseSearchQuery] = useState<string>("");
+
+  // Back to top (kept above the floating Ask AI pill)
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
+  const [showScrollTop, setShowScrollTop] = useState<boolean>(false);
 
   // Modal State
   const [selectedEpisode, setSelectedEpisode] = useState<KidEpisode | null>(null);
@@ -70,8 +90,10 @@ export default function KidsLearnScreen() {
     try {
       const backendData = await apiClient.getCourses("kids");
       const rows = Array.isArray(backendData) ? backendData : [];
+      // Only courses published for the kids audience belong in the Kids app: the
+      // backend audience filter is not assumed, so adult rows are dropped here.
       const filtered = rows
-        .filter((c: any) => c.isForKids ?? c.is_for_kids ?? true)
+        .filter((c: any) => Boolean(c?.isForKids ?? c?.is_for_kids))
         .map((c: any) => normalizeKidCourse(c));
       offlineStorage.setCachedData(CACHE_KEYS.KIDS_COURSES, filtered);
       setKidsCourses(filtered);
@@ -91,6 +113,29 @@ export default function KidsLearnScreen() {
   useEffect(() => {
     fetchLiveKidsCourses();
   }, [fetchLiveKidsCourses]);
+
+  const visibleCourses = useMemo(
+    () => filterKidCourses(kidsCourses, courseSearchQuery),
+    [kidsCourses, courseSearchQuery]
+  );
+
+  const handleScroll = (event: any) => {
+    const scrollY = event.nativeEvent.contentOffset.y;
+    if (scrollY > 320 && !showScrollTop) {
+      setShowScrollTop(true);
+    } else if (scrollY <= 320 && showScrollTop) {
+      setShowScrollTop(false);
+    }
+  };
+
+  const scrollToTop = () => {
+    scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+  };
+
+  const handleTabSwitch = (tab: LearnSubTab) => {
+    setActiveTab(tab);
+    setCourseSearchQuery("");
+  };
 
   const handleOpenEpisode = (episode: KidEpisode) => {
     setSelectedEpisode(episode);
@@ -124,7 +169,15 @@ export default function KidsLearnScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer} showsVerticalScrollIndicator={false}>
+    <View style={{ flex: 1 }}>
+    <ScrollView
+      ref={scrollViewRef}
+      style={styles.container}
+      contentContainerStyle={styles.contentContainer}
+      showsVerticalScrollIndicator={false}
+      onScroll={handleScroll}
+      scrollEventThrottle={16}
+    >
       {/* Top Bridge Bar back to Academy */}
       <View style={styles.academyBridgeBar}>
         <Text style={styles.academyBridgeText}>Looking for adult &amp; career tracks?</Text>
@@ -142,7 +195,7 @@ export default function KidsLearnScreen() {
       <View style={styles.segmentContainer}>
         <TouchableOpacity
           style={[styles.segmentBtn, activeTab === "episodes" && styles.segmentBtnActive]}
-          onPress={() => setActiveTab("episodes")}
+          onPress={() => handleTabSwitch("episodes")}
           activeOpacity={0.85}
         >
           <Tv color={activeTab === "episodes" ? colors.neutral.white : colors.neutral.gray600} size={16} />
@@ -153,7 +206,7 @@ export default function KidsLearnScreen() {
 
         <TouchableOpacity
           style={[styles.segmentBtn, activeTab === "courses" && styles.segmentBtnActiveCourses]}
-          onPress={() => setActiveTab("courses")}
+          onPress={() => handleTabSwitch("courses")}
           activeOpacity={0.85}
         >
           <BookOpen color={activeTab === "courses" ? colors.neutral.white : colors.neutral.gray600} size={16} />
@@ -279,6 +332,38 @@ export default function KidsLearnScreen() {
             </Text>
           </View>
 
+          {/* Search — same behaviour as the Workspace academy search */}
+          <View style={styles.searchBox}>
+            <Search color={colors.neutral.gray500} size={16} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search courses, skills, tools..."
+              placeholderTextColor={colors.neutral.gray500}
+              value={courseSearchQuery}
+              onChangeText={setCourseSearchQuery}
+              returnKeyType="search"
+              accessibilityLabel="Search kids courses"
+            />
+            {courseSearchQuery.length > 0 && (
+              <TouchableOpacity
+                onPress={() => setCourseSearchQuery("")}
+                style={styles.searchClearBtn}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityLabel="Clear search"
+              >
+                <X color={colors.neutral.gray500} size={15} />
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {kidsCourses.length > 0 && (
+            <Text style={styles.resultsCountText}>
+              {courseSearchQuery.trim()
+                ? `Showing ${visibleCourses.length} of ${kidsCourses.length} courses`
+                : `${kidsCourses.length} course${kidsCourses.length === 1 ? "" : "s"} available`}
+            </Text>
+          )}
+
           {isLoadingCourses ? (
             <View style={styles.loadingContainer}>
               <ActivityIndicator size="large" color="#DB2777" />
@@ -296,9 +381,24 @@ export default function KidsLearnScreen() {
                 <Text style={styles.coursesEmptyBtnText}>Reload</Text>
               </TouchableOpacity>
             </View>
+          ) : visibleCourses.length === 0 ? (
+            <View style={styles.coursesEmpty}>
+              <Search color="#DB2777" size={32} />
+              <Text style={styles.coursesEmptyTitle}>No courses match your search</Text>
+              <Text style={styles.coursesEmptyText}>
+                Try a different keyword, or clear the search to see every kids course again.
+              </Text>
+              <TouchableOpacity
+                style={styles.coursesEmptyBtn}
+                onPress={() => setCourseSearchQuery("")}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.coursesEmptyBtnText}>Clear search</Text>
+              </TouchableOpacity>
+            </View>
           ) : (
             <View style={styles.coursesGrid}>
-              {kidsCourses.map((course) => (
+              {visibleCourses.map((course) => (
                 <View key={course.id} style={styles.courseCard}>
                   <View style={styles.courseCardHeader}>
                     <View style={styles.courseCategoryBadge}>
@@ -382,6 +482,20 @@ export default function KidsLearnScreen() {
         onQuizCompleted={handleQuizCompleted}
       />
     </ScrollView>
+
+    {/* Floating "Back to Top" — sits above the Ask AI pill, never under it */}
+    {showScrollTop && (
+      <TouchableOpacity
+        style={[styles.floatingTopBtn, { bottom: resolveBackToTopOffset(0, stickyFooterHeight) }]}
+        onPress={scrollToTop}
+        activeOpacity={0.85}
+        accessibilityLabel="Back to top"
+      >
+        <ArrowUp color={colors.neutral.white} size={16} />
+        <Text style={styles.floatingTopBtnText}>Back to Top</Text>
+      </TouchableOpacity>
+    )}
+    </View>
   );
 }
 
@@ -686,6 +800,54 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.neutral.gray600,
     lineHeight: 18,
+  },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: colors.neutral.white,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: colors.kids.pinkLight,
+    paddingHorizontal: 12,
+    paddingVertical: 2,
+    marginBottom: 10,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: 10,
+    fontSize: 13,
+    color: colors.neutral.gray900,
+  },
+  searchClearBtn: {
+    padding: 4,
+  },
+  resultsCountText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: colors.neutral.gray500,
+    marginBottom: 12,
+  },
+  floatingTopBtn: {
+    position: "absolute",
+    right: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.kids.accent,
+    paddingVertical: 8,
+    paddingHorizontal: 13,
+    borderRadius: 18,
+    shadowColor: colors.neutral.black,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 5,
+    elevation: 5,
+  },
+  floatingTopBtnText: {
+    color: colors.neutral.white,
+    fontSize: 12,
+    fontWeight: "bold",
   },
   loadingContainer: {
     paddingVertical: 32,
