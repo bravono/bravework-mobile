@@ -1,13 +1,36 @@
 import { Tabs } from "expo-router";
-import React from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { Platform, View } from "react-native";
 import { colors, BraveworkLogo } from "@bravework/theme";
 import { Home, BookOpen, Laptop, Users, Lock } from "lucide-react-native";
 import FloatingAIAssistantButton from "../../components/FloatingAIAssistantButton";
+import { StickyFooterContext } from "../../components/StickyFooterContext";
+import { withStickyFooterHeight, type StickyFooterHeights } from "../../utils/floatingLayout";
 
 export default function TabLayout() {
+  // Sticky bottom footers report their heights here, so the Ask AI pill can sit
+  // above them instead of covering their button.
+  const [footerHeights, setFooterHeights] = useState<StickyFooterHeights>({});
+
+  const setStickyFooterHeight = useCallback((tabName: string, height: number) => {
+    setFooterHeights((previous) => {
+      const next = withStickyFooterHeight(previous, tabName, height);
+      const keys = Object.keys(next);
+      const same =
+        keys.length === Object.keys(previous).length &&
+        keys.every((key) => previous[key] === next[key]);
+      return same ? previous : next;
+    });
+  }, []);
+
+  const stickyFooterValue = useMemo(
+    () => ({ heights: footerHeights, setStickyFooterHeight }),
+    [footerHeights, setStickyFooterHeight]
+  );
+
   return (
     <View style={{ flex: 1 }}>
+      <StickyFooterContext.Provider value={stickyFooterValue}>
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: colors.kids.accent,
@@ -71,6 +94,7 @@ export default function TabLayout() {
       />
     </Tabs>
       <FloatingAIAssistantButton />
+      </StickyFooterContext.Provider>
     </View>
   );
 }
