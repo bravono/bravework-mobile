@@ -140,7 +140,7 @@ Because step 2 exists, an empty or missing `EXPO_PUBLIC_API_URL` fails silently 
 
 ### 4. Checks
 ```bash
-npm test            # node:test suites across the monorepo (266 tests)
+npm test            # node:test suites across the monorepo (318 tests)
 npm run typecheck   # tsc --noEmit for both apps (app source + tests)
 npm run lint        # ESLint 9 flat config, both apps, cached by Turbo
 npm run build       # Turbo 2; no package defines a build task, so this is a no-op today
@@ -160,10 +160,17 @@ error — currently 0 errors, with the remaining output being warnings (mostly u
 - **NextAuth Integration**: The mobile applications interact with the Next.js authentication backend using `@bravework/api-client`.
 - **Session Persistence**: `AuthProvider` in `apps/workspace-app/context/auth.tsx` and `apps/kids-app/context/auth.tsx` resolves active user sessions with robust fallback handling to preserve authentication across tab navigation and development environments.
 - **Intent-Driven Routing**: `promptAuthWithIntent` captures user actions (such as accessing the Creator Dashboard or Parent Portal) and immediately returns users to their target tab once logged in.
+- **Account Sign Out / Logout Flow**:
+  - `signOut()` clears the session token and user profile via `apiClient.logout()`, resets local state, and purges saved credentials from storage.
+  - In `Workspace App`: Direct sign out is accessible via:
+    1. A persistent red Logout button in `DashboardHeader` with confirmation alert dialog.
+    2. A "Sign Out of Workspace" button inside `EditProfileModal` (accessible by tapping the avatar in the header).
+    3. An embedded "Sign Out of Workspace" trigger and Admin Status Banner inside `OverviewSection`.
+  - In `Kids App`: Dedicated Sign Out button in `ParentsScreen` with parental PIN gate verification.
 
 ### 2. Strategic Logged-In User Indicators
 - **Workspace App**:
-  - **Dashboard**: `DashboardHeader` prominently features the authenticated user's name, avatar, and verification badges.
+  - **Dashboard**: `DashboardHeader` prominently features the authenticated user's name, avatar, verification badges, dynamic role badge (`Admin`, `Instructor`, `Student`, `Client`, `Member`), and header actions (Notifications and Logout).
   - **Studio, Academy, Rentals, and Hub Tabs**: `UserStatusBar` provides a status bar displaying the logged-in user's name with one-tap access back to the Dashboard.
 - **Kids App**:
   - **Home Screen**: Personalized hero greeting addressing the child/explorer by name with active Parent Account attribution.
@@ -191,6 +198,8 @@ error — currently 0 errors, with the remaining output being warnings (mostly u
 - **Kids App (Youth Focus)**:
   - `KidsLearnScreen` features a segmented control switching between interactive multilingual **Animated Lessons** and dedicated **Kids Courses (Ages 7–16)**.
   - Youth courses showcase beginner-friendly 3D, game development, and digital art training with age badges and curriculum previews.
+  - **Kids-only catalog**: `normalizeKidCourse` keeps each row's real `isForKids` flag (never forces `true`), and `KidsLearnScreen` drops any row the backend has not published for the kids audience — `filterKidCourses` / `isKidsAudienceCourse` in `apps/kids-app/utils/kidsData.ts`.
+  - **Course search**: the Kids courses tab carries the same search box as the workspace academy (icon, clear button, results count) backed by `filterKidCourses()` over title, description, category, level, age group, skills and tools.
   - Top bridge bar enables seamless return navigation to Bravework Academy for adult tracks.
 
 ---
@@ -232,7 +241,7 @@ error — currently 0 errors, with the remaining output being warnings (mostly u
 ## Studio Scope Configurator & Multi-Currency Engine
 
 ### 1. Dynamic Project Price Estimator
-- **`StudioScopeConfigurator`** (`apps/workspace-app/components/studio/StudioScopeConfigurator.tsx`): Interactive scope customization tool embedded in the Studio tab.
+- **`StudioScopeConfigurator`** (`apps/workspace-app/components/studio/StudioScopeConfigurator.tsx`): Interactive scope configuration embedded in the Studio tab — one card with four blocks: the discipline (with an optional project brief), the complexity tier, the timeline and currency, and a live estimate.
 - **Complexity Tier Multipliers**: Standard production (1.0x), Complex high-fidelity (1.5x), and Enterprise pipeline (2.2x).
 - **Turnaround Speed Surcharges**: Standard project lifecycle vs Expedited rush delivery (+25% surcharge).
 - **Live Multi-Currency Converter**: Real-time conversion across NGN, USD, GBP, and EUR powered by live `/api/exchange-rate` rates.
@@ -312,6 +321,7 @@ error — currently 0 errors, with the remaining output being warnings (mostly u
 - **Standalone Starlink Wi-Fi Passes**: 1 Hour Pass (₦500), 3 Hours Pass (₦1,200), and Full Day Unlimited Pass (₦2,500).
 - **Tiered Spending Wi-Fi Rewards**: Dynamic floor rewards (Low: 30m, Mid: 60m, High: 120m, Super: 180m).
 - **Live Session Countdown Timer**: 60-second decrementing countdown and auto-refresh on active internet minutes.
+- **Admin-only menu management**: the "Add a refreshment", "Create a standalone Wi-Fi pass" and per-row "Edit" controls (plus the create/edit sheet, `HubItemEditorModal`) render only for accounts whose `user.roles` include `admin`; customers keep Order / Buy Pass. Creates go to `POST /api/hub/snacks` and `POST /api/hub/wifi-passes`, edits to `PUT /api/hub/snacks/[id]` and `PUT /api/hub/wifi-passes/[id]`, and the backend enforces the same rule.
 
 ---
 
@@ -334,7 +344,17 @@ error — currently 0 errors, with the remaining output being warnings (mostly u
 - **Escalation & Trainable Memory**: Unknown inquiries trigger in-app escalation notices with email capture. When resolved by administrators on the web admin dashboard, the AI memory is updated across both web and mobile instantly.
 
 ### 2. Global Floating Access & Dashboard Integration
-- **`FloatingAIAssistantButton`** (`apps/workspace-app/components/common/FloatingAIAssistantButton.tsx`): Persistent floating launcher rendered across all tab views.
+- **`FloatingAIAssistantButton`** (`apps/workspace-app/components/common/FloatingAIAssistantButton.tsx`, `apps/kids-app/components/FloatingAIAssistantButton.tsx`): Persistent floating launcher rendered across all tab views.
+- **Dynamic Elevation & Sticky Footer Clearance**:
+  - In the Studio and Academy (Learn) tabs, where a sticky CTA footer is pinned above the bottom tab bar, the button is automatically repositioned at `tabBarHeight + stickyFooterHeight + 10` so it sits directly above the footer rather than on top of it.
+  - Defaults to reliable fallback clearance (`DEFAULT_STICKY_FOOTER_HEIGHT = 68`) before layout measurement completes.
+  - On tabs without sticky footers (Dashboard, Rentals, Hub), the pill hugs the bottom tab bar with clean 10px spacing.
+- **Interactive 2D Draggable Capability**:
+  - Fully draggable across both X and Y axes using a non-conflicting PanResponder.
+  - Distinguishes deliberate drags from taps without triggering modal launch while dragging.
+  - Clamped within screen boundaries and bounded by the footer floor so it cannot be dragged over the bottom footer or off screen.
+  - Includes a quick-reset action (`RotateCcw` button) when moved from its default tab position.
+- **Back to Top stacking**: `resolveBackToTopOffset()` places the "Back to Top" button (workspace Academy and Kids Learn) one pill above Ask AI, so the two never overlap.
 - **Dashboard Support Card** (`apps/workspace-app/components/dashboard/OverviewSection.tsx`): Prominent AI assistant support card embedded within the user dashboard overview.
 
 ### 3. API Client Integration
