@@ -49,6 +49,13 @@ import HubItemEditorModal, { HubEditorKind } from "../../components/hub/HubItemE
 export default function HubScreen() {
   const { apiClient, user } = useAuth();
 
+  // Only admins may create or edit the lounge menu (refreshments and standalone
+  // Wi-Fi passes). The backend enforces the same rule; this keeps the controls
+  // out of the customer view.
+  const isAdmin = Array.isArray(user?.roles)
+    ? user.roles.some((r: string) => String(r).toLowerCase() === "admin")
+    : false;
+
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [phoneInput, setPhoneInput] = useState(user?.phone || "");
@@ -266,6 +273,9 @@ export default function HubScreen() {
   };
 
   const handleSaveHubItem = async (values: Record<string, any>) => {
+    const isEdit = editorKind === "pass" ? editorItem?.id !== undefined : editorItem?.item_id !== undefined;
+    const label = editorKind === "pass" ? "Wi-Fi pass" : "Refreshment";
+
     if (editorKind === "pass") {
       if (editorItem?.id !== undefined) {
         await apiClient.updateHubWifiPass(editorItem.id, values);
@@ -280,6 +290,7 @@ export default function HubScreen() {
       }
     }
     await fetchSnackItems();
+    Alert.alert(`${label} ${isEdit ? "updated" : "created"}`, "The lounge menu is live for every customer.");
   };
 
   return (
@@ -294,7 +305,7 @@ export default function HubScreen() {
       >
         {/* Hero Header */}
         <View style={styles.hero}>
-          <Text style={styles.heroTitle}>Bravework Hub & Lounge</Text>
+          <Text style={styles.heroTitle}>Bravework Hub &amp; Lounge</Text>
           <Text style={styles.heroSubtitle}>
             Physical lounge workspace, high-speed Wi-Fi tokens, and zero-rated video learning.
           </Text>
@@ -421,7 +432,7 @@ export default function HubScreen() {
         {/* Lounge Food & Drink Bar + Wi-Fi Boosters */}
         <View style={styles.section}>
           <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>Lounge Menu & Wi-Fi Boosters</Text>
+            <Text style={styles.sectionTitle}>Lounge Menu &amp; Wi-Fi Boosters</Text>
             <Coffee color={colors.tertiary.DEFAULT} size={20} />
           </View>
           <Text style={styles.sectionSubtitle}>
@@ -483,24 +494,26 @@ export default function HubScreen() {
                       </Text>
                     </View>
                     <View style={styles.boosterActions}>
-                      <TouchableOpacity
-                        style={styles.boosterEditBtn}
-                        onPress={() =>
-                          openEditor("pass", {
-                            id: pass.id,
-                            name: pass.name,
-                            description: pass.description,
-                            priceKobo: pass.priceKobo,
-                            durationMinutes: pass.durationMinutes,
-                            badge: pass.badge,
-                            isAvailable: pass.isAvailable,
-                          })
-                        }
-                        activeOpacity={0.85}
-                      >
-                        <Pencil color={colors.secondary.DEFAULT} size={13} />
-                        <Text style={styles.boosterEditBtnText}>Edit</Text>
-                      </TouchableOpacity>
+                      {isAdmin && (
+                        <TouchableOpacity
+                          style={styles.boosterEditBtn}
+                          onPress={() =>
+                            openEditor("pass", {
+                              id: pass.id,
+                              name: pass.name,
+                              description: pass.description,
+                              priceKobo: pass.priceKobo,
+                              durationMinutes: pass.durationMinutes,
+                              badge: pass.badge,
+                              isAvailable: pass.isAvailable,
+                            })
+                          }
+                          activeOpacity={0.85}
+                        >
+                          <Pencil color={colors.secondary.DEFAULT} size={13} />
+                          <Text style={styles.boosterEditBtnText}>Edit</Text>
+                        </TouchableOpacity>
+                      )}
                       <TouchableOpacity
                         style={styles.boosterBuyBtn}
                         onPress={() => handleInitiatePassOrder(pass)}
@@ -513,21 +526,23 @@ export default function HubScreen() {
                   </View>
                 ))
               )}
-              <TouchableOpacity
-                style={styles.addRowBtn}
-                onPress={() => openEditor("pass", null)}
-                activeOpacity={0.85}
-              >
-                <Plus color={colors.primary.DEFAULT} size={15} />
-                <Text style={styles.addRowBtnText}>Create a standalone Wi-Fi pass</Text>
-              </TouchableOpacity>
+              {isAdmin && (
+                <TouchableOpacity
+                  style={styles.addRowBtn}
+                  onPress={() => openEditor("pass", null)}
+                  activeOpacity={0.85}
+                >
+                  <Plus color={colors.primary.DEFAULT} size={15} />
+                  <Text style={styles.addRowBtnText}>Create a standalone Wi-Fi pass</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
 
           {/* Refreshment Snacks & Meals */}
           {activeCategory !== "BOOSTERS" && (
             <View>
-              <Text style={styles.groupHeading}>Lounge Refreshments & Snacks</Text>
+              <Text style={styles.groupHeading}>Lounge Refreshments &amp; Snacks</Text>
               {filteredSnacks.length === 0 ? (
                 <View style={styles.emptyRow}>
                   <Text style={styles.emptyRowText}>
@@ -549,14 +564,16 @@ export default function HubScreen() {
                       <Text style={styles.snackPrice}>{formatNaira(item.price_kobo)}</Text>
                     </View>
                     <View style={styles.snackActions}>
-                      <TouchableOpacity
-                        style={styles.boosterEditBtn}
-                        onPress={() => openEditor("refreshment", item as any)}
-                        activeOpacity={0.85}
-                      >
-                        <Pencil color={colors.secondary.DEFAULT} size={13} />
-                        <Text style={styles.boosterEditBtnText}>Edit</Text>
-                      </TouchableOpacity>
+                      {isAdmin && (
+                        <TouchableOpacity
+                          style={styles.boosterEditBtn}
+                          onPress={() => openEditor("refreshment", item as any)}
+                          activeOpacity={0.85}
+                        >
+                          <Pencil color={colors.secondary.DEFAULT} size={13} />
+                          <Text style={styles.boosterEditBtnText}>Edit</Text>
+                        </TouchableOpacity>
+                      )}
                       <TouchableOpacity
                         style={styles.snackOrderButton}
                         onPress={() => handleInitiateSnackOrder(item)}
@@ -569,14 +586,16 @@ export default function HubScreen() {
                   </View>
                 ))
               )}
-              <TouchableOpacity
-                style={styles.addRowBtn}
-                onPress={() => openEditor("refreshment", null)}
-                activeOpacity={0.85}
-              >
-                <Plus color={colors.primary.DEFAULT} size={15} />
-                <Text style={styles.addRowBtnText}>Add a refreshment</Text>
-              </TouchableOpacity>
+              {isAdmin && (
+                <TouchableOpacity
+                  style={styles.addRowBtn}
+                  onPress={() => openEditor("refreshment", null)}
+                  activeOpacity={0.85}
+                >
+                  <Plus color={colors.primary.DEFAULT} size={15} />
+                  <Text style={styles.addRowBtnText}>Add a refreshment</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
         </View>
@@ -599,7 +618,7 @@ export default function HubScreen() {
       </ScrollView>
 
       {/* Create / edit sheet for passes and refreshments */}
-      {editorKind ? (
+      {isAdmin && editorKind ? (
         <HubItemEditorModal
           visible={!!editorKind}
           kind={editorKind}
