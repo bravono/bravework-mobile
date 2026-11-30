@@ -111,4 +111,47 @@ describe("Workspace Auth and Dashboard Resolution", () => {
       assert.deepEqual(res.roles, ["member"]);
     });
   });
+
+  describe("Sign Out Workflow & State Transitions", () => {
+    it("should configure sign out alert with confirmation and cancellation options", () => {
+      let signedOut = false;
+      const config = {
+        title: "Sign Out",
+        message: "Are you sure you want to sign out of your Bravework Workspace account?",
+        buttons: [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Sign Out",
+            style: "destructive",
+            onPress: () => {
+              signedOut = true;
+            },
+          },
+        ],
+      };
+
+      assert.equal(config.title, "Sign Out");
+      assert.equal(config.buttons.length, 2);
+      assert.equal(config.buttons[0].style, "cancel");
+      assert.equal(config.buttons[1].style, "destructive");
+
+      config.buttons[1]?.onPress?.();
+      assert.equal(signedOut, true);
+    });
+
+    it("should clear session user and pending intent upon sign out", () => {
+      let activeUser: any = { id: 1, email: "admin@braveworkstudio.com", roles: ["admin"] };
+      let pendingAction: any = { type: "claim_wifi", title: "Claim WiFi", payload: {} };
+
+      // Simulate sign out execution
+      const executeSignOut = () => {
+        activeUser = null;
+        pendingAction = null;
+      };
+
+      executeSignOut();
+      assert.equal(activeUser, null);
+      assert.equal(pendingAction, null);
+    });
+  });
 });

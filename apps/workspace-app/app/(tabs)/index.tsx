@@ -60,7 +60,7 @@ import { useRouter } from "expo-router";
 
 export default function UserDashboardScreen() {
   const router = useRouter();
-  const { user, apiClient, promptAuthWithIntent } = useAuth();
+  const { user, apiClient, promptAuthWithIntent, signOut } = useAuth();
 
   useEffect(() => {
     console.log("[Workspace Dashboard Screen] Active user state changed:", JSON.stringify(user));
@@ -135,8 +135,32 @@ export default function UserDashboardScreen() {
       (r: string) =>
         r.toLowerCase() === "admin" || r.toLowerCase() === "instructor"
     );
+  const isAdmin =
+    Array.isArray(roles) &&
+    roles.some((r: string) => r.toLowerCase() === "admin");
 
   const unreadNotificationsCount = notifications.filter((n) => !n.isRead).length;
+
+  const handleSignOut = useCallback(() => {
+    Alert.alert(
+      "Sign Out",
+      "Are you sure you want to sign out of your Bravework Workspace account?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Sign Out",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await signOut();
+            } catch (err: any) {
+              console.error("[Dashboard] Error during signOut:", err);
+            }
+          },
+        },
+      ]
+    );
+  }, [signOut]);
 
   // Unified Dashboard Fetch
   const fetchDashboardData = useCallback(async () => {
@@ -491,9 +515,11 @@ export default function UserDashboardScreen() {
             coursesCount={courses.length}
             bookingsCount={bookings.length}
             walletBalanceKobo={walletData?.balance || 0}
+            isAdmin={isAdmin}
             onVerifyPress={() => setIsVerificationModalOpen(true)}
             onEditProfilePress={() => setIsEditProfileModalOpen(true)}
             onNavigateModule={setActiveModule}
+            onSignOut={handleSignOut}
           />
         );
 
@@ -693,6 +719,7 @@ export default function UserDashboardScreen() {
         unreadNotificationsCount={unreadNotificationsCount}
         onNotificationsPress={() => setActiveModule("notifications")}
         onProfilePress={() => setIsEditProfileModalOpen(true)}
+        onSignOut={handleSignOut}
       />
 
       {/* Horizontal Module Tabs Bar */}
@@ -738,6 +765,7 @@ export default function UserDashboardScreen() {
         profile={profile}
         onClose={() => setIsEditProfileModalOpen(false)}
         onSave={handleUpdateProfile}
+        onSignOut={handleSignOut}
       />
 
       <ReasonModal

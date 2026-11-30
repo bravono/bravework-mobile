@@ -11,7 +11,7 @@ import {
   Alert,
 } from "react-native";
 import { colors } from "@bravework/theme";
-import { User, Phone, Building, FileText, X } from "lucide-react-native";
+import { User, Phone, Building, X, LogOut } from "lucide-react-native";
 import { UserProfile } from "../../../types/dashboard";
 
 interface EditProfileModalProps {
@@ -19,6 +19,7 @@ interface EditProfileModalProps {
   profile: UserProfile | null;
   onClose: () => void;
   onSave: (updatedData: Partial<UserProfile>) => Promise<void>;
+  onSignOut?: () => void;
 }
 
 export default function EditProfileModal({
@@ -26,6 +27,7 @@ export default function EditProfileModal({
   profile,
   onClose,
   onSave,
+  onSignOut,
 }: EditProfileModalProps) {
   const [fullName, setFullName] = useState<string>("");
   const [phone, setPhone] = useState<string>("");
@@ -147,6 +149,24 @@ export default function EditProfileModal({
                 )}
               </TouchableOpacity>
             </View>
+
+            {onSignOut && (
+              <TouchableOpacity
+                style={styles.signOutButton}
+                onPress={() => {
+                  onClose();
+                  onSignOut();
+                }}
+                disabled={loading}
+                activeOpacity={0.8}
+                accessibilityLabel="Sign Out of Workspace"
+                accessibilityRole="button"
+                testID="profile-modal-signout-btn"
+              >
+                <LogOut color="#dc2626" size={16} />
+                <Text style={styles.signOutButtonText}>Sign Out of Workspace</Text>
+              </TouchableOpacity>
+            )}
           </ScrollView>
         </View>
       </View>
@@ -245,6 +265,23 @@ const styles = StyleSheet.create({
   },
   saveButtonText: {
     color: colors.neutral.white,
+    fontWeight: "bold",
+    fontSize: 14,
+  },
+  signOutButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 16,
+    paddingVertical: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#fecaca",
+    backgroundColor: "#fef2f2",
+  },
+  signOutButtonText: {
+    color: "#dc2626",
     fontWeight: "bold",
     fontSize: 14,
   },

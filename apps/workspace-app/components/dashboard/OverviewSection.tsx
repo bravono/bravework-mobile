@@ -18,10 +18,11 @@ import {
   Wallet,
   Phone,
   Building,
-  Mail,
   Calendar,
   Zap,
   Sparkles,
+  LogOut,
+  Shield,
 } from "lucide-react-native";
 import AICustomerServiceModal from "../common/AICustomerServiceModal";
 import { UserProfile, DashboardModule } from "../../types/dashboard";
@@ -33,9 +34,11 @@ interface OverviewSectionProps {
   coursesCount: number;
   bookingsCount: number;
   walletBalanceKobo: number;
+  isAdmin?: boolean;
   onVerifyPress: () => void;
   onEditProfilePress: () => void;
   onNavigateModule: (module: DashboardModule) => void;
+  onSignOut?: () => void;
 }
 
 export default function OverviewSection({
@@ -44,9 +47,11 @@ export default function OverviewSection({
   coursesCount,
   bookingsCount,
   walletBalanceKobo,
+  isAdmin = false,
   onVerifyPress,
   onEditProfilePress,
   onNavigateModule,
+  onSignOut,
 }: OverviewSectionProps) {
   const isVerified = profile?.isVerified ?? false;
   const isVerificationPending = Boolean(profile?.verificationSubmittedAt && !isVerified);
@@ -58,6 +63,21 @@ export default function OverviewSection({
 
   return (
     <View style={styles.container}>
+      {/* Administrator Status Banner */}
+      {isAdmin && (
+        <View style={styles.adminBanner} testID="admin-workspace-banner">
+          <View style={styles.adminBannerIconWrapper}>
+            <Shield color="#15803d" size={20} />
+          </View>
+          <View style={styles.adminBannerTextCol}>
+            <Text style={styles.adminBannerTitle}>Admin Workspace Active</Text>
+            <Text style={styles.adminBannerSubtitle}>
+              You have administrator privileges for menu items, Wi-Fi passes, and custom offers.
+            </Text>
+          </View>
+        </View>
+      )}
+
       {/* Verification Status Banner */}
       {!isVerified && (
         <View
@@ -251,6 +271,21 @@ export default function OverviewSection({
         </TouchableOpacity>
       </View>
 
+      {/* Sign Out Action Button */}
+      {onSignOut && (
+        <TouchableOpacity
+          style={styles.signOutButton}
+          onPress={onSignOut}
+          activeOpacity={0.8}
+          accessibilityLabel="Sign Out of Workspace"
+          accessibilityRole="button"
+          testID="overview-signout-btn"
+        >
+          <LogOut color="#dc2626" size={16} />
+          <Text style={styles.signOutButtonText}>Sign Out of Workspace</Text>
+        </TouchableOpacity>
+      )}
+
       <AICustomerServiceModal
         visible={isAIChatOpen}
         onClose={() => setIsAIChatOpen(false)}
@@ -262,6 +297,58 @@ export default function OverviewSection({
 const styles = StyleSheet.create({
   container: {
     padding: 16,
+  },
+  adminBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 14,
+    borderRadius: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    gap: 12,
+    backgroundColor: "#f0fdf4",
+    borderColor: "#bbf7d0",
+  },
+  adminBannerIconWrapper: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#dcfce7",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  adminBannerTextCol: {
+    flex: 1,
+  },
+  adminBannerTitle: {
+    fontSize: 13,
+    fontWeight: "bold",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    color: "#166534",
+  },
+  adminBannerSubtitle: {
+    fontSize: 12,
+    marginTop: 2,
+    color: "#15803d",
+  },
+  signOutButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 16,
+    marginBottom: 8,
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#fecaca",
+    backgroundColor: "#fef2f2",
+  },
+  signOutButtonText: {
+    color: "#dc2626",
+    fontWeight: "700",
+    fontSize: 14,
   },
   verificationBanner: {
     flexDirection: "row",

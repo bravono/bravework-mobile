@@ -1,8 +1,9 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Image } from "react-native";
-import { colors, BraveworkLogo } from "@bravework/theme";
-import { Bell, ShieldCheck, User } from "lucide-react-native";
+import { colors } from "@bravework/theme";
+import { Bell, ShieldCheck, User, LogOut, Shield } from "lucide-react-native";
 import { UserProfile } from "../../types/dashboard";
+import { isUserAdmin, resolveUserPrimaryRole } from "../../utils/roleUtils";
 
 interface DashboardHeaderProps {
   profile: UserProfile | null;
@@ -10,6 +11,7 @@ interface DashboardHeaderProps {
   unreadNotificationsCount: number;
   onNotificationsPress: () => void;
   onProfilePress: () => void;
+  onSignOut?: () => void;
 }
 
 export default function DashboardHeader({
@@ -18,9 +20,12 @@ export default function DashboardHeader({
   unreadNotificationsCount,
   onNotificationsPress,
   onProfilePress,
+  onSignOut,
 }: DashboardHeaderProps) {
   const displayName = profile?.fullName || user?.name || user?.fullName || (user?.email ? user.email.split("@")[0] : "Creator");
   const firstName = displayName.split(" ")[0];
+  const isAdmin = isUserAdmin(user);
+  const primaryRole = resolveUserPrimaryRole(user?.roles);
 
   return (
     <View style={styles.headerContainer}>
@@ -40,29 +45,55 @@ export default function DashboardHeader({
           )}
         </View>
         <View style={styles.greetingCol}>
-          <Text style={styles.welcomeSub}>Welcome back,</Text>
+          <View style={styles.greetingSubRow}>
+            <Text style={styles.welcomeSub}>Welcome back,</Text>
+            {isAdmin ? (
+              <View style={styles.adminBadge}>
+                <Shield color="#86efac" size={10} />
+                <Text style={styles.adminBadgeText}>Admin</Text>
+              </View>
+            ) : primaryRole !== "Member" ? (
+              <View style={styles.roleBadge}>
+                <Text style={styles.roleBadgeText}>{primaryRole}</Text>
+              </View>
+            ) : null}
+          </View>
           <Text style={styles.userName} numberOfLines={1}>
             {firstName}
           </Text>
         </View>
       </TouchableOpacity>
 
-      <BraveworkLogo variant="white" size={52} style={styles.headerLogo} />
+      <View style={styles.actionsRow}>
+        <TouchableOpacity
+          style={styles.bellButton}
+          onPress={onNotificationsPress}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          accessibilityLabel="Notifications"
+        >
+          <Bell color={colors.neutral.white} size={20} />
+          {unreadNotificationsCount > 0 && (
+            <View style={styles.unreadBadge}>
+              <Text style={styles.unreadBadgeText}>
+                {unreadNotificationsCount > 9 ? "9+" : unreadNotificationsCount}
+              </Text>
+            </View>
+          )}
+        </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.bellButton}
-        onPress={onNotificationsPress}
-        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-      >
-        <Bell color={colors.neutral.white} size={22} />
-        {unreadNotificationsCount > 0 && (
-          <View style={styles.unreadBadge}>
-            <Text style={styles.unreadBadgeText}>
-              {unreadNotificationsCount > 9 ? "9+" : unreadNotificationsCount}
-            </Text>
-          </View>
+        {onSignOut && (
+          <TouchableOpacity
+            style={styles.logoutButton}
+            onPress={onSignOut}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityLabel="Sign Out"
+            accessibilityRole="button"
+            testID="dashboard-logout-button"
+          >
+            <LogOut color={colors.neutral.white} size={18} />
+          </TouchableOpacity>
         )}
-      </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -81,7 +112,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     flex: 1,
-    marginRight: 16,
+    marginRight: 10,
   },
   avatarWrapper: {
     position: "relative",
@@ -120,26 +151,72 @@ const styles = StyleSheet.create({
   greetingCol: {
     flex: 1,
   },
+  greetingSubRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
   welcomeSub: {
     fontSize: 12,
     color: colors.neutral.gray200,
+  },
+  adminBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: "rgba(34, 197, 94, 0.2)",
+    borderColor: "rgba(134, 239, 172, 0.6)",
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+  },
+  adminBadgeText: {
+    fontSize: 9,
+    fontWeight: "bold",
+    color: "#86efac",
+    textTransform: "uppercase",
+  },
+  roleBadge: {
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
+    borderRadius: 6,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+  },
+  roleBadgeText: {
+    fontSize: 9,
+    fontWeight: "bold",
+    color: colors.neutral.white,
+    textTransform: "uppercase",
   },
   userName: {
     fontSize: 18,
     fontWeight: "bold",
     color: colors.neutral.white,
   },
+  actionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   bellButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: "rgba(255, 255, 255, 0.15)",
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
   },
-  headerLogo: {
-    opacity: 0.9,
+  logoutButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "rgba(239, 68, 68, 0.25)",
+    borderWidth: 1,
+    borderColor: "rgba(239, 68, 68, 0.5)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   unreadBadge: {
     position: "absolute",
