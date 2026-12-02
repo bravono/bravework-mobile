@@ -30,3 +30,6 @@ yarn-error.log*
 
 # Turborepo cache
 .turbo/
+
+# Local web export used for previews
+preview-academy/
