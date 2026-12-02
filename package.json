@@ -7,15 +7,15 @@
     "packages/*"
   ],
   "scripts": {
-    "start": "npm run dev:workspace",
-    "dev:workspace": "npm run dev --workspace=apps/workspace-app",
+    "start": "npm run dev:academy",
+    "dev:academy": "npm run dev --workspace=apps/academy-app",
     "dev:kids": "npm run dev --workspace=apps/kids-app",
-    "start:workspace": "npm run start --workspace=apps/workspace-app",
+    "start:academy": "npm run start --workspace=apps/academy-app",
     "start:kids": "npm run start --workspace=apps/kids-app",
     "test": "npx tsx --test \"packages/*/__tests__/*.test.ts\" \"apps/*/__tests__/*.test.ts\"",
     "lint": "turbo run lint",
     "build": "turbo run build",
-    "typecheck": "npm run typecheck --workspace=apps/workspace-app && npm run typecheck --workspace=apps/kids-app"
+    "typecheck": "npm run typecheck --workspace=apps/academy-app && npm run typecheck --workspace=apps/kids-app"
   },
   "overrides": {
     "react": "19.3.0",
@@ -28,8 +28,10 @@
     "typescript": "~6.0.3"
   },
   "dependencies": {
-    "expo": "~58.0.26",
+    "expo": "~58.1.0",
     "expo-constants": "~58.0.16",
+    "expo-router": "~58.0.33",
+    "expo-splash-screen": "~58.0.15",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
