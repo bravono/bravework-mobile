@@ -5,15 +5,30 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "scheme": "bravework-kids",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FEFCE8"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "studio.bravework.kids",
+      "buildNumber": "1",
+      "icon": "./assets/icon.png"
     },
     "android": {
-      "backgroundColor": "#FEFCE8"
+      "package": "studio.bravework.kids",
+      "versionCode": 1,
+      "backgroundColor": "#FEFCE8",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FEFCE8"
+      }
     },
     "plugins": [
       "expo-router"
-    ],
-    "scheme": "bravework-kids"
+    ]
   }
 }
