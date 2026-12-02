@@ -7,7 +7,7 @@ import { initMobileObservability, logger } from "@bravework/api-client";
 
 // Initialize centralized mobile observability and logging
 initMobileObservability({
-  appName: "workspace-app",
+  appName: "academy-app",
   environment: process.env.NODE_ENV || "development",
   dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
 });

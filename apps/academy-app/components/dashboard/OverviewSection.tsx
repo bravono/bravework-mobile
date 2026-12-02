@@ -65,12 +65,12 @@ export default function OverviewSection({
     <View style={styles.container}>
       {/* Administrator Status Banner */}
       {isAdmin && (
-        <View style={styles.adminBanner} testID="admin-workspace-banner">
+        <View style={styles.adminBanner} testID="admin-academy-banner">
           <View style={styles.adminBannerIconWrapper}>
             <Shield color="#15803d" size={20} />
           </View>
           <View style={styles.adminBannerTextCol}>
-            <Text style={styles.adminBannerTitle}>Admin Workspace Active</Text>
+            <Text style={styles.adminBannerTitle}>Admin Academy Active</Text>
             <Text style={styles.adminBannerSubtitle}>
               You have administrator privileges for menu items, Wi-Fi passes, and custom offers.
             </Text>
@@ -277,12 +277,12 @@ export default function OverviewSection({
           style={styles.signOutButton}
           onPress={onSignOut}
           activeOpacity={0.8}
-          accessibilityLabel="Sign Out of Workspace"
+          accessibilityLabel="Sign Out of Academy"
           accessibilityRole="button"
           testID="overview-signout-btn"
         >
           <LogOut color="#dc2626" size={16} />
-          <Text style={styles.signOutButtonText}>Sign Out of Workspace</Text>
+          <Text style={styles.signOutButtonText}>Sign Out of Academy</Text>
         </TouchableOpacity>
       )}
 

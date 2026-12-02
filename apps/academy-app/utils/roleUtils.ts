@@ -1,5 +1,5 @@
 /**
- * Role resolution and verification utilities for Workspace App.
+ * Role resolution and verification utilities for Academy App.
  */
 
 export type UserRole = "admin" | "instructor" | "student" | "client" | "member";

@@ -12,6 +12,7 @@ import { colors } from "@bravework/theme";
 import {
   Award,
   BookOpen,
+  Briefcase,
   CheckCircle2,
   Clock,
   Share2,
@@ -26,6 +27,8 @@ export interface CourseDetailsModalProps {
   course: AcademyCourseDefinition | null;
   onClose: () => void;
   onEnroll?: (courseId: string) => void;
+  /** Cross-sell: hand the learner to the Studio "build it for you" wizard. */
+  onRequestBuild?: () => void;
   accentColor?: string;
 }
 
@@ -38,6 +41,7 @@ export default function CourseDetailsModal({
   course,
   onClose,
   onEnroll,
+  onRequestBuild,
   accentColor = colors.primary.DEFAULT,
 }: CourseDetailsModalProps) {
   if (!course) return null;
@@ -147,6 +151,27 @@ export default function CourseDetailsModal({
               >
                 <Text style={[styles.linkBtnText, { color: accentColor }]}>Open course page on the web</Text>
               </TouchableOpacity>
+            ) : null}
+
+            {/* Cross-sell: the same skills, delivered by the studio */}
+            {onRequestBuild ? (
+              <View style={styles.crossSell}>
+                <View style={styles.crossSellTextCol}>
+                  <Text style={styles.crossSellTitle}>Need us to build it for you?</Text>
+                  <Text style={styles.crossSellSub}>
+                    Skip the learning curve — our studio team ships it. Proposals in 24 hours.
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.crossSellBtn}
+                  onPress={onRequestBuild}
+                  activeOpacity={0.85}
+                  accessibilityLabel="Request a build quote from Bravework Studio"
+                >
+                  <Briefcase color={colors.secondary.DEFAULT} size={14} />
+                  <Text style={styles.crossSellBtnText}>Get a quote</Text>
+                </TouchableOpacity>
+              </View>
             ) : null}
           </ScrollView>
 
@@ -345,6 +370,46 @@ const styles = StyleSheet.create({
   linkBtnText: {
     fontSize: 12,
     fontWeight: "bold",
+  },
+  crossSell: {
+    marginTop: 16,
+    backgroundColor: "#f0fdf4",
+    borderWidth: 1,
+    borderColor: "#bbf7d0",
+    borderRadius: 14,
+    padding: 14,
+    gap: 10,
+  },
+  crossSellTextCol: {
+    gap: 3,
+  },
+  crossSellTitle: {
+    fontSize: 14,
+    fontWeight: "900",
+    color: colors.secondary.DEFAULT,
+  },
+  crossSellSub: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.neutral.gray600,
+  },
+  crossSellBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    alignSelf: "flex-start",
+    backgroundColor: colors.neutral.white,
+    borderWidth: 1,
+    borderColor: colors.secondary.DEFAULT,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+  },
+  crossSellBtnText: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: colors.secondary.DEFAULT,
   },
   footer: {
     flexDirection: "row",

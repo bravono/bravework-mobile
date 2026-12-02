@@ -20,7 +20,7 @@ import {
   WORKSPACE_TAB_BAR_HEIGHT,
 } from "../utils/floatingLayout";
 
-describe("Workspace floating overlay layout", () => {
+describe("Academy floating overlay layout", () => {
   it("sits the Ask AI pill just above the measured tab bar when no footer is present", () => {
     const offset = resolveAssistantBottomOffset(64);
     assert.equal(offset, 64 + ASSISTANT_BOTTOM_GAP);

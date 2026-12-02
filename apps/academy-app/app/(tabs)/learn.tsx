@@ -20,6 +20,7 @@ import {
   type AlumniProjectRow,
 } from "@bravework/api-client";
 import { useAuth } from "../../context/auth";
+import { useRouter } from "expo-router";
 import {
   ACADEMY_LEARNING_FORMATS,
   AcademyCourseDefinition,
@@ -77,6 +78,7 @@ import {
   SlidersHorizontal,
   ArrowUp,
   Share2,
+  Briefcase,
 } from "lucide-react-native";
 
 const BUNDLES_PER_PAGE = 4;
@@ -109,6 +111,7 @@ const getAcademyIcon = (name: AcademyIconName) => {
 
 export default function LearnScreen() {
   const { user, apiClient, pendingAction, clearPendingAction, promptAuthWithIntent } = useAuth();
+  const router = useRouter();
 
   // Publish the sticky footer's height so the Ask AI pill floats above it.
   const reportFooterHeight = useStickyFooterReporter();
@@ -1300,12 +1303,31 @@ export default function LearnScreen() {
         </View>
       </View>
 
+      {/* Cross-sell: learners who would rather have it built than learn it */}
+      <TouchableOpacity
+        style={styles.crossSellRow}
+        onPress={() => router.push("/(tabs)/studio")}
+        activeOpacity={0.85}
+        accessibilityLabel="Need us to build it for you? Open Bravework Studio"
+      >
+        <Briefcase color={colors.secondary.DEFAULT} size={16} />
+        <View style={styles.crossSellTextCol}>
+          <Text style={styles.crossSellTitle}>Need us to build it for you?</Text>
+          <Text style={styles.crossSellSub}>Our studio team ships it. Proposals in 24 hours.</Text>
+        </View>
+        <ChevronRight color={colors.neutral.gray400} size={18} />
+      </TouchableOpacity>
+
       {/* In-app course details sheet */}
       <CourseDetailsModal
         visible={courseDetailsVisible}
         course={selectedCourseDetails}
         onClose={() => setCourseDetailsVisible(false)}
         onEnroll={(courseId) => handleOpenWizard(courseId)}
+        onRequestBuild={() => {
+          setCourseDetailsVisible(false);
+          router.push("/(tabs)/studio");
+        }}
       />
 
       {/* Featured student work / alumni detail */}
@@ -2615,6 +2637,32 @@ const styles = StyleSheet.create({
     color: colors.neutral.white,
     fontWeight: "bold",
     fontSize: 13,
+  },
+  crossSellRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginHorizontal: 16,
+    marginBottom: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    backgroundColor: "#f0fdf4",
+    borderWidth: 1,
+    borderColor: "#bbf7d0",
+    borderRadius: 14,
+  },
+  crossSellTextCol: {
+    flex: 1,
+    gap: 2,
+  },
+  crossSellTitle: {
+    fontSize: 13,
+    fontWeight: "900",
+    color: colors.secondary.DEFAULT,
+  },
+  crossSellSub: {
+    fontSize: 11,
+    color: colors.neutral.gray600,
   },
   kidsSearchNotice: {
     marginTop: 8,

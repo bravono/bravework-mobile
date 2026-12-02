@@ -159,12 +159,12 @@ export default function EditProfileModal({
                 }}
                 disabled={loading}
                 activeOpacity={0.8}
-                accessibilityLabel="Sign Out of Workspace"
+                accessibilityLabel="Sign Out of Academy"
                 accessibilityRole="button"
                 testID="profile-modal-signout-btn"
               >
                 <LogOut color="#dc2626" size={16} />
-                <Text style={styles.signOutButtonText}>Sign Out of Workspace</Text>
+                <Text style={styles.signOutButtonText}>Sign Out of Academy</Text>
               </TouchableOpacity>
             )}
           </ScrollView>

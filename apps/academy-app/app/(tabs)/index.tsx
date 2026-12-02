@@ -63,7 +63,7 @@ export default function UserDashboardScreen() {
   const { user, apiClient, promptAuthWithIntent, signOut } = useAuth();
 
   useEffect(() => {
-    console.log("[Workspace Dashboard Screen] Active user state changed:", JSON.stringify(user));
+    console.log("[Academy Dashboard Screen] Active user state changed:", JSON.stringify(user));
   }, [user]);
 
   // Active module & booking view state
@@ -144,7 +144,7 @@ export default function UserDashboardScreen() {
   const handleSignOut = useCallback(() => {
     Alert.alert(
       "Sign Out",
-      "Are you sure you want to sign out of your Bravework Workspace account?",
+      "Are you sure you want to sign out of your Bravework Academy account?",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -658,7 +658,7 @@ export default function UserDashboardScreen() {
         <ScrollView contentContainerStyle={styles.guestContainer}>
           <View style={styles.guestCard}>
             <View style={styles.guestBadge}>
-              <Text style={styles.guestBadgeText}>Member Workspace</Text>
+              <Text style={styles.guestBadgeText}>Member Academy</Text>
             </View>
             <Text style={styles.guestTitle}>Your Creative Command Center</Text>
             <Text style={styles.guestSubtitle}>

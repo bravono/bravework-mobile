@@ -15,7 +15,7 @@ export function resolveUserDisplayName(profile: { fullName?: string } | null, us
 }
 
 // Helper function to resolve redirect path on auth success
-export function resolveWorkspaceRedirectPath(pendingAction?: { targetTab?: string } | null): string {
+export function resolveAcademyRedirectPath(pendingAction?: { targetTab?: string } | null): string {
   if (!pendingAction?.targetTab) {
     return "/(tabs)";
   }
@@ -41,7 +41,7 @@ export function resolveAuthUser(sessionUser: any | null, loginRes: any | null, c
   };
 }
 
-describe("Workspace Auth and Dashboard Resolution", () => {
+describe("Academy Auth and Dashboard Resolution", () => {
   describe("resolveUserDisplayName", () => {
     it("should prioritize profile fullName when available", () => {
       const profile = { fullName: "Alex Rivera" };
@@ -72,21 +72,21 @@ describe("Workspace Auth and Dashboard Resolution", () => {
     });
   });
 
-  describe("resolveWorkspaceRedirectPath", () => {
+  describe("resolveAcademyRedirectPath", () => {
     it("should resolve undefined or null pending action to default tabs", () => {
-      assert.equal(resolveWorkspaceRedirectPath(null), "/(tabs)");
-      assert.equal(resolveWorkspaceRedirectPath(undefined), "/(tabs)");
+      assert.equal(resolveAcademyRedirectPath(null), "/(tabs)");
+      assert.equal(resolveAcademyRedirectPath(undefined), "/(tabs)");
     });
 
     it("should resolve index target tab to default tabs route", () => {
-      assert.equal(resolveWorkspaceRedirectPath({ targetTab: "index" }), "/(tabs)");
+      assert.equal(resolveAcademyRedirectPath({ targetTab: "index" }), "/(tabs)");
     });
 
     it("should resolve specific tabs accurately", () => {
-      assert.equal(resolveWorkspaceRedirectPath({ targetTab: "studio" }), "/(tabs)/studio");
-      assert.equal(resolveWorkspaceRedirectPath({ targetTab: "learn" }), "/(tabs)/learn");
-      assert.equal(resolveWorkspaceRedirectPath({ targetTab: "rentals" }), "/(tabs)/rentals");
-      assert.equal(resolveWorkspaceRedirectPath({ targetTab: "hub" }), "/(tabs)/hub");
+      assert.equal(resolveAcademyRedirectPath({ targetTab: "studio" }), "/(tabs)/studio");
+      assert.equal(resolveAcademyRedirectPath({ targetTab: "learn" }), "/(tabs)/learn");
+      assert.equal(resolveAcademyRedirectPath({ targetTab: "rentals" }), "/(tabs)/rentals");
+      assert.equal(resolveAcademyRedirectPath({ targetTab: "hub" }), "/(tabs)/hub");
     });
   });
 
@@ -117,7 +117,7 @@ describe("Workspace Auth and Dashboard Resolution", () => {
       let signedOut = false;
       const config = {
         title: "Sign Out",
-        message: "Are you sure you want to sign out of your Bravework Workspace account?",
+        message: "Are you sure you want to sign out of your Bravework Academy account?",
         buttons: [
           { text: "Cancel", style: "cancel" },
           {

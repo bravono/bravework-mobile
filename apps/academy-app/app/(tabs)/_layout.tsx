@@ -20,7 +20,7 @@ const TAB_BADGES: Record<string, string> = {
   learn: "Bravework Academy",
   rentals: "Hardware & Space Rentals",
   hub: "Hub & Lounge",
-  index: "Member Workspace",
+  index: "Member Academy",
 };
 
 function HeaderBrand({ badge }: { badge: string }) {
@@ -79,19 +79,7 @@ export default function TabLayout() {
           headerTintColor: colors.neutral.white,
         }}
       >
-        {/* 1. Studio */}
-        <Tabs.Screen
-          name="studio"
-          options={{
-            title: "Studio",
-            headerTitle: () => <HeaderBrand badge={TAB_BADGES.studio} />,
-            tabBarIcon: ({ color, size }) => (
-              <Briefcase color={color} size={size} />
-            ),
-          }}
-        />
-
-        {/* 2. Academy */}
+        {/* 1. Academy — leads the app */}
         <Tabs.Screen
           name="learn"
           options={{
@@ -103,7 +91,7 @@ export default function TabLayout() {
           }}
         />
 
-        {/* 3. Rentals */}
+        {/* 2. Rentals */}
         <Tabs.Screen
           name="rentals"
           options={{
@@ -111,6 +99,18 @@ export default function TabLayout() {
             headerTitle: () => <HeaderBrand badge={TAB_BADGES.rentals} />,
             tabBarIcon: ({ color, size }) => (
               <Laptop color={color} size={size} />
+            ),
+          }}
+        />
+
+        {/* 3. Studio — centred in the bottom menu */}
+        <Tabs.Screen
+          name="studio"
+          options={{
+            title: "Studio",
+            headerTitle: () => <HeaderBrand badge={TAB_BADGES.studio} />,
+            tabBarIcon: ({ color, size }) => (
+              <Briefcase color={color} size={size} />
             ),
           }}
         />

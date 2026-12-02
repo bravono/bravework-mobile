@@ -19,7 +19,7 @@ import { useRouter } from "expo-router";
 // Min 7 chars, at least 1 uppercase, 1 lowercase, 1 digit, 1 special character (!@#$%^&*?~)
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*?~]).{7,}$/;
 
-export default function WorkspaceSignUpScreen() {
+export default function AcademySignUpScreen() {
   const router = useRouter();
   const { signUp, verifyOtp } = useAuth();
 

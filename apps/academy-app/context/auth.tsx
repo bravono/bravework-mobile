@@ -65,12 +65,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (typeof window !== "undefined" && window.localStorage) {
         const data = window.localStorage.getItem("bravework_user");
         if (data) {
-          console.log("[Workspace Auth] Restored user from localStorage on init:", data);
+          console.log("[Academy Auth] Restored user from localStorage on init:", data);
           return JSON.parse(data);
         }
       }
     } catch (e) {
-      console.warn("[Workspace Auth] Failed to restore user from localStorage:", e);
+      console.warn("[Academy Auth] Failed to restore user from localStorage:", e);
     }
     return null;
   });
@@ -101,11 +101,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Poll for active session on boot
   useEffect(() => {
     const checkSession = async () => {
-      logger.debug("[Workspace Auth] Checking session on boot");
+      logger.debug("[Academy Auth] Checking session on boot");
       try {
         const session = await apiClient.getSession();
         if (session && session.user) {
-          logger.info("[Workspace Auth] Session restored on boot", { email: session.user.email });
+          logger.info("[Academy Auth] Session restored on boot", { email: session.user.email });
           setUser(session.user);
           try {
             if (typeof window !== "undefined" && window.localStorage) {
@@ -114,7 +114,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           } catch (e) {}
         }
       } catch (error) {
-        logger.warn("[Workspace Auth] Failed to check session on boot", { error });
+        logger.warn("[Academy Auth] Failed to check session on boot", { error });
       } finally {
         setIsLoading(false);
       }
@@ -123,35 +123,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [apiClient]);
 
   const promptAuthWithIntent = (action: PendingAction) => {
-    console.log("[Workspace Auth] promptAuthWithIntent triggered with action:", JSON.stringify(action));
+    console.log("[Academy Auth] promptAuthWithIntent triggered with action:", JSON.stringify(action));
     setPendingAction(action);
     router.push("/auth/login");
   };
 
   const clearPendingAction = () => {
-    console.log("[Workspace Auth] Clearing pendingAction");
+    console.log("[Academy Auth] Clearing pendingAction");
     setPendingAction(null);
   };
 
   const signIn = async (credentials: Record<string, string>) => {
-    console.log("[Workspace Auth] signIn start for email:", credentials.email);
+    console.log("[Academy Auth] signIn start for email:", credentials.email);
     setIsLoading(true);
     try {
       const loginRes = await apiClient.login(credentials);
-      console.log("[Workspace Auth] login Res:", JSON.stringify(loginRes));
+      console.log("[Academy Auth] login Res:", JSON.stringify(loginRes));
       let resolvedUser = null;
       try {
         const session = await apiClient.getSession();
-        console.log("[Workspace Auth] session resolved after login:", JSON.stringify(session));
+        console.log("[Academy Auth] session resolved after login:", JSON.stringify(session));
         if (session && session.user) {
           resolvedUser = session.user;
         }
       } catch (sessErr) {
-        console.warn("[Workspace Auth] Could not fetch session after login:", sessErr);
+        console.warn("[Academy Auth] Could not fetch session after login:", sessErr);
       }
 
       if (!resolvedUser) {
-        console.log("[Workspace Auth] Using fallback user resolution");
+        console.log("[Academy Auth] Using fallback user resolution");
         if (loginRes && loginRes.user) {
           resolvedUser = loginRes.user;
         } else {
@@ -166,18 +166,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           };
         }
       }
-      console.log("[Workspace Auth] Successfully resolved user:", JSON.stringify(resolvedUser));
+      console.log("[Academy Auth] Successfully resolved user:", JSON.stringify(resolvedUser));
       setUser(resolvedUser);
       try {
         if (typeof window !== "undefined" && window.localStorage) {
           window.localStorage.setItem("bravework_user", JSON.stringify(resolvedUser));
-          console.log("[Workspace Auth] Saved user to localStorage:", resolvedUser.email);
+          console.log("[Academy Auth] Saved user to localStorage:", resolvedUser.email);
         }
       } catch (e) {
-        console.warn("[Workspace Auth] Failed to save user to localStorage:", e);
+        console.warn("[Academy Auth] Failed to save user to localStorage:", e);
       }
     } catch (error) {
-      console.error("[Workspace Auth] signIn caught error:", error);
+      console.error("[Academy Auth] signIn caught error:", error);
       setUser(null);
       try {
         if (typeof window !== "undefined" && window.localStorage) {
@@ -226,12 +226,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
-    logger.info("[Workspace Auth] User signed out");
+    logger.info("[Academy Auth] User signed out");
     setIsLoading(true);
     try {
       await apiClient.logout();
     } catch (error) {
-      logger.error("[Workspace Auth] Logout request failed", error);
+      logger.error("[Academy Auth] Logout request failed", error);
     } finally {
       setUser(null);
       setPendingAction(null);
@@ -241,7 +241,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           window.localStorage.removeItem("bravework_user");
         }
       } catch (e) {
-        logger.warn("[Workspace Auth] Failed to clear user from localStorage", { error: e });
+        logger.warn("[Academy Auth] Failed to clear user from localStorage", { error: e });
       }
       setIsLoading(false);
     }

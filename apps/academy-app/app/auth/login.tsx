@@ -27,9 +27,9 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState<boolean>(false);
 
   const handleLogin = async () => {
-    console.log("[Workspace Login] handleLogin triggered for email:", email);
+    console.log("[Academy Login] handleLogin triggered for email:", email);
     if (!email || !password) {
-      console.warn("[Workspace Login] Missing email or password");
+      console.warn("[Academy Login] Missing email or password");
       setError("Please enter your email and password.");
       return;
     }
@@ -38,24 +38,24 @@ export default function LoginScreen() {
     setLoading(true);
 
     try {
-      console.log("[Workspace Login] Calling signIn with credentials");
+      console.log("[Academy Login] Calling signIn with credentials");
       await signIn({
         email,
         password,
         ...(showMfa ? { mfaCode } : {}),
       });
-      console.log("[Workspace Login] signIn succeeded. pendingAction:", JSON.stringify(pendingAction));
+      console.log("[Academy Login] signIn succeeded. pendingAction:", JSON.stringify(pendingAction));
 
       if (pendingAction?.targetTab) {
         const routePath = pendingAction.targetTab === "index" ? "/(tabs)" : `/(tabs)/${pendingAction.targetTab}`;
-        console.log("[Workspace Login] Redirecting to routePath:", routePath);
+        console.log("[Academy Login] Redirecting to routePath:", routePath);
         router.replace(routePath as any);
       } else {
-        console.log("[Workspace Login] Redirecting to default tab: /(tabs)");
+        console.log("[Academy Login] Redirecting to default tab: /(tabs)");
         router.replace("/(tabs)");
       }
     } catch (err: any) {
-      console.error("[Workspace Login] handleLogin caught error:", err);
+      console.error("[Academy Login] handleLogin caught error:", err);
       if (err.message && err.message.includes("MFA_REQUIRED")) {
         setShowMfa(true);
         setError("Two-Factor Authentication is enabled. Please enter your MFA code below.");
@@ -81,7 +81,7 @@ export default function LoginScreen() {
           <Text style={styles.subtitle}>
             {pendingAction
               ? `Sign in to complete: ${pendingAction.title}. Your selections have been saved!`
-              : "Sign in to manage your active orders, workspace rentals, and courses."}
+              : "Sign in to manage your active orders, rentals, and courses."}
           </Text>
 
           {pendingAction && (

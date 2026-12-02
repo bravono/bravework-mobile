@@ -17,7 +17,7 @@
  * Kept free of react-native imports so it can be unit tested under node.
  */
 
-/** Default height the Workspace tab bar renders at. */
+/** Default height the Academy tab bar renders at. */
 export const WORKSPACE_TAB_BAR_HEIGHT = 64;
 
 /** Gap between whatever is below the pill and the bottom of the pill. */
