@@ -29,11 +29,11 @@
     },
     "production": {
       "extends": "base",
-      "distribution": "store",
+      "distribution": "internal",
       "environment": "production",
       "autoIncrement": true,
       "android": {
-        "buildType": "app-bundle"
+        "buildType": "apk"
       }
     }
   },

@@ -7,19 +7,14 @@
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
     "scheme": "bravework-academy",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#01365c"
-    },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "studio.bravework.academy",
+      "bundleIdentifier": "com.bravework.academy",
       "buildNumber": "1",
       "icon": "./assets/icon.png"
     },
     "android": {
-      "package": "studio.bravework.academy",
+      "package": "com.bravework.academy",
       "versionCode": 1,
       "backgroundColor": "#01365c",
       "adaptiveIcon": {
@@ -28,7 +23,26 @@
       }
     },
     "plugins": [
-      "expo-router"
-    ]
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#000000"
+        }
+      ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "8ec4ca7d-0101-45a3-b5f7-ba5d64c19cd8"
+      }
+    },
+    "owner": "bravework"
   }
 }
